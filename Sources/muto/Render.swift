@@ -21,7 +21,7 @@ struct Render: AsyncParsableCommand {
     @Option(help: "Output frames per second. Defaults to the source rate divided by a whole number.")
     var fps: Double?
 
-    @Option(name: .customLong("loop"), help: "once or forever.")
+    @Option(name: .customLong("loop"), help: "none or forever.")
     var loopMode: String?
 
     @Option(help: "Quality, 1 to 100.")

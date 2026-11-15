@@ -2,7 +2,7 @@
 // ABOUTME: Every time in a project is a source time; see docs/PROJECT_FORMAT.md.
 
 public enum LoopMode: String, Codable, Sendable {
-    case once
+    case none
     case forever
 }
 

@@ -47,7 +47,7 @@ public struct RenderOptions: Equatable, Sendable {
         project.fps = fps
         if let loop {
             guard let mode = LoopMode(rawValue: loop) else {
-                throw OptionError(description: "'\(loop)' is not a loop mode; use once or forever")
+                throw OptionError(description: "'\(loop)' is not a loop mode; use none or forever")
             }
             project.loop = mode
         }

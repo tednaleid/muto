@@ -66,7 +66,7 @@ struct ImageIOGIFEncoderTests {
         #expect(try write(delays: [0.04, 0.04], loopsForever: true).loopCount == 0)
     }
 
-    @Test("playing once writes no endless loop")
+    @Test("no looping writes no endless loop")
     func playsOnce() throws {
         #expect(try write(delays: [0.04, 0.04], loopsForever: false).loopCount != 0)
     }

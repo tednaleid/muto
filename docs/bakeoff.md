@@ -140,7 +140,7 @@ At `-q 75` the film clip's background gradient breaks into visible blocks. The s
 | `-q 95 -m 4` | 3,089 | 2 s |
 | `-q 100 -m 4` | 4,423 | 3 s |
 
-For comparison, gifski writes this clip in 5,130 kB and AVIF in 105 kB. Method 6 is not worth its time. Which setting removes the blocking is for the owner to judge by eye.
+For comparison, gifski writes this clip in 5,130 kB and AVIF in 105 kB. Method 6 is not worth its time. The owner's judgement: 75 is poor, 90 is much better but still shows some blocking, 95 shows a little, and 100 is clean. The three 90 variants look alike. Footage with a smooth dark gradient therefore needs 95 to 100, where WebP is 60% to 86% of the gifski GIF's size.
 
 ## Decided by the owner
 

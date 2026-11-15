@@ -159,10 +159,10 @@ struct PlannerDelayTests {
 
 @Suite("Planner: looping and validation")
 struct PlannerLoopAndValidationTests {
-    @Test("forever loops and once does not (rule 11)")
+    @Test("forever loops and none does not (rule 11)")
     func loop() throws {
         #expect(try plan(Project(loop: .forever), source: video(duration: 1), timing: .gif).loopsForever)
-        #expect(try !plan(Project(loop: .once), source: video(duration: 1), timing: .gif).loopsForever)
+        #expect(try !plan(Project(loop: .none), source: video(duration: 1), timing: .gif).loopsForever)
     }
 
     @Test("a frame rate above the format's maximum is an error")

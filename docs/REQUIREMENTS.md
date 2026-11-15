@@ -42,7 +42,7 @@ IDs are for reference in milestones.
 - **F4 Segments.** A blade tool splits the segment under the playhead. A segment can be selected and deleted, leaving a cut; either edge of a segment can be dragged to trim it.
 - **F5 Speed.** A single multiplier for the whole project, 0.25x to 4x, default 1x.
 - **F6 Frame rate** of the output, or "source" to keep a GIF source's own frames and delays.
-- **F7 Loop mode:** once, forever, ping-pong (forward then backward, forever).
+- **F7 Loop mode:** none (plays one time and stops), forever, palindrome (forward then backward, forever).
 - **F8 Crop** to a rectangle of the source, optionally locked to an aspect ratio.
 - **F9 Zoom regions.** Over a range of source time, show a smaller viewport of the crop, easing in and out. The output size and aspect ratio never change. Several regions may exist; adjacent regions with different viewports produce a pan.
 - **F10 Output size** by width, height or percentage, preserving aspect ratio.
@@ -81,7 +81,7 @@ One window per source, dark appearance, top to bottom:
 - A floating panel over the right side of the preview. It does not resize the preview.
 - **It is a plain toggle:** the sliders icon or ⌘I shows it, the same again hides it. Pointer position never shows or hides it. The app remembers whether it was open.
 - Contents, top to bottom: Format, Size, Frame rate, Speed (with resulting duration), Loop, Quality, Size limit, then a footer with a drag-out thumbnail and the size.
-- When ping-pong is chosen, show a one-line note that file size and duration roughly double.
+- When palindrome is chosen, show a one-line note that file size and duration roughly double.
 
 ### Timeline behaviour
 
@@ -131,7 +131,7 @@ muto info   <source> [--json]
 muto init   <source>            # print a project file with defaults for this source
 ```
 
-- `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop once|forever|ping-pong`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--format`, `--encoder`, `--overwrite`.
+- `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop none|forever|palindrome`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--format`, `--encoder`, `--overwrite`.
 - Precedence: built-in defaults < project file < command-line flags.
 - With `--project` and no `<source>`, use the `source` named in the project file, resolved relative to that file.
 - Default output path: `<source name>-edited.<ext>` beside the source. Refuse to overwrite unless `--overwrite`.
@@ -151,7 +151,7 @@ muto init   <source>            # print a project file with defaults for this so
 - **Uneven sampling.** An output rate that does not divide the source rate skips source frames unevenly and shows as judder. Rule 8 chooses a default that divides evenly.
 - **Variable frame rate.** Video sources, screen recordings especially, may have uneven frame times. Never assume a constant rate; rule 6 samples by presentation time.
 - **GIF sources have per-frame delays** that are often uneven. Preserve them.
-- **Looping** in GIF is stored in the NETSCAPE2.0 extension; omit it for "once". Ping-pong is not a format feature: the reversed frames are written into the file.
+- **Looping** in GIF is stored in the NETSCAPE2.0 extension; omit it for "none". Palindrome is not a format feature: the reversed frames are written into the file.
 - **Memory.** Never hold full-resolution frames for the whole source. Stream frames from the source during encode; cache only downscaled frames for thumbnails and draft playback.
 - **Colour.** Convert to sRGB before quantising; tone-map HDR sources. Apply a video's preferred transform (rotation).
 - **Film and camera footage is the hard case for GIF**: gradients and grain change every pixel on every frame. Judge encoders on it, not only on screen recordings.

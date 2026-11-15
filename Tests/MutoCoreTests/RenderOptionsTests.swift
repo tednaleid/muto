@@ -30,9 +30,9 @@ struct RenderOptionsTests {
 
     @Test("trim becomes the project's one segment, with the other options carried over")
     func mapped() throws {
-        let options = RenderOptions(trim: "2:6.5", fps: 20, loop: "once", quality: 70)
+        let options = RenderOptions(trim: "2:6.5", fps: 20, loop: "none", quality: 70)
         let expected = Project(
-            segments: [TimeRange(start: Time(seconds: 2), end: Time(seconds: 6.5))], fps: 20, loop: .once, quality: 70
+            segments: [TimeRange(start: Time(seconds: 2), end: Time(seconds: 6.5))], fps: 20, loop: .none, quality: 70
         )
         #expect(try options.project() == expected)
     }

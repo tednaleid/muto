@@ -77,7 +77,7 @@ Not yet part of the format. Their fields are defined in milestone M8, with the o
 | `width`, `height` | integer | crop size | Give one or both. See sizing rules. |
 | `scale` | float | `1.0` | Alternative to `width`/`height`; it is an error to give both. |
 | `fps` | float or `"source"` | see rule 8 | |
-| `loop` | `"once"`, `"forever"`, `"ping-pong"` | `"forever"` | |
+| `loop` | `"none"`, `"forever"`, `"palindrome"` | `"forever"` | |
 | `quality` | integer 1 to 100 | `90` | |
 | `max_bytes` | integer | none | Size limit for F16. |
 | `encoder` | string | app default | Name of an encoder adapter. |
@@ -92,7 +92,7 @@ These rules define the planner. Each needs unit tests.
 1. **All times in a project are source times**, in seconds from the source's first frame. Changing `speed` or `segments` never changes the meaning of any other time in the project.
 2. **Segments.** After validation, segments are sorted and must not overlap. Segments are clamped to `[0, source duration]`; a segment that is empty after clamping is dropped with a warning. Touching segments (`[0, 2], [2, 4]`) are legal and kept distinct (the GUI shows them as two segments) but plan identically to their union.
 3. **Edited time.** Laying the segments end to end gives the edited timeline of duration `E`.
-4. **Speed.** The output duration is `E / speed` (before ping-pong).
+4. **Speed.** The output duration is `E / speed` (before palindrome).
 5. **Sampling at a fixed frame rate.** Output frame `i` has nominal output time `i / fps`. Its source time is found by mapping the edited time `i / fps * speed` back through the segments. The number of frames is `ceil(E / speed * fps)`, minimum 1.
 6. **Choosing the source frame.** For a source time `t`, use the source frame whose display interval contains `t` (the latest frame with presentation time ≤ `t`). Never interpolate between frames. This holds for sources with uneven frame times.
 7. **`fps = "source"`** is allowed only for GIF sources. Every source frame whose display interval intersects a segment becomes one output frame, with its display duration clipped to the segment and divided by `speed`.
@@ -101,8 +101,8 @@ These rules define the planner. Each needs unit tests.
    - For fixed `fps` and delay unit `u` seconds, frame `i` gets `round((i + 1) / (fps * u)) - round(i / (fps * u))` units, so rounding error never accumulates. For `"source"`, quantise cumulative end times the same way.
    - After quantisation, any delay under the format's minimum is raised to the minimum.
    - GIF: the unit is 1 centisecond and the minimum is 2 centiseconds. `fps` above 50 is a validation error for GIF.
-10. **Ping-pong.** Applied last. For a plan of `n` frames, append frames `n-2` down to `1` (both ends excluded so neither is shown twice in a row). A plan of 1 or 2 frames is unchanged. The result loops forever.
-11. **Loop.** `"forever"` and `"ping-pong"` loop without end. `"once"` plays once. In GIF, looping without end is a loop extension with count 0, and playing once is no loop extension.
+10. **Palindrome.** Applied last. For a plan of `n` frames, append frames `n-2` down to `1` (both ends excluded so neither is shown twice in a row). A plan of 1 or 2 frames is unchanged. The result loops forever.
+11. **Loop.** `"forever"` and `"palindrome"` loop without end. `"none"` plays one time and stops. In GIF, looping without end is a loop extension with count 0, and playing once is no loop extension.
 
 ### Space
 
@@ -132,7 +132,7 @@ These rules define the planner. Each needs unit tests.
 - A video source with uneven frame times, sampled at a fixed `fps`.
 - A variable-delay GIF with `fps = "source"`, a cut in the middle of one frame's display interval, and `speed = 2`.
 - A GIF source frame with a 0 or 1 cs delay.
-- Ping-pong with 1, 2 and 3 frames.
+- Palindrome with 1, 2 and 3 frames.
 - Rates that do not divide evenly into the delay unit (`fps = 30` for GIF: accepted, produces delays alternating 3, 3, 4 cs; `fps = 24`: a mix of 4 and 5 cs; total duration error under 1 cs).
 - A zoom region whose viewport would leave the crop (centre near an edge).
 - Adjacent zoom regions; a region shorter than twice its ease; a region spanning a cut.
