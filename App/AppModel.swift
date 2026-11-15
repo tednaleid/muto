@@ -4,6 +4,7 @@
 import AppKit
 import MutoAdapters
 import MutoCore
+import MutoGIF
 import Observation
 import UniformTypeIdentifiers
 
@@ -183,7 +184,7 @@ final class AppModel {
         let quality = source.editor.project.quality
         let renderer = source.renderer
         try await Task.detached {
-            try await MutoCore.export(plan, quality: quality, renderer: renderer, encoder: ImageIOGIFEncoder(), to: url) { done, total in
+            try await MutoCore.export(plan, quality: quality, renderer: renderer, encoder: MutoGIFEncoder(), to: url) { done, total in
                 Task { @MainActor in self.exportProgress = Double(done) / Double(total) }
             }
         }.value

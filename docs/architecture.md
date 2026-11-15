@@ -91,7 +91,7 @@ The app is not sandboxed and is signed with Developer ID. It is written so the s
 
 ## Licensing
 
-- gifski is AGPL-3.0, with a commercial licence available from its author. It is used only behind the `Encoder` port, and the build and the product must work without it.
+- GIF is written by `MutoGIF`, which is ours. gifski (AGPL-3.0, with a commercial licence available from its author) is not linked, bundled or run. See `docs/adr/0003-gif-encoder-written-here.md`.
 - Do not copy, paste, port or closely translate source from AGPL or GPL projects (gifski, libimagequant, gifsicle and others). Reading their documentation, public API descriptions and published papers is fine.
 - An encoder written here must be written from the format specification and published algorithms.
 - Code from MIT, BSD or Apache projects may be used with attribution, after asking the owner.

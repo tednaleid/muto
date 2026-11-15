@@ -32,7 +32,7 @@ The thinnest path through every layer.
 
 - Core: `Project` with segments, `SourceInfo`, the planner for time rules 1 to 6, 8, 9 and 11, `Editor` with trim, undo and redo.
 - New package targets: `MutoAdapters` with its contract test target `MutoAdapterTests`, and `MutoDevHTTP`. `just test-contract` joins `just check` with a time budget.
-- Adapters: AVFoundation `FrameRenderer`, ImageIO GIF `Encoder`. A gifski subprocess `Encoder` if M2 calls for it.
+- Adapters: AVFoundation `FrameRenderer`, ImageIO GIF `Encoder`.
 - CLI: `muto info` and `muto render` with `--trim`, refusing to overwrite.
 - App: one window with the preview, play and pause, a plain timeline bar with a playhead and two trim handles, and Export through a save panel (F1 by File > Open and drop on the window, F2, F3, F15 export only).
 - Dev server with routes for state, project, plan, window screenshot, open a file, set the playhead, apply an editor action, and export to a path, each with a `just inspect-*` recipe.
@@ -41,7 +41,7 @@ The thinnest path through every layer.
 
 ## M4 · GIF encoder spike (time-boxed)
 
-Skipped if M2 already settles the encoder question.
+Done. The result is the `MutoGIF` target.
 
 - A Foundation-only GIF encoder behind the `Encoder` port, written from the GIF89a specification and published algorithms.
 - Judged in the M2 harness on film clips as well as screen recordings.
@@ -50,7 +50,7 @@ Skipped if M2 already settles the encoder question.
 
 ## M5 · Encoder and licence decision (owner decision)
 
-The owner chooses among: gifski under AGPL, gifski under its commercial licence, the M4 encoder, or another candidate from M2. Record the decision in `docs/DEPENDENCIES.md` and decide how the chosen encoder is attached.
+Decided: the M4 encoder is the default and gifski is not used. See `docs/adr/0003-gif-encoder-written-here.md`. Still open from the spike: bringing every sample within 15% of gifski's size, and what quality 100 should mean.
 
 ## M6 · Segments
 

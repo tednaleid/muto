@@ -6,6 +6,12 @@ Every third-party dependency, with its licence and the reason it is here. Ask th
 |---|---|---|---|
 | [swift-argument-parser](https://github.com/apple/swift-argument-parser) | Apache-2.0 | `muto` CLI | Parsing subcommands and the many `render` flags, with generated help. |
 
+## Decided against
+
+| Candidate | Licence | Why not |
+|---|---|---|
+| gifski | AGPL-3.0, or commercial | Muto's own GIF encoder tied it in a blind comparison. See `docs/adr/0003-gif-encoder-written-here.md`. |
+
 ## Tools the build needs
 
 Not linked into the product.

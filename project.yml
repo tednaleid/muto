@@ -33,4 +33,6 @@ targets:
       - package: Muto
         product: MutoAdapters
       - package: Muto
+        product: MutoGIF
+      - package: Muto
         product: MutoDevHTTP

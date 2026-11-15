@@ -27,8 +27,8 @@ struct Render: AsyncParsableCommand {
     @Option(help: "Quality, 1 to 100.")
     var quality: Int?
 
-    @Option(help: "The GIF encoder: imageio or muto.")
-    var encoder: EncoderChoice = .imageio
+    @Option(help: "The GIF encoder: muto or imageio.")
+    var encoder: EncoderChoice = .muto
 
     @Flag(help: "Replace the output file if it exists.")
     var overwrite = false

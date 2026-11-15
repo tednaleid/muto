@@ -140,9 +140,9 @@ muto init   <source>            # print a project file with defaults for this so
 
 ## 8. Encoders
 
-- The encoder is chosen through the `Encoder` port. Which encoder is the default, and under what licence, is an owner decision made from evidence: a bake-off on the owner's real files comparing encode time, file size and visual quality, and a time-boxed spike on an encoder written here.
-- GIF candidates: gifski (AGPL-3.0, commercial licence available), ffmpeg with palette generation, Apple ImageIO (no dependency; the baseline that must always work), an encoder written here.
-- The build must succeed and the product must work with only the ImageIO encoder present.
+- The encoder is chosen through the `Encoder` port.
+- GIF is written by Muto's own encoder, `MutoGIF`, chosen from a bake-off on the owner's files (`docs/bakeoff.md`, `docs/adr/0003-gif-encoder-written-here.md`). Apple's ImageIO encoder stays selectable with `--encoder imageio`.
+- The build needs no third-party encoder.
 - libwebp (BSD) is the route to animated WebP if that format is adopted.
 
 ## 9. Technical notes and pitfalls
