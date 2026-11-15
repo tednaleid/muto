@@ -33,14 +33,14 @@
 </style>
 
 <h1>Muto GIF ranking</h1>
-<p>Each section shows the same clip made by different GIF encoders, or at different frame rates. Use Better and Worse to put the cards in order, best first. Names and sizes are hidden to start with, so the order reflects what you see. Your order is kept in this browser.</p>
+<p>Each section shows the same clip made by different GIF encoders, or at different frame rates. Use Better and Worse to put the cards in order, best first. Names and sizes are hidden to start with, and the letters and starting order are random in every section, so the order reflects what you see. Your order is kept in this browser.</p>
 
 <div class="bar">
   <button id="toggle-names"></button>
   <button id="toggle-lossy"></button>
   <button id="toggle-size"></button>
   <button id="restart">Restart all animations together</button>
-  <button id="reset">Forget my order</button>
+  <button id="reset">Forget my order and reshuffle</button>
 </div>
 
 <div id="legend">
@@ -78,9 +78,6 @@ const store = {
     catch { return fallback; }
   },
   set(key, value) { try { localStorage.setItem('muto-rank:' + key, JSON.stringify(value)); } catch {} },
-  clear() {
-    try { Object.keys(localStorage).filter(k => k.startsWith('muto-rank:order:')).forEach(k => localStorage.removeItem(k)); } catch {}
-  },
 };
 
 const state = {
@@ -89,26 +86,33 @@ const state = {
   big: store.get('big', false),
 };
 
-// A fixed shuffle per section, so the starting order gives nothing away and letters stay put.
-function shuffled(items, seedText) {
-  let seed = 0;
-  for (const ch of seedText) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+function shuffled(items) {
   const out = items.slice();
   for (let i = out.length - 1; i > 0; i--) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const j = seed % (i + 1);
+    const j = Math.floor(Math.random() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
 }
 
 const LETTERS = 'ABCDEFGHIJKLMNOP';
-for (const section of SECTIONS) {
-  // The lossy versions take the later letters, so the cards shown first are always A, B, C and so on.
-  const plain = shuffled(section.items.filter(item => !item.lossy), section.id);
-  const lossy = shuffled(section.items.filter(item => item.lossy), section.id);
-  plain.concat(lossy).forEach((item, index) => { item.letter = LETTERS[index]; });
+
+// Letters and the starting order are drawn at random for each section, so neither a letter
+// nor a position means the same thing in two sections. They are kept until the next reset.
+function assignLetters(section, fresh) {
+  let letters = fresh ? null : store.get('letters:' + section.id, null);
+  if (!letters || !section.items.every(item => letters[item.file])) {
+    // The lossy versions take the later letters, so the cards shown first are always A, B, C and so on.
+    const plain = shuffled(section.items.filter(item => !item.lossy));
+    const lossy = shuffled(section.items.filter(item => item.lossy));
+    letters = {};
+    plain.concat(lossy).forEach((item, index) => { letters[item.file] = LETTERS[index]; });
+    store.set('letters:' + section.id, letters);
+    store.set('order:' + section.id, shuffled(section.items).map(item => item.file));
+  }
+  for (const item of section.items) item.letter = letters[item.file];
 }
+SECTIONS.forEach(section => assignLetters(section, false));
 
 function visibleItems(section) {
   return section.items.filter(item => state.lossy || !item.lossy);
@@ -240,7 +244,10 @@ document.getElementById('toggle-size').addEventListener('click', () => toggle('b
 document.getElementById('restart').addEventListener('click', () => {
   for (const img of document.querySelectorAll('.card img')) { const src = img.src; img.src = ''; img.src = src; }
 });
-document.getElementById('reset').addEventListener('click', () => { store.clear(); renderAll(); });
+document.getElementById('reset').addEventListener('click', () => {
+  SECTIONS.forEach(section => assignLetters(section, true));
+  renderAll();
+});
 
 renderAll();
 </script>
