@@ -68,7 +68,28 @@ Ranked by eye with names and sizes hidden, on the page `just bakeoff-rank` opens
 - **The ffmpeg GIFs rank highest on camera footage, at about twice gifski's size.** The comparison is not at equal size: gifski at quality 90 gives up some quality to save bytes.
 - **gifski wins on the screen recording**, at a fifth of the size of the ffmpeg GIF ranked second.
 
-Frame rate for a 60 fps source: on the iphone clip the order was 30, 25, 20. On the screen recording it was 20, 30, 25, which says the rates are hard to tell apart there. The rule 8 ceiling stays at 30.
+### Second round, with gifski at quality 100
+
+Ranked again from scratch, with letters and starting order drawn at random in every section.
+
+| Clip | gifski q100 | ffmpeg palette per frame | ffmpeg one palette | gifski q90 | ImageIO |
+|---|---:|---:|---:|---:|---:|
+| film | 1 | 2 | 3 | 4 | 5 |
+| meme1 | 1 | 4 | 3 | 2 | 5 |
+| meme2 | 1 | 3 | 2 | 4 | 5 |
+| iphone | 3 | 1 | 2 | 4 | 5 |
+| screen | 4 | 2 | 3 | 1 | 5 |
+
+- **ImageIO is last on every clip.**
+- **gifski at quality 100 is first on three of the four camera clips**, at 75% to 80% of the size of the ffmpeg GIFs it beats. gifski is the better encoder per byte, not only the smaller one.
+- **The two ffmpeg strategies trade places** between rounds and clips. Neither is reliably ahead of the other.
+- **On the screen recording, gifski at quality 90 is first in both rounds** and quality 100 is fourth, so the differences there are probably too small to rank reliably.
+
+Sizes for gifski at quality 100, in kB: film 8,400; meme1 13,000; meme2 8,800; iphone 10,200; screen 7,400.
+
+### Frame rate
+
+For a 60 fps source, the iphone clip was ranked 30, 25, 20 in both rounds. The screen recording was ranked 20, 30, 25 and then 25, 30, 20, which says the rates are hard to tell apart there. The rule 8 ceiling stays at 30.
 
 ## Finder and Quick Look
 
