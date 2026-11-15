@@ -24,7 +24,7 @@
 | `just bakeoff` | Render the sample clips with every installed encoder. See `docs/bakeoff.md`. |
 | `just bakeoff-only PREFIX` | Run again only the encoders whose name starts with PREFIX, such as `'gif muto'`, keeping the other results. |
 | `just bakeoff-clip CLIP` | Run every encoder on one clip, such as `talk-30`, keeping the results for the other clips. |
-| `just bakeoff-rank` | Rebuild and open the page for ranking the bake-off GIFs by eye, without encoding again. |
+| `just bakeoff-rank` | Rebuild the page for ranking the bake-off GIFs by eye and serve it on `localhost:8765` until stopped. |
 | `just clean` | Remove build output. Use this, never a bare `rm -rf`. |
 | `just install-hooks` | Install the pre-commit hook. |
 

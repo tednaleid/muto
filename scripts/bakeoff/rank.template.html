@@ -21,8 +21,12 @@
   .card.drop-after { box-shadow: 6px 0 0 #0a84ff; }
   .card.moved { animation: moved 1.2s ease-out; }
   @keyframes moved { from { outline: 4px solid #0a84ff; } to { outline: 4px solid transparent; } }
-  .card img { display: block; image-rendering: auto; }
-  .big .card img { image-rendering: pixelated; }
+  .card img, .card canvas { display: block; image-rendering: auto; }
+  .big .card img, .big .card canvas { image-rendering: pixelated; }
+  .stepping-only, .still-only { display: none; }
+  body.stepping .stepping-only { display: inline-block; }
+  body:not(.stepping) .still-only { display: block; }
+  #readout { font-variant-numeric: tabular-nums; min-width: 14em; }
   .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .rank { font-weight: 600; min-width: 5.5em; }
   .letter { font-weight: 600; font-size: 16px; background: #48484a; border-radius: 4px; padding: 1px 8px; }
@@ -38,15 +42,21 @@
 </style>
 
 <h1>Muto GIF ranking</h1>
-<p>Each section shows the same clip made by different GIF encoders, or at different frame rates. Drag the cards, or use Better and Worse, to put them in order, best first. A card keeps its letter wherever it moves; the card that moved is outlined for a moment. Names and sizes are hidden to start with, and the letters and starting order are random in every section, so the order reflects what you see. Your order is kept in this browser.</p>
+<p>Each section shows the same clip made by different GIF encoders, or at different frame rates. Drag the cards, or use Better and Worse, to put them in order, best first. A card keeps its letter wherever it moves; the card that moved is outlined for a moment. Names and sizes are hidden to start with, and the letters and starting order are random in every section, so the order reflects what you see. Your order is kept in this browser. Every image of a clip shows the same moment: Space pauses and plays, and the left and right arrow keys step one frame.</p>
 
 <div class="bar">
   <button id="toggle-names"></button>
   <button id="toggle-lossy"></button>
   <button id="toggle-size"></button>
   <button id="restart">Restart all animations together</button>
+  <button id="play" class="stepping-only"></button>
+  <button id="previous" class="stepping-only">Previous frame</button>
+  <button id="next" class="stepping-only">Next frame</button>
+  <span id="readout" class="stepping-only"></span>
   <button id="reset">Forget my order and reshuffle</button>
 </div>
+
+<p class="still-only">To pause the GIFs and step through them frame by frame, open this page with <code>just bakeoff-rank</code>. Opened as a file, a browser can only play them.</p>
 
 <div id="legend">
   <h2>What the names mean</h2>
@@ -191,6 +201,145 @@ function makeDraggable(card, section, file) {
   });
 }
 
+// Pausing and stepping need each GIF decoded frame by frame, which a browser allows only for a page served over HTTP.
+const STEPPING = location.protocol.startsWith('http') && 'ImageDecoder' in window;
+
+// One clock for the whole page, in seconds from the start of a clip.
+const player = { playing: true, time: 0, last: null };
+
+/// The delay of each image in a GIF file, in hundredths of a second.
+function frameDelays(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let at = 10;
+  const tableLength = flags => (flags & 0x80 ? 3 << ((flags & 7) + 1) : 0);
+  const skipBlocks = () => { while (bytes[at]) at += bytes[at] + 1; at += 1; };
+  at += 3 + tableLength(bytes[at]);
+  const delays = [];
+  let delay = 0;
+  while (at < bytes.length) {
+    const kind = bytes[at++];
+    if (kind === 0x21) {
+      if (bytes[at++] === 0xF9) delay = bytes[at + 2] | bytes[at + 3] << 8;
+      skipBlocks();
+    } else if (kind === 0x2C) {
+      at += 9 + tableLength(bytes[at + 8]) + 1;
+      skipBlocks();
+      delays.push(Math.max(delay, 1));
+      delay = 0;
+    } else {
+      break;
+    }
+  }
+  return delays;
+}
+
+async function load(item, section) {
+  if (item.decoder || item.loading) return;
+  item.loading = true;
+  try {
+    const buffer = await (await fetch(item.file)).arrayBuffer();
+    let total = 0;
+    item.ends = frameDelays(buffer).map(delay => (total += delay));
+    item.total = total;
+    const decoder = new ImageDecoder({ data: buffer, type: 'image/gif' });
+    await decoder.completed;
+    if (section.visible) { item.decoder = decoder; item.shown = -1; } else { decoder.close(); }
+  } catch (error) {
+    console.error('cannot load', item.file, error);
+  } finally {
+    item.loading = false;
+  }
+}
+
+function unload(item) {
+  if (item.decoder) item.decoder.close();
+  item.decoder = null;
+  item.shown = -1;
+}
+
+/// Draws the frame of this GIF that is on screen at the player's time. GIFs differ in how they
+/// round delays and in which frames they merge, so the frame is found by time, not by number.
+async function show(item, section) {
+  if (item.busy || !item.canvas) return;
+  const at = (player.time % section.seconds) / section.seconds * item.total;
+  let index = item.ends.findIndex(end => at < end);
+  if (index < 0) index = item.ends.length - 1;
+  if (index === item.shown) return;
+  item.busy = true;
+  try {
+    const { image } = await item.decoder.decode({ frameIndex: index });
+    const canvas = item.canvas;
+    if (canvas.width !== image.displayWidth) { canvas.width = image.displayWidth; canvas.height = image.displayHeight; }
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    image.close();
+    item.shown = index;
+  } catch (error) {
+    console.error('cannot decode', item.file, index, error);
+  } finally {
+    item.busy = false;
+  }
+}
+
+/// The section nearest the middle of the window: the one that stepping counts frames in.
+function sectionInView() {
+  const middle = window.innerHeight / 2;
+  let nearest = SECTIONS[0];
+  let nearestDistance = Infinity;
+  for (const section of SECTIONS) {
+    const box = section.element.getBoundingClientRect();
+    const distance = box.top <= middle && box.bottom >= middle ? 0 : Math.min(Math.abs(box.top - middle), Math.abs(box.bottom - middle));
+    if (distance < nearestDistance) { nearestDistance = distance; nearest = section; }
+  }
+  return nearest;
+}
+
+function step(delta) {
+  const section = sectionInView();
+  const frames = Math.round(section.seconds * section.fps);
+  const current = Math.floor((player.time % section.seconds) * section.fps + 1e-6);
+  player.playing = false;
+  player.time = ((current + delta + frames) % frames + 0.5) / section.fps;
+}
+
+function tick(now) {
+  if (player.playing && player.last !== null) player.time += (now - player.last) / 1000;
+  player.last = now;
+  for (const section of SECTIONS) {
+    if (!section.visible) continue;
+    for (const item of visibleItems(section)) {
+      if (item.decoder) show(item, section); else load(item, section);
+    }
+  }
+  const section = sectionInView();
+  const frame = Math.floor((player.time % section.seconds) * section.fps + 1e-6) + 1;
+  document.getElementById('play').textContent = player.playing ? 'Pause' : 'Play';
+  document.getElementById('readout').textContent =
+    `frame ${frame} of ${Math.round(section.seconds * section.fps)} at ${section.fps} fps`;
+  requestAnimationFrame(tick);
+}
+
+function startPlayer() {
+  document.body.classList.add('stepping');
+  const watcher = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const section = SECTIONS.find(candidate => candidate.element === entry.target);
+      section.visible = entry.isIntersecting;
+      if (!section.visible) section.items.forEach(unload);
+    }
+  }, { rootMargin: '300px' });
+  SECTIONS.forEach(section => watcher.observe(section.element));
+  document.getElementById('play').addEventListener('click', () => { player.playing = !player.playing; });
+  document.getElementById('previous').addEventListener('click', () => step(-1));
+  document.getElementById('next').addEventListener('click', () => step(1));
+  document.addEventListener('keydown', event => {
+    if (event.target.closest('textarea, input')) return;
+    if (event.key === ' ') { event.preventDefault(); player.playing = !player.playing; }
+    if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
+  });
+  requestAnimationFrame(tick);
+}
+
 function megabytes(bytes) { return (bytes / 1e6).toFixed(1) + ' MB'; }
 
 function button(text, onClick, disabled) {
@@ -198,6 +347,7 @@ function button(text, onClick, disabled) {
   el.textContent = text;
   el.disabled = Boolean(disabled);
   el.addEventListener('click', onClick);
+  el.addEventListener('click', () => el.blur());
   return el;
 }
 
@@ -214,10 +364,15 @@ function renderSection(section) {
       makeDraggable(card, section, item.file);
       const head = document.createElement('div');
       head.className = 'head';
-      const img = document.createElement('img');
-      img.src = item.file;
+      const img = document.createElement(STEPPING ? 'canvas' : 'img');
+      if (STEPPING) {
+        item.canvas = img;
+        item.shown = -1;
+      } else {
+        img.src = item.file;
+        img.draggable = false;
+      }
       img.dataset.width = item.width;
-      img.draggable = false;
       const detail = document.createElement('div');
       detail.className = 'detail';
       detail.textContent = `${item.name}, ${megabytes(item.bytes)}`;
@@ -245,7 +400,7 @@ function renderSection(section) {
 }
 
 function applySize() {
-  for (const img of document.querySelectorAll('.card img')) {
+  for (const img of document.querySelectorAll('.card img, .card canvas')) {
     const width = Number(img.dataset.width);
     img.style.width = (state.big ? width * 2 : width) + 'px';
   }
@@ -293,12 +448,14 @@ for (const section of SECTIONS) {
   cards.id = 'cards-' + section.id;
   el.append(title, note, cards);
   host.append(el);
+  section.element = el;
 }
 
 document.getElementById('toggle-names').addEventListener('click', () => toggle('blind'));
 document.getElementById('toggle-lossy').addEventListener('click', () => toggle('lossy'));
 document.getElementById('toggle-size').addEventListener('click', () => toggle('big'));
 document.getElementById('restart').addEventListener('click', () => {
+  player.time = 0;
   for (const img of document.querySelectorAll('.card img')) { const src = img.src; img.src = ''; img.src = src; }
 });
 document.getElementById('reset').addEventListener('click', () => {
@@ -307,4 +464,5 @@ document.getElementById('reset').addEventListener('click', () => {
 });
 
 renderAll();
+if (STEPPING) startPlayer();
 </script>

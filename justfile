@@ -8,6 +8,7 @@ spm       := "--scratch-path " + build_dir + "/spm"
 app       := build_dir / "Debug/Muto.app"
 contract_budget_seconds := "15"
 dev       := "localhost:9876"
+rank_port := "8765"
 sign_identity := env_var_or_default("MUTO_CODE_SIGN_IDENTITY", "-")
 xcb       := "xcodebuild -project muto.xcodeproj -scheme Muto -configuration Debug -destination 'platform=macOS,arch=arm64' SYMROOT=" + build_dir + ' CODE_SIGN_IDENTITY="' + sign_identity + '" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""'
 
@@ -122,10 +123,15 @@ bakeoff-only PREFIX: build-cli-release
 bakeoff-clip CLIP: build-cli-release
     ./scripts/bakeoff/bakeoff.py --only '' '{{CLIP}}'
 
-# Rebuild the GIF ranking page from the last bake-off without encoding again, and open it
+# Rebuild the GIF ranking page from the last bake-off without encoding again, and serve it locally so its GIFs can be paused and stepped
 [group('bakeoff')]
 bakeoff-rank:
-    open "$(./scripts/bakeoff/bakeoff.py --rank-only)"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ./scripts/bakeoff/bakeoff.py --rank-only > /dev/null
+    echo "Serving the ranking page at http://127.0.0.1:{{rank_port}}/rank.html. Press Ctrl-C to stop."
+    (sleep 1 && open "http://127.0.0.1:{{rank_port}}/rank.html") &
+    exec python3 -m http.server {{rank_port}} --bind 127.0.0.1 --directory .llm/bakeoff
 
 # Source, playhead, segments, undo state and the last error of the running app
 [group('inspect')]
