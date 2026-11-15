@@ -30,7 +30,8 @@ struct Tuning: Equatable {
 
     init(quality: Int) {
         let shortfall = 100 - min(max(quality, 1), 100)
-        changeThreshold = shortfall == 0 ? 0 : min(10, 1 + shortfall * 4 / 10)
+        // 2 at quality 100 and 6 at quality 90 match gifski's file sizes at those settings on the sample clips.
+        changeThreshold = min(12, 2 + shortfall * 2 / 5)
         ditherStrength = Int32(max(8, 16 - shortfall / 5))
     }
 }

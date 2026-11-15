@@ -107,6 +107,44 @@ images together. His note: very close, and on no clip was he certain the first w
 - The clips are the film, meme, iphone and screen clips above, plus `talk` (one person, a slow zoom, a patterned
   background) and `dark` (a dark animated scene).
 
+### Tuning Muto's encoder after that comparison
+
+The bake-off tool now measures every GIF against its source frames (`frames measure`), after averaging 2x2 blocks so
+that dithering is judged as the eye sees it:
+
+- **Closeness** in decibels (PSNR). Higher is closer to the source.
+- **Temporal error** in colour levels: how far the change between consecutive GIF frames strays from the change in
+  the source. Lower means less flicker and less lag.
+
+These numbers guard against regressions. They do not replace looking: ImageIO scores well on closeness and was
+ranked last by eye on every clip, because banding in a gradient is a small numeric error.
+
+As compared above, Muto at quality 90 measured 1.4 to 2.3 dB closer than gifski at quality 90 on every clip, so it
+had quality to trade for size. The trade is one number: how far a pixel may drift from the colour it was last drawn
+from before it is redrawn. It is now 6 levels at quality 90 (was 5) and 2 at quality 100 (was 0).
+
+| Clip | Muto q90 (kB) | gifski q90 (kB) | Closeness, Muto against gifski | Muto q100 (kB) | gifski q100 (kB) | Closeness, Muto against gifski |
+|---|---:|---:|---:|---:|---:|---:|
+| film | 5,551 | 5,130 | +0.7 dB | 8,237 | 8,426 | +0.8 dB |
+| meme1 | 10,881 | 11,248 | +1.1 dB | 14,167 | 13,033 | +0.9 dB |
+| meme2 | 6,065 | 6,133 | +0.8 dB | 7,850 | 8,756 | +0.4 dB |
+| iphone | 7,163 | 6,213 | +0.9 dB | 10,999 | 10,199 | +1.0 dB |
+| screen | 3,277 | 4,742 | +1.2 dB | 4,238 | 7,361 | -4.6 dB |
+| talk | 5,903 | 6,273 | +1.1 dB | 11,011 | 11,180 | +0.7 dB |
+| dark | 4,991 | 3,954 | +1.5 dB | 6,145 | 5,934 | +0.7 dB |
+| Total | 43,831 | 43,693 | | 62,647 | 64,889 | |
+
+- **Total size now equals gifski's at quality 90 and is 3% under it at quality 100**, with Muto measuring closer to
+  the source on every clip but one.
+- **The screen recording at quality 100** is the exception: Muto's file is 42% smaller and measures 4.6 dB further
+  from the source. At 50 dB the difference should not be visible, but it has not been checked by eye.
+- **The dark clip is still 26% larger than gifski's** at quality 90, and iphone 15% larger.
+- Temporal error is lower than gifski's on every clip at quality 90.
+- The owner has not yet compared the tuned quality 90 by eye. The comparison above was made with the earlier setting.
+
+Tried and discarded, because each made the size for a given closeness worse: redrawing a pixel when its
+neighbourhood's average moved, to ignore camera noise; keeping a full LZW table while it still compressed well.
+
 ### Frame rate
 
 For a 60 fps source, the iphone clip was ranked 30, 25, 20 in both rounds. The screen recording was ranked 20, 30, 25 and then 25, 30, 20, which says the rates are hard to tell apart there. The rule 8 ceiling stays at 30.

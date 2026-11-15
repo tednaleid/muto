@@ -120,8 +120,12 @@ def encode_all(clip: Clip, fps: int, wanted=lambda label: True, squeeze: bool = 
             continue
         output = OUT / f"{clip.name}-{fps}fps--{slug(label)}.{extension}"
         seconds = run([str(output) if part == "OUTPUT" else part for part in command])
-        rows.append({"clip": clip.name, "fps": fps, "encoder": label, "file": output.name,
-                     "bytes": output.stat().st_size, "seconds": round(seconds, 2)})
+        row = {"clip": clip.name, "fps": fps, "encoder": label, "file": output.name,
+               "bytes": output.stat().st_size, "seconds": round(seconds, 2)}
+        if extension == "gif":
+            measured = subprocess.run([str(FRAMES_TOOL), "measure", str(frame_dir), str(output)], capture_output=True, text=True)
+            row |= json.loads(measured.stdout) if measured.returncode == 0 else {}
+        rows.append(row)
         if squeeze and extension == "gif" and have("gifsicle"):
             for suffix, flags in (("gifsicle O3", ["-O3"]), ("gifsicle O3 lossy 80", ["-O3", "--lossy=80"])):
                 squeezed = OUT / f"{clip.name}-{fps}fps--{slug(label)}--{slug(suffix)}.gif"
@@ -220,7 +224,8 @@ def rerun_only(prefix: str, clip_name: str | None) -> None:
         rows = [row for row in rows
                 if not (row["clip"] == clip.name and row["fps"] == clip.fps and row["encoder"].startswith(prefix))] + fresh
         for row in fresh:
-            print(f"  {row['encoder']}: {kilobytes(row['bytes'])}, {row['seconds']:.2f} s", file=sys.stderr)
+            quality = f", {row['psnr']:.2f} dB, temporal {row['temporal']:.3f}" if "psnr" in row else ""
+            print(f"  {row['encoder']}: {kilobytes(row['bytes'])}, {row['seconds']:.2f} s{quality}", file=sys.stderr)
     write_report(rows)
     write_rank_page(rows)
     shutil.rmtree(OUT / "frames")
