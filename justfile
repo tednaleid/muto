@@ -117,6 +117,11 @@ bakeoff: build-cli-release
 bakeoff-only PREFIX: build-cli-release
     ./scripts/bakeoff/bakeoff.py --only '{{PREFIX}}'
 
+# Run every encoder on one clip, for example talk-30, keeping the results for the other clips
+[group('bakeoff')]
+bakeoff-clip CLIP: build-cli-release
+    ./scripts/bakeoff/bakeoff.py --only '' '{{CLIP}}'
+
 # Rebuild the GIF ranking page from the last bake-off without encoding again, and open it
 [group('bakeoff')]
 bakeoff-rank:

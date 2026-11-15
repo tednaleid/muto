@@ -39,6 +39,7 @@ CLIPS = [
     Clip("meme2-30", "meme2.mp4", 30, 30, 640),
     Clip("iphone-30", "iphone.mov", 2, 30, 640, fps_comparison=True),
     Clip("screen-30", "screen-recording.mp4", 2, 30, 960, fps_comparison=True),
+    Clip("talk-30", "talking-head 432-439.mp4", 272.5, 30, 640),
 ]
 COMPARISON_RATES = [25, 20]
 
@@ -201,12 +202,18 @@ def write_rank_page(rows: list[dict]) -> Path:
     return page
 
 
-def rerun_only(prefix: str) -> None:
-    """Encodes again with the encoders whose label starts with `prefix`, keeping every other saved result."""
+def rerun_only(prefix: str, clip_name: str | None) -> None:
+    """Encodes again with the encoders whose label starts with `prefix`, keeping every other saved result.
+
+    With a clip name, only that clip is encoded; an empty prefix then means every encoder.
+    """
     rows = json.loads((OUT / "results.json").read_text())
-    for clip in CLIPS:
+    clips = [clip for clip in CLIPS if clip_name in (None, clip.name)]
+    if not clips:
+        sys.exit(f"no clip named {clip_name}; the clips are {', '.join(clip.name for clip in CLIPS)}")
+    for clip in clips:
         print(f"{clip.name}: {prefix} at {clip.fps} fps", file=sys.stderr)
-        fresh = encode_all(clip, clip.fps, wanted=lambda label: label.startswith(prefix), squeeze=False)
+        fresh = encode_all(clip, clip.fps, wanted=lambda label: label.startswith(prefix), squeeze=prefix == "")
         rows = [row for row in rows
                 if not (row["clip"] == clip.name and row["fps"] == clip.fps and row["encoder"].startswith(prefix))] + fresh
         for row in fresh:
@@ -222,8 +229,8 @@ def main() -> None:
         return
     OUT.mkdir(parents=True, exist_ok=True)
     build_frames_tool()
-    if len(sys.argv) == 3 and sys.argv[1] == "--only":
-        rerun_only(sys.argv[2])
+    if len(sys.argv) in (3, 4) and sys.argv[1] == "--only":
+        rerun_only(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)
         return
     rows: list[dict] = []
     for clip in CLIPS:
