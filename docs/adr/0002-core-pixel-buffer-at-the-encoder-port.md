@@ -11,5 +11,6 @@ The first gifski adapter runs the installed `gifski` program as a subprocess, so
 
 ## Consequences
 
-- Each frame is copied once out of Core Image into bytes.
+- Each frame is copied once into bytes, at the output size.
+- The encoded file is written to a location the session is given, not returned as bytes, so its size is not limited by memory.
 - The subprocess adapter cannot work in a sandboxed build. If gifski is kept, how it is attached is decided again at that point.

@@ -20,15 +20,14 @@ All are protocols. All except `DevHTTPSurface` are declared in Core.
 
 | Port | Responsibility | Adapters |
 |---|---|---|
-| `FrameSource` | Source facts (duration, pixel size, nominal frame rate; per-frame times for a GIF only) and frames for a range of source time | AVFoundation video, ImageIO GIF |
-| `FrameCompositor` | Apply rotation, crop, viewport, scale and captions to a frame | Core Image |
+| `FrameRenderer` | Source facts (duration, pixel size, nominal frame rate) and the composed frame for a source time at an output size. Decoding, rotation, colour conversion, crop, viewport, scaling and captions all happen behind it. | AVFoundation video; ImageIO GIF from M6 |
 | `Encoder` | Consume composed frames with delays, produce bytes | One per encoder |
 | `ProjectStore` | Load and save a project | File system |
 | `DevHTTPSurface` | Everything the dev server may read or do | The app |
 
 ### The encoder boundary
 
-Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-bit sRGB RGBA bytes) and a `Time` delay that the planner has already quantised for the target format. An encoder declares its formats and the advanced options it supports. Nothing outside an encoder's adapter knows which library or program it uses. See `docs/adr/0002-core-pixel-buffer-at-the-encoder-port.md`.
+Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-bit sRGB RGBA bytes) and a `Time` delay that the planner has already quantised for the target format. A session writes to a file location it is given, so a large result is never held in memory. An encoder declares its formats and the advanced options it supports. Nothing outside an encoder's adapter knows which library or program it uses. See `docs/adr/0002-core-pixel-buffer-at-the-encoder-port.md`.
 
 ## The planner
 
@@ -36,13 +35,14 @@ Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-
 
 - All rounding lives in the planner: frame sampling, delay quantisation, output size.
 - Delay quantisation depends on the output format. The planner takes a timing model (delay unit and minimum delay) for the format; the GIF rules apply only to GIF.
-- The preview, the size estimate, the CLI and export all consume the same plan. The preview displays frames pulled through the same `FrameSource` and `FrameCompositor` path that export uses.
+- The preview, the size estimate, the CLI and export all consume the same plan. The preview displays frames pulled through the same `FrameRenderer` that export uses.
+- There is one frame port, not a source port and a compositor port. Passing full-size frames between two ports as bytes would copy every frame twice; the video and GIF sources and the compositor are details inside the adapter.
 
 ## Long sources
 
 A source may be hours long while the edit keeps seconds of it. Cost must follow the segments, not the source.
 
-- Opening a video reads its duration, pixel size and nominal frame rate, and nothing per frame. The planner names a source time for each output frame; the video `FrameSource` picks the frame whose display interval contains that time (rule 6).
+- Opening a video reads its duration, pixel size and nominal frame rate, and nothing per frame. The planner names a source time for each output frame; the video `FrameRenderer` picks the frame whose display interval contains that time (rule 6).
 - Export and the background encode decode only inside segments, reading forward through each one.
 - Thumbnails are produced only for the visible part of the timeline, at thumbnail size.
 - Nothing proportional to the whole source is held in memory.

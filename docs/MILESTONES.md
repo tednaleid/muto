@@ -32,8 +32,7 @@ The thinnest path through every layer.
 
 - Core: `Project` with segments, `SourceInfo`, the planner for time rules 1 to 6, 8, 9 and 11, `Editor` with trim, undo and redo.
 - New package targets: `MutoAdapters` with its contract test target `MutoAdapterTests`, and `MutoDevHTTP`. `just test-contract` joins `just check` with a time budget.
-- Owner decision on the shape of the frame ports before they are written: whether `FrameSource` and `FrameCompositor` are two Core ports or one.
-- Adapters: AVFoundation video source, Core Image compositor, ImageIO GIF `Encoder`. A gifski subprocess `Encoder` if M2 calls for it.
+- Adapters: AVFoundation `FrameRenderer`, ImageIO GIF `Encoder`. A gifski subprocess `Encoder` if M2 calls for it.
 - CLI: `muto info` and `muto render` with `--trim`, refusing to overwrite.
 - App: one window with the preview, play and pause, a plain timeline bar with a playhead and two trim handles, and Export through a save panel (F1 by File > Open and drop on the window, F2, F3, F15 export only).
 - Dev server with routes for state, project, plan, window screenshot, open a file, set the playhead, apply an editor action, and export to a path, each with a `just inspect-*` recipe.
@@ -57,7 +56,7 @@ The owner chooses among: gifski under AGPL, gifski under its commercial licence,
 
 - Split at the playhead, select, delete, trim either edge of any segment (F4).
 - Filmstrip thumbnails drawn as segments, with a time ruler in source time.
-- GIF source support: ImageIO `FrameSource`, rule 7.
+- GIF source support: an ImageIO `FrameRenderer`, rule 7.
 
 ## M7 · Frame and output settings
 
