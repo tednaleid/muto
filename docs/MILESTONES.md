@@ -6,11 +6,11 @@ Feature IDs (F1 …) refer to `REQUIREMENTS.md`. Rule numbers refer to "Semantic
 
 ## M1 · Skeleton
 
-- `Package.swift` with `MutoCore`, `MutoAdapters`, `MutoDevHTTP`, the `muto` CLI and the two test targets. `project.yml` for the app.
+- `Package.swift` with `MutoCore`, the `muto` CLI and `MutoCoreTests`. `project.yml` for the app.
 - `justfile` with the recipes listed in `ONBOARDING.md`. Build output in `/tmp/muto-build`.
 - SwiftLint config, the Core import check, veer rules that send raw tool calls to `just`, CI running `just check`, the pre-commit hook.
-- Core value types (`Time`, `TimeRange`, `PixelSize`, `PixelRect`, `PixelBuffer`) and the port protocols, with no behaviour yet.
-- `docs/DEPENDENCIES.md`. Owner decision on each dependency before it is added (an argument parser is the first).
+- Core value types (`Time`, `TimeRange`, `PixelSize`, `PixelBuffer`) and the `Encoder` port.
+- `docs/DEPENDENCIES.md`.
 
 **Done when:** `just check` passes, the CLI prints help, the app opens an empty window, and the import check fails when a forbidden import is added to Core.
 
@@ -31,10 +31,12 @@ Uses command-line tools on the owner's files in `samples/`. No Muto code is need
 The thinnest path through every layer.
 
 - Core: `Project` with segments, `SourceInfo`, the planner for time rules 1 to 6, 8, 9 and 11, `Editor` with trim, undo and redo.
-- Adapters: AVFoundation `FrameSource`, Core Image `FrameCompositor`, ImageIO GIF `Encoder`. A gifski subprocess `Encoder` if M2 calls for it.
+- New package targets: `MutoAdapters` with its contract test target `MutoAdapterTests`, and `MutoDevHTTP`. `just test-contract` joins `just check` with a time budget.
+- Owner decision on the shape of the frame ports before they are written: whether `FrameSource` and `FrameCompositor` are two Core ports or one.
+- Adapters: AVFoundation video source, Core Image compositor, ImageIO GIF `Encoder`. A gifski subprocess `Encoder` if M2 calls for it.
 - CLI: `muto info` and `muto render` with `--trim`, refusing to overwrite.
 - App: one window with the preview, play and pause, a plain timeline bar with a playhead and two trim handles, and Export through a save panel (F1 by File > Open and drop on the window, F2, F3, F15 export only).
-- Dev server with routes for state, project, plan, window screenshot, open a file, set the playhead, apply an editor action, and export to a path.
+- Dev server with routes for state, project, plan, window screenshot, open a file, set the playhead, apply an editor action, and export to a path, each with a `just inspect-*` recipe.
 
 **Done when:** the owner opens an MP4, trims it and exports a correct GIF from the app; the CLI produces the same plan for the same edit; an agent can do the same through `just inspect-*`.
 

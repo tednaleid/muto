@@ -1,0 +1,13 @@
+// ABOUTME: Entry point of the muto command-line tool.
+// ABOUTME: A thin shell: it parses arguments and calls Core and the adapters.
+
+import ArgumentParser
+
+@main
+struct Muto: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "muto",
+        abstract: "Edit part of a video or an existing GIF into an animated image.",
+        version: "0.1.0"
+    )
+}

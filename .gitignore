@@ -6,3 +6,7 @@ samples/
 *.xcodeproj
 .env
 .DS_Store
+.swiftpm/
+DerivedData/
+xcuserdata/
+.superpowers/

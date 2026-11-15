@@ -1,0 +1,26 @@
+# ABOUTME: SwiftLint configuration, run with --strict by `just lint`.
+# ABOUTME: The Core import rule is checked separately by scripts/check-core-imports.sh.
+disabled_rules:
+  - trailing_whitespace
+  - todo
+  - line_length
+
+opt_in_rules:
+  - empty_count
+  - explicit_init
+  - first_where
+  - sorted_imports
+
+included:
+  - Sources
+  - Tests
+  - App
+  - Package.swift
+
+excluded:
+  - .build
+
+identifier_name:
+  min_length:
+    warning: 1
+    error: 1

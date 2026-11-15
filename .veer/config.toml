@@ -1,0 +1,66 @@
+# ABOUTME: veer rules for this repo, evaluated in order; the first match wins.
+# ABOUTME: They send direct use of the build tools to the justfile recipes that wrap them.
+
+# Recipe-internal calls run inside a `just` subprocess and are never seen by veer.
+# All are reject, not rewrite: each tool maps to several recipes, so the agent
+# must pick the right one from the message.
+
+[[rule]]
+id = "use-just-xcodebuild"
+name = "Redirect xcodebuild to just"
+action = "reject"
+message = "Don't run xcodebuild directly. Use 'just build-app', 'just build' or 'just check'. Build output must land in /tmp/muto-build, which the recipes handle."
+[rule.match]
+command = "xcodebuild"
+
+[[rule]]
+id = "use-just-swift-test"
+name = "Redirect swift test to just test"
+action = "reject"
+message = "Don't run 'swift test' directly. Use 'just test' or 'just test-only NAME'; they keep SwiftPM's scratch directory out of the repo."
+[rule.match]
+command = "swift"
+arg = "test"
+
+[[rule]]
+id = "use-just-swift-build"
+name = "Redirect swift build to just build-cli"
+action = "reject"
+message = "Don't run 'swift build' directly. Use 'just build-cli' or 'just build'; they keep SwiftPM's scratch directory out of the repo."
+[rule.match]
+command = "swift"
+arg = "build"
+
+[[rule]]
+id = "use-just-swift-run"
+name = "Redirect swift run to just cli"
+action = "reject"
+message = "Don't run 'swift run' directly. Use 'just cli ARGS' to build and run the muto CLI."
+[rule.match]
+command = "swift"
+arg = "run"
+
+[[rule]]
+id = "use-just-lint"
+name = "Redirect swiftlint to just lint"
+action = "reject"
+message = "Don't run swiftlint directly. Use 'just lint' (SwiftLint --strict plus the Core import check)."
+[rule.match]
+command = "swiftlint"
+
+[[rule]]
+id = "use-just-generate"
+name = "Redirect xcodegen to just generate"
+action = "reject"
+message = "Don't run xcodegen directly. Use 'just generate' to regenerate muto.xcodeproj from project.yml."
+[rule.match]
+command = "xcodegen"
+
+[[rule]]
+id = "use-just-clean"
+name = "Redirect rm -rf to just clean"
+action = "reject"
+message = "Never bare 'rm -rf'. Use 'just clean' to remove build output. For a path 'just clean' does not cover, confirm with Ted first."
+[rule.match]
+command = "rm"
+flag_all = ["r", "f"]

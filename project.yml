@@ -1,0 +1,32 @@
+# ABOUTME: xcodegen manifest for the Muto app. `just generate` turns it into muto.xcodeproj.
+# ABOUTME: The library targets and the CLI are built from Package.swift, which this consumes.
+name: muto
+options:
+  bundleIdPrefix: com.naleid
+  deploymentTarget:
+    macOS: "26.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+
+packages:
+  Muto:
+    path: .
+
+targets:
+  Muto:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.naleid.muto
+        PRODUCT_NAME: Muto
+        INFOPLIST_FILE: Resources/Info.plist
+    dependencies:
+      - package: Muto
+        product: MutoCore

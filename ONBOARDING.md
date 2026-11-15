@@ -11,33 +11,31 @@
 
 | Command | Does |
 |---|---|
-| `just check` | Core tests, contract tests, lint and build. The CI gate and the pre-commit hook. |
-| `just test` | Core unit tests only. Under 5 seconds. |
-| `just test-contract` | Adapter contract tests. |
+| `just check` | Core tests, lint and build. The CI gate and the pre-commit hook. |
+| `just test` | Core unit tests. Under 5 seconds. |
+| `just test-only NAME` | The tests whose name contains NAME. |
 | `just lint` | SwiftLint plus the Core import check. |
-| `just build` | Build the CLI and the app into `/tmp/muto-build`. |
+| `just build` | Build the CLI and the app into `/tmp/muto-build`. `just build-cli` and `just build-app` build one. |
+| `just cli ARGS` | Build and run the `muto` CLI. |
 | `just generate` | Regenerate the Xcode project from `project.yml`. |
-| `just run` / `just run-bg` / `just stop` | Launch the debug app with `--dev`, in the foreground or background, and quit it. |
-| `just inspect-*` | Read state from, and send actions to, the running debug app. |
+| `just run` / `just run-bg` / `just stop` | Launch the debug app in the foreground or background, and quit it. |
 | `just clean` | Remove build output. Use this, never a bare `rm -rf`. |
 | `just install-hooks` | Install the pre-commit hook. |
 
 ## Architecture
 
-Hexagonal. `MutoCore` holds the project model, the planner, the editor and the port protocols, and imports Foundation only. Adapters implement the ports with Apple frameworks and encoder libraries. The CLI and the app are thin shells. Details and the ports table are in `docs/architecture.md`.
+Hexagonal. `MutoCore` holds the project model, the planner, the editor and the port protocols, and imports Foundation only. Adapters implement the ports with Apple frameworks and encoder libraries. The CLI and the app are thin shells. `docs/architecture.md` has the full design, including the adapter and dev-server targets; `docs/MILESTONES.md` says which milestone adds each.
 
 ## Key paths
 
 | Path | Holds |
 |---|---|
 | `Sources/MutoCore/` | Model, validation, planner, editor, ports |
-| `Sources/MutoAdapters/` | AVFoundation and ImageIO sources, compositor, encoders, file store |
-| `Sources/MutoDevHTTP/` | Debug-only HTTP server and its surface port |
 | `Sources/muto/` | CLI |
 | `App/` | SwiftUI and AppKit app, composition root |
+| `Resources/` | The app's Info.plist |
 | `Tests/` | One directory per test target |
 | `samples/` | Local sample media. Not tracked by git. |
-| `.llm/inspect/` | Screenshots and other inspect output. Not tracked by git. |
 
 ## Dig deeper
 
