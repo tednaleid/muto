@@ -96,6 +96,26 @@ Dragged by the owner into an issue description and viewed in the preview.
 | APNG named `.png` (128x128) | Animates |
 | AVIF | Rejected: "File type .avif not supported" |
 
+## Discord
+
+Uploaded by the owner in the Discord desktop app. The iPhone app behaved the same way for every file.
+
+| File | Result |
+|---|---|
+| GIF | Animates in the channel and when opened |
+| WebP lossy | Animates in the channel and when opened |
+| AVIF | Animates in the channel and when opened |
+| APNG named `.png` (128x128) | Animates in the upload preview; a still image once sent, even when opened |
+
+## Summary across destinations
+
+| Format | Finder and Quick Look | Slack channel | Slack emoji | GitHub | Discord |
+|---|---|---|---|---|---|
+| GIF | Animates | Animates | Animates | Animates | Animates |
+| WebP lossy | Animates | After a click | Not tried | Animates | Animates |
+| APNG | Animates | Never | Still image | Animates | Still image |
+| AVIF | Plays slowly, no thumbnail | Binary file | Not tried | Rejected | Animates |
+
 ## Open for the owner
 
 - Is ImageIO's quality acceptable next to gifski's on the film and meme clips? The film clip's gradient is the hardest case.
