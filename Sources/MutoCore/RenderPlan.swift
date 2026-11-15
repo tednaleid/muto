@@ -1,0 +1,30 @@
+// ABOUTME: The render plan: the ordered output frames derived from a project and its source.
+// ABOUTME: The preview, the CLI and export all consume this one value.
+
+public struct PlannedFrame: Equatable, Codable, Sendable {
+    /// The source time to sample. The frame shown is the one whose display interval contains it.
+    public var sourceTime: Time
+    /// How long the frame is displayed, already quantised for the output format.
+    public var delay: Time
+
+    public init(sourceTime: Time, delay: Time) {
+        self.sourceTime = sourceTime
+        self.delay = delay
+    }
+}
+
+public struct RenderPlan: Equatable, Codable, Sendable {
+    public var outputSize: PixelSize
+    public var loopsForever: Bool
+    public var frames: [PlannedFrame]
+
+    public init(outputSize: PixelSize, loopsForever: Bool, frames: [PlannedFrame]) {
+        self.outputSize = outputSize
+        self.loopsForever = loopsForever
+        self.frames = frames
+    }
+
+    public var duration: Time {
+        Time(seconds: frames.reduce(0) { $0 + $1.delay.seconds })
+    }
+}

@@ -1,0 +1,50 @@
+// ABOUTME: Tests for turning command-line option text into a project, and for the default output name.
+// ABOUTME: The CLI itself only forwards strings to these functions.
+
+import Foundation
+import MutoCore
+import Testing
+
+@Suite("Render options")
+struct RenderOptionsTests {
+    @Test("a time range is written start:end in seconds")
+    func timeRange() throws {
+        #expect(try parseTimeRange("1.5:4") == TimeRange(start: Time(seconds: 1.5), end: Time(seconds: 4)))
+    }
+
+    @Test("an omitted start means the beginning, and an omitted end means the end of the source")
+    func openEnds() throws {
+        #expect(try parseTimeRange(":4") == TimeRange(start: .zero, end: Time(seconds: 4)))
+        #expect(try parseTimeRange("2:") == TimeRange(start: Time(seconds: 2), end: Time(seconds: .infinity)))
+    }
+
+    @Test("text that is not a time range is rejected", arguments: ["", "4", "a:b", "1:2:3", "1:x"])
+    func malformed(text: String) {
+        #expect(throws: OptionError.self) { try parseTimeRange(text) }
+    }
+
+    @Test("options with no values give the default project")
+    func defaults() throws {
+        #expect(try RenderOptions().project() == Project())
+    }
+
+    @Test("trim becomes the project's one segment, with the other options carried over")
+    func mapped() throws {
+        let options = RenderOptions(trim: "2:6.5", fps: 20, loop: "once", quality: 70)
+        let expected = Project(
+            segments: [TimeRange(start: Time(seconds: 2), end: Time(seconds: 6.5))], fps: 20, loop: .once, quality: 70
+        )
+        #expect(try options.project() == expected)
+    }
+
+    @Test("an unknown loop mode is rejected")
+    func unknownLoop() {
+        #expect(throws: OptionError.self) { try RenderOptions(loop: "sideways").project() }
+    }
+
+    @Test("the default output sits beside the source with -edited added to its name")
+    func defaultOutput() {
+        let source = URL(fileURLWithPath: "/Users/me/clips/deploy demo.mp4")
+        #expect(defaultOutputURL(forSource: source, fileExtension: "gif").path == "/Users/me/clips/deploy demo-edited.gif")
+    }
+}

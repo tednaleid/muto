@@ -1,6 +1,8 @@
 // ABOUTME: The port through which composed frames become an encoded animated image.
 // ABOUTME: Only Core types cross it, so any encoder library or program can sit behind it.
 
+import Foundation
+
 public struct EncodeSettings: Equatable, Sendable {
     public var size: PixelSize
     public var loopsForever: Bool
@@ -15,13 +17,14 @@ public struct EncodeSettings: Equatable, Sendable {
 }
 
 public protocol Encoder: Sendable {
-    func makeSession(settings: EncodeSettings) throws -> any EncodeSession
+    /// The session writes the encoded file to `output`, so a large result is never held in memory.
+    func makeSession(settings: EncodeSettings, output: URL) throws -> any EncodeSession
 }
 
 public protocol EncodeSession {
     /// The delay is already quantised by the planner for the output format.
     mutating func append(_ frame: PixelBuffer, delay: Time) throws
 
-    /// Returns the bytes of the complete file.
-    mutating func finish() throws -> [UInt8]
+    /// Completes the file at the session's output location.
+    mutating func finish() throws
 }

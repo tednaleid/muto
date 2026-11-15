@@ -1,0 +1,64 @@
+// ABOUTME: Turns command-line option text into a project, and names the default output file.
+// ABOUTME: Pure functions, so the CLI holds no logic of its own.
+
+import Foundation
+
+public struct OptionError: Error, Equatable, CustomStringConvertible {
+    public var description: String
+}
+
+/// Parses `start:end` in seconds. An omitted start is zero; an omitted end runs to the end of the source.
+public func parseTimeRange(_ text: String) throws(OptionError) -> TimeRange {
+    let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+    guard parts.count == 2, !(parts[0].isEmpty && parts[1].isEmpty) else {
+        throw OptionError(description: "'\(text)' is not a time range; write start:end in seconds, for example 1.5:4")
+    }
+    func seconds(_ part: Substring, whenEmpty fallback: Double) throws(OptionError) -> Double {
+        if part.isEmpty { return fallback }
+        guard let value = Double(part), value.isFinite else {
+            throw OptionError(description: "'\(part)' in '\(text)' is not a number of seconds")
+        }
+        return value
+    }
+    return TimeRange(
+        start: Time(seconds: try seconds(parts[0], whenEmpty: 0)),
+        end: Time(seconds: try seconds(parts[1], whenEmpty: .infinity))
+    )
+}
+
+public struct RenderOptions: Equatable, Sendable {
+    public var trim: String?
+    public var fps: Double?
+    public var loop: String?
+    public var quality: Int?
+
+    public init(trim: String? = nil, fps: Double? = nil, loop: String? = nil, quality: Int? = nil) {
+        self.trim = trim
+        self.fps = fps
+        self.loop = loop
+        self.quality = quality
+    }
+
+    public func project() throws(OptionError) -> Project {
+        var project = Project()
+        if let trim {
+            project.segments = [try parseTimeRange(trim)]
+        }
+        project.fps = fps
+        if let loop {
+            guard let mode = LoopMode(rawValue: loop) else {
+                throw OptionError(description: "'\(loop)' is not a loop mode; use once or forever")
+            }
+            project.loop = mode
+        }
+        if let quality {
+            project.quality = quality
+        }
+        return project
+    }
+}
+
+public func defaultOutputURL(forSource source: URL, fileExtension: String) -> URL {
+    let name = source.deletingPathExtension().lastPathComponent + "-edited"
+    return source.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(fileExtension)
+}
