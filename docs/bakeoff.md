@@ -107,14 +107,47 @@ Uploaded by the owner in the Discord desktop app. The iPhone app behaved the sam
 | AVIF | Animates in the channel and when opened |
 | APNG named `.png` (128x128) | Animates in the upload preview; a still image once sent, even when opened |
 
+## GitLab
+
+Uploaded by the owner to an issue.
+
+| File | Result |
+|---|---|
+| GIF | Animates |
+| WebP lossy | Animates |
+| APNG named `.png` (128x128) | Animates |
+| AVIF | Uploads, but is shown as a link; it animates in the browser tab the link opens |
+
 ## Summary across destinations
 
-| Format | Finder and Quick Look | Slack channel | Slack emoji | GitHub | Discord |
-|---|---|---|---|---|---|
-| GIF | Animates | Animates | Animates | Animates | Animates |
-| WebP lossy | Animates | After a click | Not tried | Animates | Animates |
-| APNG | Animates | Never | Still image | Animates | Still image |
-| AVIF | Plays slowly, no thumbnail | Binary file | Not tried | Rejected | Animates |
+| Format | Finder and Quick Look | Slack channel | Slack emoji | GitHub | GitLab | Discord |
+|---|---|---|---|---|---|---|
+| GIF | Animates | Animates | Animates | Animates | Animates | Animates |
+| WebP lossy | Animates | After a click | Not tried | Animates | Animates | Animates |
+| APNG | Animates | Never | Still image | Animates | Animates | Still image |
+| AVIF | Plays slowly, no thumbnail | Binary file | Not tried | Rejected | A link, not shown inline | Animates |
+
+## WebP quality on a gradient
+
+At `-q 75` the film clip's background gradient breaks into visible blocks. The same 100 frames at other settings:
+
+| Setting | Size (kB) | Encode time |
+|---|---:|---:|
+| `-q 75 -m 4` | 1,023 | 1 s |
+| `-q 90 -m 4` | 1,976 | 3 s |
+| `-q 90 -m 4 -sharp_yuv` | 2,014 | 3 s |
+| `-q 90 -m 6` | 1,933 | 110 s |
+| `-q 95 -m 4` | 3,089 | 2 s |
+| `-q 100 -m 4` | 4,423 | 3 s |
+
+For comparison, gifski writes this clip in 5,130 kB and AVIF in 105 kB. Method 6 is not worth its time. Which setting removes the blocking is for the owner to judge by eye.
+
+## Decided by the owner
+
+- GIF is the primary output.
+- Lossy WebP is a planned second output.
+- AVIF follows WebP: its size is compelling and it plays in browsers and Discord, though GitHub rejects it and Slack does not show it.
+- APNG and lossless WebP are dropped.
 
 ## Open for the owner
 

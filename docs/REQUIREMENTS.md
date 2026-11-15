@@ -19,14 +19,14 @@ It is a personal tool first. Whether it becomes open source, or closed source on
 
 ## 2. Inputs and outputs
 
-| | Supported | Considered after the bake-off |
+| | Supported | Later |
 |---|---|---|
 | Source | MP4 and MOV that AVFoundation opens (H.264, HEVC, ProRes), GIF | Sources AVFoundation cannot open (WebM, MKV) |
-| Output | GIF | Animated WebP, APNG, animated AVIF |
+| Output | GIF | Lossy animated WebP, then animated AVIF. See `docs/bakeoff.md` for where each format plays. |
 
 A source that cannot be opened produces a clear error naming the reason.
 
-When no output name is given, the file extension is the one macOS viewers recognise for the format. For APNG that is `.png`: macOS has no type for `.apng`, so Finder and Quick Look show nothing for it.
+When no output name is given, the file extension is the one macOS viewers recognise for the format.
 
 Defaults with no edits: same pixel size as the source, same playback speed, loop forever, frame rate as given by rule 8 of the format doc. Exporting immediately after opening must produce a sensible file.
 
@@ -157,7 +157,7 @@ muto init   <source>            # print a project file with defaults for this so
 - **Film and camera footage is the hard case for GIF**: gradients and grain change every pixel on every frame. Judge encoders on it, not only on screen recordings.
 - **Zoom and pan are expensive in GIF** for the same reason. The size estimate must sample inside zoom transitions so this cost is visible.
 - **Zoom softness.** A viewport smaller than the output size is upscaled. Warn in the UI when a region would be upscaled beyond the source resolution.
-- **Large outputs.** Warn above roughly 1600 px width or when the estimate is very large.
+- **Large outputs.** Warn above roughly 1600 px width. When the estimated size is over 1 GB, stop before any frame is rendered: the app asks for confirmation and the CLI exits with an error that names `--force`. The user can always override.
 
 ## 10. Open questions for the owner
 
