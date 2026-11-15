@@ -1,0 +1,8 @@
+# ABOUTME: Files git must not track: local sample media, agent scratch output and generated build files.
+# ABOUTME: Build output itself lives outside the repo under /tmp/muto-build.
+samples/
+.llm/
+.build/
+*.xcodeproj
+.env
+.DS_Store

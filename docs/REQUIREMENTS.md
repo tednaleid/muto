@@ -1,0 +1,166 @@
+# Requirements
+
+Product name: **Muto**. CLI command: `muto`. Terms in bold in `GLOSSARY.md` are used here with those meanings.
+
+## 1. Purpose
+
+Open a video or an existing GIF, edit part of it, and export an animated image, with the polish of a good native Mac utility. Typical uses are turning a few seconds of a downloaded video into a meme or a clip to share, and tidying a screen recording. GIF Brewery 3 used to do this; it is Intel-only and unmaintained.
+
+It is a personal tool first. Whether it becomes open source, or closed source on the App Store, is undecided, and nothing is released publicly until that is decided.
+
+### Non-goals
+
+- Screen recording or capture of any kind.
+- Cloud storage, syncing, sharing links, accounts.
+- Overlays other than captions (no images, shapes, stickers).
+- Audio.
+- Being the default app for any file type.
+- Presets named after a destination (GitHub, Slack). A generic size limit covers those cases (F16).
+
+## 2. Inputs and outputs
+
+| | Supported | Considered after the bake-off |
+|---|---|---|
+| Source | MP4 and MOV that AVFoundation opens (H.264, HEVC, ProRes), GIF | Sources AVFoundation cannot open (WebM, MKV) |
+| Output | GIF | Animated WebP, APNG, animated AVIF |
+
+A source that cannot be opened produces a clear error naming the reason.
+
+Defaults with no edits: same pixel size as the source, same playback speed, loop forever, frame rate as given by rule 8 of the format doc. Exporting immediately after opening must produce a sensible file.
+
+## 3. Features
+
+IDs are for reference in milestones.
+
+### Editing
+
+- **F1 Open** a GIF or video by Finder "Open With", drag onto the Dock icon, drag onto the window, File > Open, or a CLI argument.
+- **F2 Play and scrub.** Play/pause, frame step, scrub by dragging the playhead. Playback shows the edit as it will export (see section 5).
+- **F3 Trim** the start and end.
+- **F4 Segments.** A blade tool splits the segment under the playhead. A segment can be selected and deleted, leaving a cut; either edge of a segment can be dragged to trim it.
+- **F5 Speed.** A single multiplier for the whole project, 0.25x to 4x, default 1x.
+- **F6 Frame rate** of the output, or "source" to keep a GIF source's own frames and delays.
+- **F7 Loop mode:** once, forever, ping-pong (forward then backward, forever).
+- **F8 Crop** to a rectangle of the source, optionally locked to an aspect ratio.
+- **F9 Zoom regions.** Over a range of source time, show a smaller viewport of the crop, easing in and out. The output size and aspect ratio never change. Several regions may exist; adjacent regions with different viewports produce a pan.
+- **F10 Output size** by width, height or percentage, preserving aspect ratio.
+- **F11 Quality** 1 to 100. Advanced encoder options (lossy level, dithering, colour count) are exposed only where the active encoder supports them.
+- **F12 Captions:** text with a range of source time, position, size and colour.
+
+### Feedback
+
+- **F13 Size estimate** shown at all times, updating as settings change, replaced by the exact size once a full encode of the current settings has finished.
+- **F14 Exact preview.** The main viewer shows the real encoded output once it is ready (section 5).
+
+### Export
+
+- **F15 Export** through a save panel, **Copy** to the clipboard, and **drag out** of a thumbnail. Nothing is written to disk until the user confirms a destination.
+- **F16 Size limit.** A byte limit; the app searches output size, frame rate and quality for settings that fit under it.
+- **F17 Project file.** The complete edit can be saved to and loaded from a file (see `PROJECT_FORMAT.md`).
+
+## 4. GUI
+
+A design canvas with mockups exists at https://claude.ai/artifact/AiiL8pNhREao42ysqwTfrF (direction "A · Compact" and its state artboards are the chosen design; B and C were not chosen). The description below is authoritative if the link is unavailable. It describes the finished window; `MILESTONES.md` says which parts each milestone builds.
+
+### Window layout
+
+One window per source, dark appearance, top to bottom:
+
+1. **Title bar:** file name centred; source facts on the right (pixel size, frame rate, duration).
+2. **Preview:** fills all remaining space. A small status pill in its top-left corner reads "Exact preview" or "Draft preview · encoding…".
+3. **Toolbar** (one slim row):
+   - Left: tools. Select (A), Blade (B), Crop (C), Text (T). The active tool is highlighted.
+   - Centre: play/pause and a monospaced timecode "current / total".
+   - Right: size readout ("2.31 MB exact" or "≈ 2.0 MB estimate"), settings toggle (sliders icon), Export… button (accent colour).
+4. **Timeline:** a time ruler; a caption track and a zoom track (each present once it has content or the user adds to it); a filmstrip track of thumbnails drawn as rounded segments separated by small gaps at each cut; a playhead spanning the tracks. A one-line hint under the tracks describes the selection ("Segment 2 of 3 selected · 1.9 s · ⌫ to delete").
+
+### Settings panel
+
+- A floating panel over the right side of the preview. It does not resize the preview.
+- **It is a plain toggle:** the sliders icon or ⌘I shows it, the same again hides it. Pointer position never shows or hides it. The app remembers whether it was open.
+- Contents, top to bottom: Format, Size, Frame rate, Speed (with resulting duration), Loop, Quality, Size limit, then a footer with a drag-out thumbnail and the size.
+- When ping-pong is chosen, show a one-line note that file size and duration roughly double.
+
+### Timeline behaviour
+
+- Blade tool: clicking the filmstrip (or a "split at playhead" shortcut) splits the segment under the playhead.
+- Select tool: click a segment to select it; ⌫ deletes it and the remaining segments close up; dragging a segment edge trims that side.
+- The timeline shows **source time**. Cuts disappear from the filmstrip (segments close up) but the ruler labels remain source times.
+- Zoom track: a region is a bar on the zoom track labelled with its zoom percentage. Drag the bar to move it in time, drag its ends to change its range. With a region selected, a viewport rectangle locked to the output aspect ratio appears over the preview; drag it to move, drag a corner to resize. A toggle switches the preview between "show the zoomed result" and "show the whole frame with the rectangle".
+- Crop tool: a crop rectangle with handles over the preview; Return applies, Escape cancels.
+
+### Keyboard
+
+Space play/pause · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · ⌫ delete selected segment, caption or region · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
+
+### Finder integration
+
+- Declare document types for `com.compuserve.gif`, `public.mpeg-4` and `com.apple.quicktime-movie` with role Editor and **`LSHandlerRank` = `Alternate`**, so the app appears under "Open With" but never becomes the default. Verify after install that defaults did not change.
+
+## 5. Preview and export model
+
+The viewer converges on the real output, so there is no separate export preview. The draft preview and the export pull frames through the same path, so they cannot disagree.
+
+1. **Draft (instant).** Any edit is reflected immediately by showing source frames according to the current render plan, at reduced size: segments, speed, output frame cadence, loop mode, crop, viewport and captions are all visible live. The pill reads "Draft preview".
+2. **Background encode.** After settings have been stable for a short debounce, the app encodes the full output in the background with the current settings. Any edit cancels and restarts it.
+3. **Exact.** When the encode finishes, the viewer switches to playing the decoded frames of the encoded output, the pill reads "Exact preview", and the size readout shows the true size. The encoded bytes are kept in memory.
+4. **Export…** If an exact result exists, open the save panel at once and write those bytes. If not, the Export button becomes a progress indicator until the encode finishes, then the save panel opens. The save panel suggests the source's folder and the name `<source name>-edited.<ext>`, with a number appended if that exists. Never overwrite without the save panel's own confirmation.
+5. **Copy** and **drag-out** use the same bytes and wait in the same way.
+
+For long or very large outputs where a full background encode is too slow or memory-hungry, fall back to exact-preview on demand (a button) and keep the estimate; decide the threshold from measurements in the relevant milestone.
+
+## 6. Size estimate
+
+Encoded size is content-dependent and non-linear, so estimate by sampling:
+
+- On each settings change (debounced), encode a few short **contiguous** runs of planned frames spread across the plan at the real settings, measure bytes per frame, extrapolate to the full frame count, and add fixed overhead.
+- Present it as approximate ("≈ 2.0 MB"). Replace it with the exact size when the background encode completes.
+- The extrapolation maths is a pure function in Core with unit tests; the sampling encode runs through the `Encoder` port.
+- When a size limit is set, show whether the estimate fits, using text and an icon, not colour alone.
+
+## 7. CLI
+
+Binary name `muto`. The CLI is a thin shell over Core and Adapters; it must not contain logic the GUI would need to duplicate. Mapping flags to a `Project` is a pure function in Core.
+
+```
+muto render <source> [-o <output>] [--project <file>] [options]
+muto plan   <source> [--project <file>] [options] [--json]
+muto info   <source> [--json]
+muto init   <source>            # print a project file with defaults for this source
+```
+
+- `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop once|forever|ping-pong`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--format`, `--encoder`, `--overwrite`.
+- Precedence: built-in defaults < project file < command-line flags.
+- With `--project` and no `<source>`, use the `source` named in the project file, resolved relative to that file.
+- Default output path: `<source name>-edited.<ext>` beside the source. Refuse to overwrite unless `--overwrite`.
+- `plan` prints the render plan without decoding frames beyond what is needed for source facts. `--json` output is stable.
+- Progress goes to stderr; machine-readable output goes to stdout. Non-zero exit codes for an invalid project (with field-level messages), an unreadable source, and encode failure.
+
+## 8. Encoders
+
+- The encoder is chosen through the `Encoder` port. Which encoder is the default, and under what licence, is an owner decision made from evidence: a bake-off on the owner's real files comparing encode time, file size and visual quality, and a time-boxed spike on an encoder written here.
+- GIF candidates: gifski (AGPL-3.0, commercial licence available), ffmpeg with palette generation, Apple ImageIO (no dependency; the baseline that must always work), an encoder written here.
+- The build must succeed and the product must work with only the ImageIO encoder present.
+- libwebp (BSD) is the route to animated WebP if that format is adopted.
+
+## 9. Technical notes and pitfalls
+
+- **GIF timing.** Delays are whole centiseconds. Browsers treat very small delays as 100 ms, so never emit a delay under 2 cs; the maximum real rate is 50 fps. Other formats have finer timing; see rule 9 of the format doc.
+- **Uneven sampling.** An output rate that does not divide the source rate skips source frames unevenly and shows as judder. Rule 8 chooses a default that divides evenly.
+- **Variable frame rate.** Video sources, screen recordings especially, may have uneven frame times. Never assume a constant rate; rule 6 samples by presentation time.
+- **GIF sources have per-frame delays** that are often uneven. Preserve them.
+- **Looping** in GIF is stored in the NETSCAPE2.0 extension; omit it for "once". Ping-pong is not a format feature: the reversed frames are written into the file.
+- **Memory.** Never hold full-resolution frames for the whole source. Stream frames from the source during encode; cache only downscaled frames for thumbnails and draft playback.
+- **Colour.** Convert to sRGB before quantising; tone-map HDR sources. Apply a video's preferred transform (rotation).
+- **Film and camera footage is the hard case for GIF**: gradients and grain change every pixel on every frame. Judge encoders on it, not only on screen recordings.
+- **Zoom and pan are expensive in GIF** for the same reason. The size estimate must sample inside zoom transitions so this cost is visible.
+- **Zoom softness.** A viewport smaller than the output size is upscaled. Warn in the UI when a region would be upscaled beyond the source resolution.
+- **Large outputs.** Warn above roughly 1600 px width or when the estimate is very large.
+
+## 10. Open questions for the owner
+
+- Before any public release, check the name "Muto" for conflicts (Homebrew, App Store, GitHub, trademark register).
+- Encoder default and licence position, and open source or App Store (milestone M5).
+- The whole-number divisor ceiling for the default frame rate (milestone M2).
+- TOML or JSON for the project file, and its file name (milestone M10).
+- The fields of a caption (milestone M8).

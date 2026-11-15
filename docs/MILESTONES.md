@@ -1,0 +1,97 @@
+# Milestones
+
+Do one milestone at a time, in order. A milestone is done when its "done when" holds and `just check` passes. Stop and check in with the owner at the end of each one, and wherever it says "owner decision".
+
+Feature IDs (F1 …) refer to `REQUIREMENTS.md`. Rule numbers refer to "Semantics" in `PROJECT_FORMAT.md`.
+
+## M1 · Skeleton
+
+- `Package.swift` with `MutoCore`, `MutoAdapters`, `MutoDevHTTP`, the `muto` CLI and the two test targets. `project.yml` for the app.
+- `justfile` with the recipes listed in `ONBOARDING.md`. Build output in `/tmp/muto-build`.
+- SwiftLint config, the Core import check, veer rules that send raw tool calls to `just`, CI running `just check`, the pre-commit hook.
+- Core value types (`Time`, `TimeRange`, `PixelSize`, `PixelRect`, `PixelBuffer`) and the port protocols, with no behaviour yet.
+- `docs/DEPENDENCIES.md`. Owner decision on each dependency before it is added (an argument parser is the first).
+
+**Done when:** `just check` passes, the CLI prints help, the app opens an empty window, and the import check fails when a forbidden import is added to Core.
+
+## M2 · Bake-off (owner decision)
+
+Uses command-line tools on the owner's files in `samples/`. No Muto code is needed.
+
+- GIF from: ImageIO, gifski, ffmpeg with palette generation, each with and without a gifsicle pass.
+- The same clips as animated WebP (lossy and lossless), APNG and animated AVIF.
+- A frame rate comparison on a 60 fps clip: 30, 25 and 20 fps.
+- Record whether the samples have a constant or variable frame rate.
+- A report: encode time, file size, and the output files for side-by-side viewing.
+
+**Done when:** the report covers every sample. The owner chooses the divisor ceiling for rule 8, says which formats are worth supporting, and says whether ImageIO is good enough for the slice.
+
+## M3 · Slice: open, trim, export
+
+The thinnest path through every layer.
+
+- Core: `Project` with segments, `SourceInfo`, the planner for time rules 1 to 6, 8, 9 and 11, `Editor` with trim, undo and redo.
+- Adapters: AVFoundation `FrameSource`, Core Image `FrameCompositor`, ImageIO GIF `Encoder`. A gifski subprocess `Encoder` if M2 calls for it.
+- CLI: `muto info` and `muto render` with `--trim`, refusing to overwrite.
+- App: one window with the preview, play and pause, a plain timeline bar with a playhead and two trim handles, and Export through a save panel (F1 by File > Open and drop on the window, F2, F3, F15 export only).
+- Dev server with routes for state, project, plan, window screenshot, open a file, set the playhead, apply an editor action, and export to a path.
+
+**Done when:** the owner opens an MP4, trims it and exports a correct GIF from the app; the CLI produces the same plan for the same edit; an agent can do the same through `just inspect-*`.
+
+## M4 · GIF encoder spike (time-boxed)
+
+Skipped if M2 already settles the encoder question.
+
+- A Foundation-only GIF encoder behind the `Encoder` port, written from the GIF89a specification and published algorithms.
+- Judged in the M2 harness on film clips as well as screen recordings.
+
+**Done when:** the time box ends, or the encoder is within 15% of gifski's file size with no difference visible to the owner on the samples.
+
+## M5 · Encoder and licence decision (owner decision)
+
+The owner chooses among: gifski under AGPL, gifski under its commercial licence, the M4 encoder, or another candidate from M2. Record the decision in `docs/DEPENDENCIES.md` and decide how the chosen encoder is attached.
+
+## M6 · Segments
+
+- Split at the playhead, select, delete, trim either edge of any segment (F4).
+- Filmstrip thumbnails drawn as segments, with a time ruler in source time.
+- GIF source support: ImageIO `FrameSource`, rule 7.
+
+## M7 · Frame and output settings
+
+- Crop with an aspect-ratio lock (F8), output size (F10), speed (F5), frame rate (F6), loop mode (F7), quality (F11).
+- Settings panel as a plain toggle. Space rules 12 to 14, time rules 4 and 10.
+- CLI flags for the same settings.
+
+## M8 · Captions
+
+- Captions in the project model and the planner; text tool, on-preview editing, a time range on a track (F12).
+- Owner decision on the caption fields before the format is extended.
+
+## M9 · Size estimate and exact preview
+
+- Sampled size estimate with debounce (F13).
+- Background full encode, cancelled by any edit; exact preview playback; exact size; status pill (F14).
+- Export, Copy and drag-out reuse the encoded bytes (F15).
+- A byte limit that searches scale, frame rate and quality to fit (F16).
+- Measure encode times on the samples and set the threshold for on-demand exact preview.
+
+## M10 · Project file
+
+- Owner decision: TOML or JSON.
+- Save and open a project (F17); `--project` in the CLI; `muto init` and `muto plan`.
+
+**Done when:** an edit saved from the app renders to an identical plan from the CLI.
+
+## M11 · Zoom regions
+
+- Space rules 15 to 21 in the planner.
+- Zoom track, region bars, viewport rectangle on the preview locked to the output aspect ratio, whole-frame and zoomed toggle, upscaling warning (F9).
+
+## M12 · Release
+
+- `just bump` and `just retag`, signed and notarised DMG, Homebrew cask. Not before M5 is decided.
+
+## Later ideas (not scheduled)
+
+- Other output formats, if M2 supports them. Finder Quick Action. Sources that AVFoundation cannot open. Batch conversion from the CLI. Per-frame delay editing. Segment reordering.

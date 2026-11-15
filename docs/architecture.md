@@ -1,0 +1,97 @@
+# Architecture
+
+Hexagonal: ports and adapters. Dependencies point inward only.
+
+## Targets
+
+| Target | Built by | Contains | May import |
+|---|---|---|---|
+| `MutoCore` | SwiftPM | Project model, validation, planner, timing and geometry maths, size-estimate maths, `Editor`, port protocols | Foundation |
+| `MutoAdapters` | SwiftPM | Implementations of the ports | Core, Apple frameworks, encoder libraries |
+| `MutoDevHTTP` | SwiftPM | Debug-only HTTP server, router, `DevHTTPSurface` port | Core, Network |
+| `muto` | SwiftPM | CLI: argument parsing, progress output, exit codes | Core, Adapters |
+| `Muto` app | xcodegen | SwiftUI shell, AppKit timeline and preview, composition root | all of the above |
+
+Two checks enforce the direction. The compiler rejects a Core import of another package target, because Core declares no dependencies. `just lint` runs an import check that rejects AVFoundation, CoreGraphics, CoreImage, CoreMedia, ImageIO, AppKit, SwiftUI and Network in `Sources/MutoCore`.
+
+## Ports
+
+All are protocols. All except `DevHTTPSurface` are declared in Core.
+
+| Port | Responsibility | Adapters |
+|---|---|---|
+| `FrameSource` | Source facts (duration, pixel size, nominal frame rate; per-frame times for a GIF only) and frames for a range of source time | AVFoundation video, ImageIO GIF |
+| `FrameCompositor` | Apply rotation, crop, viewport, scale and captions to a frame | Core Image |
+| `Encoder` | Consume composed frames with delays, produce bytes | One per encoder |
+| `ProjectStore` | Load and save a project | File system |
+| `DevHTTPSurface` | Everything the dev server may read or do | The app |
+
+### The encoder boundary
+
+Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-bit sRGB RGBA bytes) and a `Time` delay that the planner has already quantised for the target format. An encoder declares its formats and the advanced options it supports. Nothing outside an encoder's adapter knows which library or program it uses. See `docs/adr/0002-core-pixel-buffer-at-the-encoder-port.md`.
+
+## The planner
+
+`plan(project, sourceInfo) -> RenderPlan` is a pure function. Each output frame in a `RenderPlan` names the source time to sample, the viewport in source pixels, the display delay and any captions. The rules are numbered in `PROJECT_FORMAT.md`.
+
+- All rounding lives in the planner: frame sampling, delay quantisation, output size.
+- Delay quantisation depends on the output format. The planner takes a timing model (delay unit and minimum delay) for the format; the GIF rules apply only to GIF.
+- The preview, the size estimate, the CLI and export all consume the same plan. The preview displays frames pulled through the same `FrameSource` and `FrameCompositor` path that export uses.
+
+## Long sources
+
+A source may be hours long while the edit keeps seconds of it. Cost must follow the segments, not the source.
+
+- Opening a video reads its duration, pixel size and nominal frame rate, and nothing per frame. The planner names a source time for each output frame; the video `FrameSource` picks the frame whose display interval contains that time (rule 6).
+- Export and the background encode decode only inside segments, reading forward through each one.
+- Thumbnails are produced only for the visible part of the timeline, at thumbnail size.
+- Nothing proportional to the whole source is held in memory.
+
+## The editor
+
+`Editor` is the sole mutator of a `Project`. It is Foundation-only and lives in Core.
+
+- Document state is the `Project` value. Each edit produces a new value; undo and redo are stacks of values.
+- Session state (playhead, selection, active tool) is held by the editor and is not part of undo.
+- Views and the dev server call the same editor methods. A view holds no edit logic.
+
+## Testing
+
+| Layer | Target | What it covers | Budget |
+|---|---|---|---|
+| Unit | `MutoCoreTests` | Planner, validation, timing, geometry, editor, CLI flag mapping, dev-server routing against a fake surface | Under 5 seconds |
+| Contract | `MutoAdapterTests` | Each adapter against frames generated in code: decoded frame times, written delays, loop metadata, pixel size | Enforced in `just check` |
+| Running app | none | Driven by hand or by an agent through `just inspect-*` | Not automated |
+
+Rules:
+
+- A contract test asserts only what a fake cannot tell us. If the assertion would hold against a fake, it belongs in the unit layer.
+- Planner and editor behaviour is never tested through an adapter, the CLI process or the GUI.
+- Test doubles are hand-written recording fakes. No mocking framework.
+- No test spawns the CLI. No test needs a window. No media files are checked in.
+
+## Dev server
+
+Present only in debug builds, and only when the app is launched with `--dev`.
+
+- Every file in `MutoDevHTTP` is wrapped in `#if DEBUG`.
+- It binds to loopback, port 9876.
+- Routes call `DevHTTPSurface`, which the app implements over `Editor`. Tests use a recording fake of the surface.
+- Each route has a `just inspect-*` recipe. Screenshots are written to `.llm/inspect/` and the recipe prints the path.
+
+## Sandbox readiness
+
+The app is not sandboxed and is signed with Developer ID. It is written so the sandbox can be turned on later:
+
+- Files are read and written only at locations the user chose: an open panel, a save panel, or a drop.
+- A project file is saved through an explicit save, never written beside the source automatically.
+- The CLI is a separate product of the package. The app does not depend on it.
+- An adapter that runs an external program works only in an unsandboxed build and must have a fallback.
+
+## Licensing
+
+- gifski is AGPL-3.0, with a commercial licence available from its author. It is used only behind the `Encoder` port, and the build and the product must work without it.
+- Do not copy, paste, port or closely translate source from AGPL or GPL projects (gifski, libimagequant, gifsicle and others). Reading their documentation, public API descriptions and published papers is fine.
+- An encoder written here must be written from the format specification and published algorithms.
+- Code from MIT, BSD or Apache projects may be used with attribution, after asking the owner.
+- Every dependency is recorded in `docs/DEPENDENCIES.md` with its licence and its reason.
