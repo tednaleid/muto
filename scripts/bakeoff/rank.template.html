@@ -46,6 +46,7 @@
 
 <div class="bar">
   <button id="toggle-names"></button>
+  <button id="toggle-focus"></button>
   <button id="toggle-lossy"></button>
   <button id="toggle-size"></button>
   <button id="restart">Restart all animations together</button>
@@ -99,7 +100,15 @@ const state = {
   blind: store.get('blind', true),
   lossy: store.get('lossy', false),
   big: store.get('big', false),
+  focus: store.get('focus', true),
 };
+
+// The comparison that decides the encoder: the two candidates at the setting where their files are closest in size.
+const FOCUS = ['gif gifski q90', 'gif muto q90'];
+
+function inFocus(item) { return FOCUS.includes(item.name); }
+
+function isShown(section) { return !state.focus || section.kind === 'encoders'; }
 
 function shuffled(items) {
   const out = items.slice();
@@ -115,14 +124,15 @@ const LETTERS = 'ABCDEFGHIJKLMNOP';
 // Letters and the starting order are drawn at random for each section, so neither a letter
 // nor a position means the same thing in two sections. They are kept until the next reset.
 function assignLetters(section, fresh) {
-  let letters = fresh ? null : store.get('letters:' + section.id, null);
+  let letters = fresh ? null : store.get('letters2:' + section.id, null);
   if (!letters || !section.items.every(item => letters[item.file])) {
-    // The lossy versions take the later letters, so the cards shown first are always A, B, C and so on.
-    const plain = shuffled(section.items.filter(item => !item.lossy));
+    // The two candidates take the first letters and the lossy versions the last, so the cards shown are always A, B, C and so on.
+    const candidates = shuffled(section.items.filter(inFocus));
+    const plain = shuffled(section.items.filter(item => !item.lossy && !inFocus(item)));
     const lossy = shuffled(section.items.filter(item => item.lossy));
     letters = {};
-    plain.concat(lossy).forEach((item, index) => { letters[item.file] = LETTERS[index]; });
-    store.set('letters:' + section.id, letters);
+    candidates.concat(plain, lossy).forEach((item, index) => { letters[item.file] = LETTERS[index]; });
+    store.set('letters2:' + section.id, letters);
     store.set('order:' + section.id, shuffled(section.items).map(item => item.file));
   }
   for (const item of section.items) item.letter = letters[item.file];
@@ -130,6 +140,8 @@ function assignLetters(section, fresh) {
 SECTIONS.forEach(section => assignLetters(section, false));
 
 function visibleItems(section) {
+  if (!isShown(section)) return [];
+  if (state.focus) return section.items.filter(inFocus);
   return section.items.filter(item => state.lossy || !item.lossy);
 }
 
@@ -283,9 +295,9 @@ async function show(item, section) {
 /// The section nearest the middle of the window: the one that stepping counts frames in.
 function sectionInView() {
   const middle = window.innerHeight / 2;
-  let nearest = SECTIONS[0];
+  let nearest = SECTIONS.find(isShown);
   let nearestDistance = Infinity;
-  for (const section of SECTIONS) {
+  for (const section of SECTIONS.filter(isShown)) {
     const box = section.element.getBoundingClientRect();
     const distance = box.top <= middle && box.bottom >= middle ? 0 : Math.min(Math.abs(box.top - middle), Math.abs(box.bottom - middle));
     if (distance < nearestDistance) { nearestDistance = distance; nearest = section; }
@@ -408,7 +420,7 @@ function applySize() {
 
 function renderResult() {
   const lines = [];
-  for (const section of SECTIONS) {
+  for (const section of SECTIONS.filter(isShown)) {
     lines.push(section.title);
     orderOf(section).forEach((item, index) => lines.push(`  ${index + 1}. ${item.name} (${megabytes(item.bytes)})`));
     lines.push('');
@@ -420,6 +432,9 @@ function renderBar() {
   document.body.classList.toggle('blind', state.blind);
   document.body.classList.toggle('big', state.big);
   document.getElementById('toggle-names').textContent = state.blind ? 'Show names and sizes' : 'Hide names and sizes';
+  document.getElementById('toggle-focus').textContent = state.focus ? 'Show every encoder' : 'Show only Muto and gifski at quality 90';
+  document.getElementById('toggle-lossy').style.display = state.focus ? 'none' : '';
+  for (const section of SECTIONS) section.element.style.display = isShown(section) ? '' : 'none';
   document.getElementById('toggle-lossy').textContent = state.lossy ? 'Hide the gifsicle lossy versions' : 'Add the gifsicle lossy versions';
   document.getElementById('toggle-size').textContent = state.big ? 'Show at actual size' : 'Show at double size';
 }
@@ -434,6 +449,7 @@ function toggle(key) {
   state[key] = !state[key];
   store.set(key, state[key]);
   renderAll();
+  for (const section of SECTIONS) section.items.filter(item => !visibleItems(section).includes(item)).forEach(unload);
 }
 
 const host = document.getElementById('sections');
@@ -452,6 +468,7 @@ for (const section of SECTIONS) {
 }
 
 document.getElementById('toggle-names').addEventListener('click', () => toggle('blind'));
+document.getElementById('toggle-focus').addEventListener('click', () => toggle('focus'));
 document.getElementById('toggle-lossy').addEventListener('click', () => toggle('lossy'));
 document.getElementById('toggle-size').addEventListener('click', () => toggle('big'));
 document.getElementById('restart').addEventListener('click', () => {

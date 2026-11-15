@@ -182,7 +182,7 @@ def rank_sections(rows: list[dict]) -> list[dict]:
         mine = [row for row in gifs if row["clip"] == clip.name]
         sections.append({
             "id": f"{clip.name}-encoders", "title": f"{clip.name}: encoders at {clip.fps} fps",
-            "seconds": SECONDS, "fps": clip.fps,
+            "seconds": SECONDS, "fps": clip.fps, "kind": "encoders",
             "note": "Same frames, different encoders. Look at gradients, skin, fine texture and any flicker.",
             "items": [item(row, row["encoder"]) for row in mine if row["fps"] == clip.fps],
         })
@@ -191,7 +191,7 @@ def rank_sections(rows: list[dict]) -> list[dict]:
         if len({row["fps"] for row in rates}) > 1:
             sections.append({
                 "id": f"{clip.name}-rates", "title": f"{clip.name}: frame rates for a 60 fps source",
-                "seconds": SECONDS, "fps": clip.fps,
+                "seconds": SECONDS, "fps": clip.fps, "kind": "rates",
                 "note": "Same encoder, different frame rates. Look at how smooth the motion is.",
                 "items": [item(row, f"{row['fps']} fps, {row['encoder']}") for row in rates],
             })
