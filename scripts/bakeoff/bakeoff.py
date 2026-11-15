@@ -93,6 +93,7 @@ def encoders(frame_dir: Path, fps: int) -> dict[str, tuple[str, list[str]]]:
     }
     if have("gifski"):
         found["gif gifski q90"] = ("gif", ["gifski", "--quiet", "--fps", str(fps), "--quality", "90", "-o", "OUTPUT"] + pngs)
+        found["gif gifski q100"] = ("gif", ["gifski", "--quiet", "--fps", str(fps), "--quality", "100", "-o", "OUTPUT"] + pngs)
     if have("img2webp"):
         delay = str(round(1000 / fps))
         found["webp lossy q75"] = ("webp", ["img2webp", "-loop", "0", "-lossy", "-q", "75", "-m", "4", "-d", delay] + pngs + ["-o", "OUTPUT"])

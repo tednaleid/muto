@@ -52,6 +52,24 @@ Size falls roughly in proportion to frame count on camera footage, and much less
 - **Lossless formats lose to GIF on size** for this content. APNG and lossless WebP are not worth supporting for video sources.
 - **GIF at this size costs 1 to 3 MB per second.** A 1 GB output is roughly 6 to 15 minutes at 640 pixels wide.
 
+## GIF quality ranked by the owner
+
+Ranked by eye with names and sizes hidden, on the page `just bakeoff-rank` opens. 1 is best. Some neighbours were close, but in nearly every clip the last was clearly worse than the first.
+
+| Clip | ffmpeg palette per frame | ffmpeg one palette | gifski q90 | ImageIO |
+|---|---:|---:|---:|---:|
+| film | 1 | 2 | 4 | 3 |
+| meme1 | 1 | 3 | 2 | 4 |
+| meme2 | 1 | 2 | 3 | 4 |
+| iphone | 2 | 1 | 3 | 4 |
+| screen | 2 | 3 | 1 | 4 |
+
+- **ImageIO is last on four clips of five.** It is not good enough to be the shipping encoder.
+- **The ffmpeg GIFs rank highest on camera footage, at about twice gifski's size.** The comparison is not at equal size: gifski at quality 90 gives up some quality to save bytes.
+- **gifski wins on the screen recording**, at a fifth of the size of the ffmpeg GIF ranked second.
+
+Frame rate for a 60 fps source: on the iphone clip the order was 30, 25, 20. On the screen recording it was 20, 30, 25, which says the rates are hard to tell apart there. The rule 8 ceiling stays at 30.
+
 ## Finder and Quick Look
 
 Checked by the owner on macOS 26, on an M1 Ultra.
