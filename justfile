@@ -4,6 +4,7 @@
 build_dir := "/tmp/muto-build"
 spm       := "--scratch-path " + build_dir + "/spm"
 app       := build_dir / "Debug/Muto.app"
+contract_budget_seconds := "15"
 xcb       := "xcodebuild -project muto.xcodeproj -scheme Muto -configuration Debug -destination 'platform=macOS,arch=arm64' SYMROOT=" + build_dir + ' CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""'
 
 default:
@@ -45,7 +46,21 @@ clean:
 # Run the Core unit tests
 [group('test')]
 test:
-    swift test {{spm}}
+    swift test {{spm}} --filter MutoCoreTests
+
+# Run the adapter contract tests; fails if they take longer than the budget
+[group('test')]
+test-contract:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    swift build {{spm}} --build-tests
+    started=$(date +%s)
+    swift test {{spm}} --skip-build --filter MutoAdapterTests
+    elapsed=$(( $(date +%s) - started ))
+    if [ "$elapsed" -gt {{contract_budget_seconds}} ]; then
+        echo "Contract tests took ${elapsed}s; the budget is {{contract_budget_seconds}}s. Remove or speed up tests." >&2
+        exit 1
+    fi
 
 # Run the tests whose name contains NAME
 [group('test')]
@@ -60,7 +75,7 @@ lint:
 
 # The CI gate and the pre-commit hook
 [group('check')]
-check: test lint build
+check: test test-contract lint build
 
 # Run the muto CLI with ARGS
 [group('run')]

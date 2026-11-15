@@ -1,0 +1,119 @@
+// ABOUTME: Contract tests for the AVFoundation frame renderer against a video written in code.
+// ABOUTME: Covers source facts, choosing the frame for a source time, and scaling.
+
+import AVFoundation
+import Foundation
+import MutoAdapters
+import MutoCore
+import Testing
+
+private struct Color {
+    var red: UInt8
+    var green: UInt8
+    var blue: UInt8
+}
+
+private let red = Color(red: 255, green: 0, blue: 0)
+private let green = Color(red: 0, green: 255, blue: 0)
+private let blue = Color(red: 0, green: 0, blue: 255)
+
+private func solidPixelBuffer(_ color: Color, width: Int, height: Int) throws -> CVPixelBuffer {
+    var created: CVPixelBuffer?
+    CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &created)
+    let buffer = try #require(created)
+    CVPixelBufferLockBaseAddress(buffer, [])
+    defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+    let base = try #require(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
+    let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+    for row in 0..<height {
+        for column in 0..<width {
+            let pixel = base + row * rowBytes + column * 4
+            pixel[0] = color.blue
+            pixel[1] = color.green
+            pixel[2] = color.red
+            pixel[3] = 255
+        }
+    }
+    return buffer
+}
+
+/// Writes an H.264 video whose frames are solid colours, one tenth of a second each.
+private func writeVideo(colors: [Color], width: Int = 64, height: Int = 48) async throws -> URL {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-\(UUID().uuidString).mp4")
+    let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+    let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+        AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height
+    ])
+    let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
+    writer.add(input)
+    writer.startWriting()
+    writer.startSession(atSourceTime: .zero)
+    for (index, color) in colors.enumerated() {
+        let buffer = try solidPixelBuffer(color, width: width, height: height)
+        while !input.isReadyForMoreMediaData {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: 10))
+    }
+    input.markAsFinished()
+    writer.endSession(atSourceTime: CMTime(value: CMTimeValue(colors.count), timescale: 10))
+    await writer.finishWriting()
+    return url
+}
+
+/// The strongest channel of the buffer's centre pixel.
+private func dominantChannel(_ buffer: PixelBuffer) -> String {
+    let offset = ((buffer.size.height / 2) * buffer.size.width + buffer.size.width / 2) * 4
+    let channels = [("red", buffer.bytes[offset]), ("green", buffer.bytes[offset + 1]), ("blue", buffer.bytes[offset + 2])]
+    return channels.max { $0.1 < $1.1 }!.0
+}
+
+@Suite("AVFoundation frame renderer")
+struct AVFoundationFrameRendererTests {
+    private let fullSize = PixelSize(width: 64, height: 48)
+
+    @Test("source facts come from the file")
+    func sourceFacts() async throws {
+        let url = try await writeVideo(colors: [red, green, blue, red, green])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let info = try await AVFoundationFrameRenderer(url: url).info
+        #expect(info.pixelSize == fullSize)
+        #expect(abs(info.duration.seconds - 0.5) < 0.01)
+        #expect(abs(info.nominalFrameRate - 10) < 0.01)
+    }
+
+    @Test("a source time selects the frame whose display interval contains it")
+    func frameForTime() async throws {
+        let url = try await writeVideo(colors: [red, green, blue])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let renderer = try await AVFoundationFrameRenderer(url: url)
+        #expect(dominantChannel(try await renderer.frame(at: Time(seconds: 0), size: fullSize)) == "red")
+        #expect(dominantChannel(try await renderer.frame(at: Time(seconds: 0.19), size: fullSize)) == "green")
+        #expect(dominantChannel(try await renderer.frame(at: Time(seconds: 0.2), size: fullSize)) == "blue")
+    }
+
+    @Test("a time at the end of the source gives the last frame")
+    func endOfSource() async throws {
+        let url = try await writeVideo(colors: [red, green, blue])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let renderer = try await AVFoundationFrameRenderer(url: url)
+        #expect(dominantChannel(try await renderer.frame(at: renderer.info.duration, size: fullSize)) == "blue")
+    }
+
+    @Test("the frame is scaled to the requested size")
+    func scaled() async throws {
+        let url = try await writeVideo(colors: [red])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let frame = try await AVFoundationFrameRenderer(url: url).frame(at: .zero, size: PixelSize(width: 32, height: 24))
+        #expect(frame.size == PixelSize(width: 32, height: 24))
+        #expect(dominantChannel(frame) == "red")
+    }
+
+    @Test("a file that is not a video is rejected")
+    func notAVideo() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-\(UUID().uuidString).mp4")
+        try Data("not a video".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        await #expect(throws: (any Error).self) { _ = try await AVFoundationFrameRenderer(url: url) }
+    }
+}

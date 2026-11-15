@@ -1,0 +1,64 @@
+// ABOUTME: `muto render`: plans an edit of a source and encodes it to a file.
+// ABOUTME: Option text is turned into a project by Core; this file only reads and writes.
+
+import ArgumentParser
+import Foundation
+import MutoAdapters
+import MutoCore
+
+struct Render: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(abstract: "Render a source to a GIF.")
+
+    @Argument(help: "The video to read.")
+    var source: String
+
+    @Option(name: [.short, .long], help: "Where to write. Defaults to <source name>-edited.gif beside the source.")
+    var output: String?
+
+    @Option(help: "The part to keep, as start:end in seconds. Either side may be omitted.")
+    var trim: String?
+
+    @Option(help: "Output frames per second. Defaults to the source rate divided by a whole number.")
+    var fps: Double?
+
+    @Option(name: .customLong("loop"), help: "once or forever.")
+    var loopMode: String?
+
+    @Option(help: "Quality, 1 to 100.")
+    var quality: Int?
+
+    @Flag(help: "Replace the output file if it exists.")
+    var overwrite = false
+
+    func run() async throws {
+        let sourceURL = URL(fileURLWithPath: source)
+        let outputURL = output.map { URL(fileURLWithPath: $0) } ?? defaultOutputURL(forSource: sourceURL, fileExtension: "gif")
+        if FileManager.default.fileExists(atPath: outputURL.path), !overwrite {
+            throw ValidationError("\(outputURL.path) exists. Pass --overwrite to replace it.")
+        }
+
+        let project: Project
+        do {
+            project = try RenderOptions(trim: trim, fps: fps, loop: loopMode, quality: quality).project()
+        } catch {
+            throw ValidationError(error.description)
+        }
+
+        let renderer = try await AVFoundationFrameRenderer(url: sourceURL)
+        let plan: RenderPlan
+        do {
+            plan = try MutoCore.plan(project, source: renderer.info, timing: .gif)
+        } catch {
+            for problem in error.problems {
+                FileHandle.standardError.write(Data("\(problem.keyPath): \(problem.message)\n".utf8))
+            }
+            throw ExitCode(2)
+        }
+
+        try await export(plan, quality: project.quality, renderer: renderer, encoder: ImageIOGIFEncoder(), to: outputURL) { done, total in
+            FileHandle.standardError.write(Data("\rframe \(done) of \(total)".utf8))
+        }
+        FileHandle.standardError.write(Data("\n".utf8))
+        print(outputURL.path)
+    }
+}

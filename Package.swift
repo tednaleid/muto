@@ -9,6 +9,7 @@ let package = Package(
     platforms: [.macOS(.v26)],
     products: [
         .library(name: "MutoCore", targets: ["MutoCore"]),
+        .library(name: "MutoAdapters", targets: ["MutoAdapters"]),
         .executable(name: "muto", targets: ["muto"])
     ],
     dependencies: [
@@ -16,14 +17,17 @@ let package = Package(
     ],
     targets: [
         .target(name: "MutoCore"),
+        .target(name: "MutoAdapters", dependencies: ["MutoCore"]),
         .executableTarget(
             name: "muto",
             dependencies: [
                 "MutoCore",
+                "MutoAdapters",
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ]
         ),
-        .testTarget(name: "MutoCoreTests", dependencies: ["MutoCore"])
+        .testTarget(name: "MutoCoreTests", dependencies: ["MutoCore"]),
+        .testTarget(name: "MutoAdapterTests", dependencies: ["MutoCore", "MutoAdapters"])
     ],
     swiftLanguageModes: [.v6]
 )

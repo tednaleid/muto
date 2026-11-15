@@ -11,8 +11,9 @@
 
 | Command | Does |
 |---|---|
-| `just check` | Core tests, lint and build. The CI gate and the pre-commit hook. |
+| `just check` | Core tests, contract tests, lint and build. The CI gate and the pre-commit hook. |
 | `just test` | Core unit tests. Under 5 seconds. |
+| `just test-contract` | Adapter contract tests, with a time budget. |
 | `just test-only NAME` | The tests whose name contains NAME. |
 | `just lint` | SwiftLint plus the Core import check. |
 | `just build` | Build the CLI and the app into `/tmp/muto-build`. `just build-cli` and `just build-app` build one. |
@@ -31,6 +32,7 @@ Hexagonal. `MutoCore` holds the project model, the planner, the editor and the p
 | Path | Holds |
 |---|---|
 | `Sources/MutoCore/` | Model, validation, planner, editor, ports |
+| `Sources/MutoAdapters/` | AVFoundation frame renderer, ImageIO GIF encoder |
 | `Sources/muto/` | CLI |
 | `App/` | SwiftUI and AppKit app, composition root |
 | `Resources/` | The app's Info.plist |

@@ -1,0 +1,55 @@
+// ABOUTME: FrameRenderer for video files that AVFoundation can open (MP4 and MOV).
+// ABOUTME: Applies the source's rotation, tone-maps HDR to SDR and scales to the requested size.
+
+import AVFoundation
+import CoreGraphics
+import Foundation
+import MutoCore
+
+public enum SourceError: Error, CustomStringConvertible {
+    case noVideoTrack(URL)
+
+    public var description: String {
+        switch self {
+        case .noVideoTrack(let url): "\(url.lastPathComponent) has no video track that can be read"
+        }
+    }
+}
+
+public struct AVFoundationFrameRenderer: FrameRenderer {
+    public let info: SourceInfo
+    private let asset: AVURLAsset
+
+    /// Reads the source's duration, size and nominal frame rate. Nothing is read per frame.
+    public init(url: URL) async throws {
+        let asset = AVURLAsset(url: url)
+        guard let track = try await asset.loadTracks(withMediaType: .video).first else {
+            throw SourceError.noVideoTrack(url)
+        }
+        let (naturalSize, transform, frameRate) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
+        let duration = try await asset.load(.duration)
+        let rotated = CGRect(origin: .zero, size: naturalSize).applying(transform)
+        self.asset = asset
+        self.info = SourceInfo(
+            duration: Time(seconds: duration.seconds),
+            pixelSize: PixelSize(width: Int(abs(rotated.width).rounded()), height: Int(abs(rotated.height).rounded())),
+            nominalFrameRate: Double(frameRate)
+        )
+    }
+
+    public func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
+        generator.maximumSize = CGSize(width: size.width, height: size.height)
+        generator.dynamicRangePolicy = .forceSDR
+        // The last frame is displayed up to the end, but no frame starts at the end itself.
+        let latest = max(0, info.duration.seconds - Self.endMargin)
+        let time = CMTime(seconds: min(max(sourceTime.seconds, 0), latest), preferredTimescale: 60000)
+        let image = try await generator.image(at: time).image
+        return try PixelBuffer(drawing: image, size: size)
+    }
+
+    private static let endMargin = 0.001
+}

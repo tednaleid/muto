@@ -11,7 +11,9 @@ public func export(
     to output: URL,
     progress: (_ framesDone: Int, _ frameCount: Int) -> Void = { _, _ in }
 ) async throws {
-    let settings = EncodeSettings(size: plan.outputSize, loopsForever: plan.loopsForever, quality: quality)
+    let settings = EncodeSettings(
+        size: plan.outputSize, frameCount: plan.frames.count, loopsForever: plan.loopsForever, quality: quality
+    )
     var session = try encoder.makeSession(settings: settings, output: output)
     for (index, planned) in plan.frames.enumerated() {
         try Task.checkCancellation()

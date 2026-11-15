@@ -39,11 +39,11 @@ struct ExportTests {
         #expect(encoder.finishCount == 1)
     }
 
-    @Test("the encoder gets the plan's size and loop setting, the quality, and the output location")
+    @Test("the encoder gets the plan's size, frame count and loop setting, the quality, and the output location")
     func settings() async throws {
         let encoder = RecordingEncoder()
         try await export(plan(loopsForever: false), quality: 70, renderer: renderer(), encoder: encoder, to: output)
-        #expect(encoder.settings == [EncodeSettings(size: size, loopsForever: false, quality: 70)])
+        #expect(encoder.settings == [EncodeSettings(size: size, frameCount: 3, loopsForever: false, quality: 70)])
         #expect(encoder.outputs == [output])
     }
 

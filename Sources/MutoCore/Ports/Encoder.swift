@@ -5,12 +5,15 @@ import Foundation
 
 public struct EncodeSettings: Equatable, Sendable {
     public var size: PixelSize
+    /// The number of frames that will be appended. Some container writers need it before the first frame.
+    public var frameCount: Int
     public var loopsForever: Bool
     /// 1 to 100.
     public var quality: Int
 
-    public init(size: PixelSize, loopsForever: Bool, quality: Int) {
+    public init(size: PixelSize, frameCount: Int, loopsForever: Bool, quality: Int) {
         self.size = size
+        self.frameCount = frameCount
         self.loopsForever = loopsForever
         self.quality = quality
     }
