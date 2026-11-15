@@ -37,6 +37,11 @@ build: build-cli build-app
 build-cli:
     swift build {{spm}} --product muto
 
+# Build the muto CLI with optimisation, for timing and for the bake-off
+[group('build')]
+build-cli-release:
+    swift build {{spm}} -c release --product muto
+
 # Build the debug app
 [group('build')]
 build-app: generate
@@ -104,8 +109,13 @@ stop:
 
 # Render the sample clips with every available encoder; writes .llm/bakeoff/index.html
 [group('bakeoff')]
-bakeoff:
+bakeoff: build-cli-release
     ./scripts/bakeoff/bakeoff.py
+
+# Run again only the encoders whose name starts with PREFIX, for example 'gif muto', keeping the other results
+[group('bakeoff')]
+bakeoff-only PREFIX: build-cli-release
+    ./scripts/bakeoff/bakeoff.py --only '{{PREFIX}}'
 
 # Rebuild the GIF ranking page from the last bake-off without encoding again, and open it
 [group('bakeoff')]

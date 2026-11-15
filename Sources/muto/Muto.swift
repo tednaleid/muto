@@ -9,6 +9,6 @@ struct Muto: AsyncParsableCommand {
         commandName: "muto",
         abstract: "Edit part of a video or an existing GIF into an animated image.",
         version: "0.1.0",
-        subcommands: [Info.self, Render.self]
+        subcommands: [Info.self, Render.self, EncodeFrames.self]
     )
 }

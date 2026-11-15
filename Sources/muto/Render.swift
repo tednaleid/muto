@@ -27,6 +27,9 @@ struct Render: AsyncParsableCommand {
     @Option(help: "Quality, 1 to 100.")
     var quality: Int?
 
+    @Option(help: "The GIF encoder: imageio or muto.")
+    var encoder: EncoderChoice = .imageio
+
     @Flag(help: "Replace the output file if it exists.")
     var overwrite = false
 
@@ -55,7 +58,7 @@ struct Render: AsyncParsableCommand {
             throw ExitCode(2)
         }
 
-        try await export(plan, quality: project.quality, renderer: renderer, encoder: ImageIOGIFEncoder(), to: outputURL) { done, total in
+        try await export(plan, quality: project.quality, renderer: renderer, encoder: encoder.encoder, to: outputURL) { done, total in
             FileHandle.standardError.write(Data("\rframe \(done) of \(total)".utf8))
         }
         FileHandle.standardError.write(Data("\n".utf8))

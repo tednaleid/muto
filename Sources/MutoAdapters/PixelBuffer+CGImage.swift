@@ -3,11 +3,13 @@
 
 import CoreGraphics
 import Foundation
+import ImageIO
 import MutoCore
 
 enum PixelConversionError: Error {
     case cannotCreateImage
     case cannotCreateContext
+    case cannotReadImage(URL)
 }
 
 private let rgbaBitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue)
@@ -26,6 +28,15 @@ extension PixelBuffer {
               )
         else { throw PixelConversionError.cannotCreateImage }
         return image
+    }
+
+    /// Reads the first image of a file at its own pixel size.
+    public init(imageFileAt url: URL) throws {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            throw PixelConversionError.cannotReadImage(url)
+        }
+        try self.init(drawing: image, size: PixelSize(width: image.width, height: image.height))
     }
 
     /// Draws the image into a buffer of exactly `size`, converting to sRGB and scaling if needed.

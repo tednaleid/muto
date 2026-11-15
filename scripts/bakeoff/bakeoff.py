@@ -19,6 +19,7 @@ REPO = Path(__file__).resolve().parents[2]
 SAMPLES = REPO / "samples"
 OUT = REPO / ".llm" / "bakeoff"
 FRAMES_TOOL = Path("/tmp/muto-build/tools/frames")
+MUTO = Path("/tmp/muto-build/spm/release/muto")
 SECONDS = 4.0
 
 
@@ -94,6 +95,10 @@ def encoders(frame_dir: Path, fps: int) -> dict[str, tuple[str, list[str]]]:
     if have("gifski"):
         found["gif gifski q90"] = ("gif", ["gifski", "--quiet", "--fps", str(fps), "--quality", "90", "-o", "OUTPUT"] + pngs)
         found["gif gifski q100"] = ("gif", ["gifski", "--quiet", "--fps", str(fps), "--quality", "100", "-o", "OUTPUT"] + pngs)
+    if MUTO.exists():
+        for quality in (90, 100):
+            found[f"gif muto q{quality}"] = ("gif", [str(MUTO), "encode-frames", str(frame_dir), "--fps", str(fps),
+                                                     "--quality", str(quality), "--encoder", "muto", "-o", "OUTPUT"])
     if have("img2webp"):
         delay = str(round(1000 / fps))
         found["webp lossy q75"] = ("webp", ["img2webp", "-loop", "0", "-lossy", "-q", "75", "-m", "4", "-d", delay] + pngs + ["-o", "OUTPUT"])
@@ -105,17 +110,17 @@ def slug(label: str) -> str:
     return label.replace(" ", "-")
 
 
-def encode_all(clip: Clip, fps: int, only: set[str] | None = None) -> list[dict]:
+def encode_all(clip: Clip, fps: int, wanted=lambda label: True, squeeze: bool = True) -> list[dict]:
     frame_dir = extract(clip, fps)
     rows = []
     for label, (extension, command) in encoders(frame_dir, fps).items():
-        if only is not None and label not in only:
+        if not wanted(label):
             continue
         output = OUT / f"{clip.name}-{fps}fps--{slug(label)}.{extension}"
         seconds = run([str(output) if part == "OUTPUT" else part for part in command])
         rows.append({"clip": clip.name, "fps": fps, "encoder": label, "file": output.name,
                      "bytes": output.stat().st_size, "seconds": round(seconds, 2)})
-        if extension == "gif" and have("gifsicle"):
+        if squeeze and extension == "gif" and have("gifsicle"):
             for suffix, flags in (("gifsicle O3", ["-O3"]), ("gifsicle O3 lossy 80", ["-O3", "--lossy=80"])):
                 squeezed = OUT / f"{clip.name}-{fps}fps--{slug(label)}--{slug(suffix)}.gif"
                 extra = run(["gifsicle", *flags, str(output), "-o", str(squeezed)])
@@ -196,12 +201,30 @@ def write_rank_page(rows: list[dict]) -> Path:
     return page
 
 
+def rerun_only(prefix: str) -> None:
+    """Encodes again with the encoders whose label starts with `prefix`, keeping every other saved result."""
+    rows = json.loads((OUT / "results.json").read_text())
+    for clip in CLIPS:
+        print(f"{clip.name}: {prefix} at {clip.fps} fps", file=sys.stderr)
+        fresh = encode_all(clip, clip.fps, wanted=lambda label: label.startswith(prefix), squeeze=False)
+        rows = [row for row in rows
+                if not (row["clip"] == clip.name and row["fps"] == clip.fps and row["encoder"].startswith(prefix))] + fresh
+        for row in fresh:
+            print(f"  {row['encoder']}: {kilobytes(row['bytes'])}, {row['seconds']:.2f} s", file=sys.stderr)
+    write_report(rows)
+    write_rank_page(rows)
+    shutil.rmtree(OUT / "frames")
+
+
 def main() -> None:
     if sys.argv[1:] == ["--rank-only"]:
         print(write_rank_page(json.loads((OUT / "results.json").read_text())))
         return
     OUT.mkdir(parents=True, exist_ok=True)
     build_frames_tool()
+    if len(sys.argv) == 3 and sys.argv[1] == "--only":
+        rerun_only(sys.argv[2])
+        return
     rows: list[dict] = []
     for clip in CLIPS:
         print(f"{clip.name}: all encoders at {clip.fps} fps", file=sys.stderr)
@@ -209,7 +232,7 @@ def main() -> None:
         if clip.fps_comparison:
             for fps in COMPARISON_RATES:
                 print(f"{clip.name}: frame rate comparison at {fps} fps", file=sys.stderr)
-                rows += encode_all(clip, fps, only={best_gif_encoder()})
+                rows += encode_all(clip, fps, wanted=lambda label: label == best_gif_encoder())
     write_report(rows)
     write_rank_page(rows)
     shutil.rmtree(OUT / "frames")

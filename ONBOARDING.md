@@ -22,6 +22,7 @@
 | `just run` / `just run-bg` / `just stop` | Launch the debug app with `--dev`, in the foreground or background, and quit it. |
 | `just inspect-*` | Read state from, and send actions to, the running debug app. `just --list` shows them all. |
 | `just bakeoff` | Render the sample clips with every installed encoder. See `docs/bakeoff.md`. |
+| `just bakeoff-only PREFIX` | Run again only the encoders whose name starts with PREFIX, such as `'gif muto'`, keeping the other results. |
 | `just bakeoff-rank` | Rebuild and open the page for ranking the bake-off GIFs by eye, without encoding again. |
 | `just clean` | Remove build output. Use this, never a bare `rm -rf`. |
 | `just install-hooks` | Install the pre-commit hook. |
@@ -36,6 +37,7 @@ Hexagonal. `MutoCore` holds the project model, the planner, the editor and the p
 |---|---|
 | `Sources/MutoCore/` | Model, validation, planner, editor, ports |
 | `Sources/MutoAdapters/` | AVFoundation frame renderer, ImageIO GIF encoder |
+| `Sources/MutoGIF/` | Muto's own GIF encoder, Foundation only |
 | `Sources/MutoDevHTTP/` | Debug-only HTTP server, its router and its surface port |
 | `Sources/muto/` | CLI |
 | `App/` | SwiftUI and AppKit app, composition root |

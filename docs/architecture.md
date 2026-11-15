@@ -8,8 +8,9 @@ Hexagonal: ports and adapters. Dependencies point inward only.
 |---|---|---|---|
 | `MutoCore` | SwiftPM | Project model, validation, planner, timing and geometry maths, size-estimate maths, `Editor`, port protocols | Foundation |
 | `MutoAdapters` | SwiftPM | Implementations of the ports | Core, Apple frameworks, encoder libraries |
+| `MutoGIF` | SwiftPM | A GIF `Encoder` written here from the GIF89a specification and published algorithms | Core, Foundation |
 | `MutoDevHTTP` | SwiftPM | Debug-only HTTP server, router, `DevHTTPSurface` port | Core, Network |
-| `muto` | SwiftPM | CLI: argument parsing, progress output, exit codes | Core, Adapters |
+| `muto` | SwiftPM | CLI: argument parsing, progress output, exit codes | Core, Adapters, GIF |
 | `Muto` app | xcodegen | SwiftUI shell, AppKit timeline and preview, composition root | all of the above |
 
 Two checks enforce the direction. The compiler rejects a Core import of another package target, because Core declares no dependencies. `just lint` runs an import check that rejects AVFoundation, CoreGraphics, CoreImage, CoreMedia, ImageIO, AppKit, SwiftUI and Network in `Sources/MutoCore`.
@@ -59,7 +60,7 @@ A source may be hours long while the edit keeps seconds of it. Cost must follow 
 
 | Layer | Target | What it covers | Budget |
 |---|---|---|---|
-| Unit | `MutoCoreTests` | Planner, validation, timing, geometry, editor, CLI flag mapping, dev-server routing against a fake surface | Under 5 seconds |
+| Unit | `MutoCoreTests`, `MutoGIFTests`, `MutoDevHTTPTests` | Planner, validation, timing, geometry, editor, CLI flag mapping; the GIF encoder read back by a reader written for the tests; dev-server routing against a fake surface | Under 5 seconds |
 | Contract | `MutoAdapterTests` | Each adapter against frames generated in code: decoded frame times, written delays, loop metadata, pixel size | Enforced in `just check` |
 | Running app | none | Driven by hand or by an agent through `just inspect-*` | Not automated |
 
