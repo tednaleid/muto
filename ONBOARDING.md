@@ -12,14 +12,16 @@
 | Command | Does |
 |---|---|
 | `just check` | Core tests, contract tests, lint and build. The CI gate and the pre-commit hook. |
-| `just test` | Core unit tests. Under 5 seconds. |
+| `just test` | Unit tests: Core, and dev server routing against a fake. Under 5 seconds. |
 | `just test-contract` | Adapter contract tests, with a time budget. |
 | `just test-only NAME` | The tests whose name contains NAME. |
 | `just lint` | SwiftLint plus the Core import check. |
 | `just build` | Build the CLI and the app into `/tmp/muto-build`. `just build-cli` and `just build-app` build one. |
 | `just cli ARGS` | Build and run the `muto` CLI. |
 | `just generate` | Regenerate the Xcode project from `project.yml`. |
-| `just run` / `just run-bg` / `just stop` | Launch the debug app in the foreground or background, and quit it. |
+| `just run` / `just run-bg` / `just stop` | Launch the debug app with `--dev`, in the foreground or background, and quit it. |
+| `just inspect-*` | Read state from, and send actions to, the running debug app. `just --list` shows them all. |
+| `just bakeoff` | Render the sample clips with every installed encoder. See `docs/bakeoff.md`. |
 | `just clean` | Remove build output. Use this, never a bare `rm -rf`. |
 | `just install-hooks` | Install the pre-commit hook. |
 
@@ -33,11 +35,29 @@ Hexagonal. `MutoCore` holds the project model, the planner, the editor and the p
 |---|---|
 | `Sources/MutoCore/` | Model, validation, planner, editor, ports |
 | `Sources/MutoAdapters/` | AVFoundation frame renderer, ImageIO GIF encoder |
+| `Sources/MutoDevHTTP/` | Debug-only HTTP server, its router and its surface port |
 | `Sources/muto/` | CLI |
 | `App/` | SwiftUI and AppKit app, composition root |
 | `Resources/` | The app's Info.plist |
 | `Tests/` | One directory per test target |
 | `samples/` | Local sample media. Not tracked by git. |
+| `.llm/inspect/`, `.llm/bakeoff/` | Screenshots and bake-off output. Not tracked by git. |
+
+## Driving the running app
+
+`just run-bg` starts the debug app with its dev server on `localhost:9876`; `just stop` quits it. Then, for example:
+
+```
+just inspect-open /tmp/clip.mp4
+just inspect-action playhead 3
+just inspect-action trim-start
+just inspect-action trim-end 7
+just inspect-plan
+just inspect-screenshot
+just inspect-export /tmp/out.gif
+```
+
+The repo is inside Dropbox, and macOS asks for permission before an app reads files there. Until that prompt has been answered for the debug app, open a copy of a sample from outside Dropbox.
 
 ## Dig deeper
 

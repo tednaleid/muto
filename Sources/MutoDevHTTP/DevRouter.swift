@@ -1,0 +1,104 @@
+// ABOUTME: Maps dev server requests to calls on the DevHTTPSurface and builds the responses.
+// ABOUTME: It holds no app logic: every route is a thin translation.
+
+#if DEBUG
+import Foundation
+import MutoCore
+
+@MainActor
+public final class DevRouter {
+    private let surface: any DevHTTPSurface
+
+    public init(surface: any DevHTTPSurface) {
+        self.surface = surface
+    }
+
+    private struct PlanSummary: Encodable {
+        var frameCount: Int
+        var durationSeconds: Double
+        var outputSize: PixelSize
+        var loopsForever: Bool
+        var frames: [PlannedFrame]?
+    }
+
+    public func handle(_ request: HTTPRequest) async -> HTTPResponse {
+        do {
+            return try await route(request)
+        } catch let failure as ValidationFailure {
+            let messages = failure.problems.map { "\($0.keyPath): \($0.message)" }
+            return .error(400, messages.joined(separator: "; "))
+        } catch {
+            return .error(500, String(describing: error))
+        }
+    }
+
+    private func route(_ request: HTTPRequest) async throws -> HTTPResponse {
+        switch request.method {
+        case "GET": try read(request)
+        case "POST": try await act(request)
+        default: notFound(request)
+        }
+    }
+
+    private func read(_ request: HTTPRequest) throws -> HTTPResponse {
+        switch request.path {
+        case "/state":
+            return .json(surface.state())
+        case "/project":
+            guard let project = surface.project() else { return noSource }
+            return .json(project)
+        case "/plan":
+            guard let plan = try surface.plan() else { return noSource }
+            return .json(PlanSummary(
+                frameCount: plan.frames.count, durationSeconds: plan.duration.seconds, outputSize: plan.outputSize,
+                loopsForever: plan.loopsForever, frames: request.query["frames"] == "1" ? plan.frames : nil
+            ))
+        case "/screenshot":
+            guard let png = surface.screenshotPNG() else { return .error(404, "no window to capture") }
+            return .png(png)
+        default:
+            return notFound(request)
+        }
+    }
+
+    private func act(_ request: HTTPRequest) async throws -> HTTPResponse {
+        switch request.path {
+        case "/open":
+            try await surface.open(path: request.bodyText)
+            return .json(surface.state())
+        case "/action":
+            return action(request.bodyText)
+        case "/play":
+            surface.setPlaying(true)
+            return .ok
+        case "/pause":
+            surface.setPlaying(false)
+            return .ok
+        case "/export":
+            try await surface.export(toPath: request.bodyText, overwrite: request.query["overwrite"] == "1")
+            return .ok
+        default:
+            return notFound(request)
+        }
+    }
+
+    private func notFound(_ request: HTTPRequest) -> HTTPResponse {
+        .error(404, "no route for \(request.method) \(request.path)")
+    }
+
+    private var noSource: HTTPResponse { .error(409, "no source is open") }
+
+    /// The body is an action name, optionally followed by a number: `trim-start 2.5`.
+    private func action(_ text: String) -> HTTPResponse {
+        let parts = text.split(separator: " ")
+        guard let name = parts.first, parts.count <= 2 else { return .error(400, "write an action as: name [value]") }
+        let value = parts.count == 2 ? Double(parts[1]) : nil
+        if parts.count == 2, value == nil { return .error(400, "'\(parts[1])' is not a number") }
+        guard let action = EditorAction(name: String(name), value: value) else {
+            return .error(400, "unknown action '\(text)'")
+        }
+        guard surface.perform(action) else { return noSource }
+        return .json(surface.state())
+    }
+}
+#endif

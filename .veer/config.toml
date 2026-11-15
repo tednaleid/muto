@@ -64,3 +64,12 @@ message = "Never bare 'rm -rf'. Use 'just clean' to remove build output. For a p
 [rule.match]
 command = "rm"
 flag_all = ["r", "f"]
+
+[[rule]]
+id = "use-just-inspect"
+name = "Redirect raw curl on the dev port to just inspect-*"
+action = "reject"
+message = "Don't curl the dev server directly. Use the 'just inspect-*' recipes (inspect-state, inspect-plan, inspect-screenshot, inspect-open, inspect-action, inspect-export, ...); they add jq formatting and the screenshot path convention."
+[rule.match]
+command = "curl"
+arg_regex = "localhost:9876|127\\.0\\.0\\.1:9876|:9876/"

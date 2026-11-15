@@ -30,3 +30,7 @@ targets:
     dependencies:
       - package: Muto
         product: MutoCore
+      - package: Muto
+        product: MutoAdapters
+      - package: Muto
+        product: MutoDevHTTP

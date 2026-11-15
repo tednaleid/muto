@@ -28,3 +28,10 @@ public struct RenderPlan: Equatable, Codable, Sendable {
         Time(seconds: frames.reduce(0) { $0 + $1.delay.seconds })
     }
 }
+
+extension RenderPlan {
+    /// The index of the last frame whose source time is at or before `sourceTime`, or 0 if none is.
+    public func frameIndex(forSourceTime sourceTime: Time) -> Int {
+        frames.lastIndex { $0.sourceTime <= sourceTime } ?? 0
+    }
+}

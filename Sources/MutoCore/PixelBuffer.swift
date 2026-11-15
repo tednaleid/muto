@@ -32,3 +32,16 @@ public struct PixelBuffer: Equatable, Sendable {
         self.bytes = bytes
     }
 }
+
+extension PixelSize {
+    /// This size scaled down, keeping its shape, so that neither side exceeds `maxDimension`. Never scaled up.
+    public func scaled(toFit maxDimension: Int) -> PixelSize {
+        let longest = max(width, height)
+        guard longest > maxDimension, longest > 0 else { return self }
+        let factor = Double(maxDimension) / Double(longest)
+        return PixelSize(
+            width: max(1, Int((Double(width) * factor).rounded())),
+            height: max(1, Int((Double(height) * factor).rounded()))
+        )
+    }
+}

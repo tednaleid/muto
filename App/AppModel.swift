@@ -1,0 +1,198 @@
+// ABOUTME: The window's state: the open source, its editor, the preview frame, playback and export.
+// ABOUTME: It holds no edit logic; every edit is an EditorAction performed by the editor.
+
+import AppKit
+import MutoAdapters
+import MutoCore
+import Observation
+import UniformTypeIdentifiers
+
+struct ExportDestinationExists: Error, CustomStringConvertible {
+    var path: String
+    var description: String { "\(path) exists" }
+}
+
+@MainActor
+@Observable
+final class AppModel {
+    struct OpenSource {
+        let url: URL
+        let renderer: AVFoundationFrameRenderer
+        let editor: Editor
+    }
+
+    private(set) var source: OpenSource?
+    private(set) var previewImage: CGImage?
+    private(set) var isPlaying = false
+    /// 0 to 1 while an export runs.
+    private(set) var exportProgress: Double?
+    var errorMessage: String?
+
+    /// Bumped on every editor change, so views that read editor state are redrawn.
+    private var revision = 0
+    private var playback: Task<Void, Never>?
+    private var isRenderingPreview = false
+    private var previewIsStale = false
+
+    private static let previewMaxDimension = 960
+
+    var hasSource: Bool { source != nil }
+
+    private var editor: Editor? {
+        _ = revision
+        return source?.editor
+    }
+
+    var playhead: Time { editor?.playhead ?? .zero }
+    var segments: [TimeRange] { editor?.segments ?? [] }
+    var duration: Time { editor?.source.duration ?? .zero }
+    var canUndo: Bool { editor?.canUndo ?? false }
+    var canRedo: Bool { editor?.canRedo ?? false }
+    var project: Project? { editor?.project }
+
+    func plan() throws -> RenderPlan? {
+        try editor?.plan(timing: .gif)
+    }
+
+    // MARK: Opening
+
+    func open(_ url: URL) async throws {
+        setPlaying(false)
+        let renderer = try await AVFoundationFrameRenderer(url: url)
+        let editor = Editor(source: renderer.info)
+        editor.onChange = { [weak self] in self?.editorChanged() }
+        source = OpenSource(url: url, renderer: renderer, editor: editor)
+        errorMessage = nil
+        previewImage = nil
+        editorChanged()
+    }
+
+    func openReportingErrors(_ url: URL) {
+        Task {
+            do {
+                try await open(url)
+            } catch {
+                errorMessage = "Cannot open \(url.lastPathComponent): \(error)"
+            }
+        }
+    }
+
+    func chooseSource() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.movie]
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            openReportingErrors(url)
+        }
+    }
+
+    // MARK: Editing
+
+    func perform(_ action: EditorAction) {
+        source?.editor.perform(action)
+    }
+
+    func beginGesture() {
+        source?.editor.beginGesture()
+    }
+
+    func endGesture() {
+        source?.editor.endGesture()
+    }
+
+    private func editorChanged() {
+        revision += 1
+        refreshPreview()
+    }
+
+    // MARK: Preview
+
+    /// Renders the frame at the playhead. While one render runs, later requests collapse into one more.
+    private func refreshPreview() {
+        guard !isRenderingPreview else {
+            previewIsStale = true
+            return
+        }
+        guard let source else { return }
+        isRenderingPreview = true
+        let time = source.editor.playhead
+        let size = source.renderer.info.pixelSize.scaled(toFit: Self.previewMaxDimension)
+        Task {
+            let image = try? await source.renderer.frame(at: time, size: size).makeCGImage()
+            if let image, self.source?.url == source.url {
+                previewImage = image
+            }
+            isRenderingPreview = false
+            if previewIsStale {
+                previewIsStale = false
+                refreshPreview()
+            }
+        }
+    }
+
+    // MARK: Playback
+
+    func setPlaying(_ playing: Bool) {
+        playback?.cancel()
+        playback = nil
+        isPlaying = false
+        guard playing, let editor = source?.editor, let plan = try? editor.plan(timing: .gif) else { return }
+        isPlaying = true
+        var index = plan.frameIndex(forSourceTime: editor.playhead)
+        if index == plan.frames.count - 1 { index = 0 }
+        playback = Task {
+            while !Task.isCancelled {
+                let frame = plan.frames[index]
+                editor.setPlayhead(frame.sourceTime)
+                try? await Task.sleep(for: .seconds(frame.delay.seconds))
+                index += 1
+                if index == plan.frames.count {
+                    guard plan.loopsForever else { break }
+                    index = 0
+                }
+            }
+            if !Task.isCancelled { isPlaying = false }
+        }
+    }
+
+    // MARK: Export
+
+    func chooseExportDestination() {
+        guard let source else { return }
+        let suggestion = defaultOutputURL(forSource: source.url, fileExtension: "gif")
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.gif]
+        panel.directoryURL = suggestion.deletingLastPathComponent()
+        panel.nameFieldStringValue = suggestion.lastPathComponent
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            do {
+                try await export(to: url)
+            } catch {
+                errorMessage = "Export failed: \(error)"
+            }
+        }
+    }
+
+    /// Writes the current edit to `url`, replacing any file there. The caller has confirmed the destination.
+    func export(to url: URL) async throws {
+        guard let source, let plan = try plan() else { return }
+        setPlaying(false)
+        exportProgress = 0
+        defer { exportProgress = nil }
+        let quality = source.editor.project.quality
+        let renderer = source.renderer
+        try await Task.detached {
+            try await MutoCore.export(plan, quality: quality, renderer: renderer, encoder: ImageIOGIFEncoder(), to: url) { done, total in
+                Task { @MainActor in self.exportProgress = Double(done) / Double(total) }
+            }
+        }.value
+    }
+
+    func export(toPath path: String, overwrite: Bool) async throws {
+        if FileManager.default.fileExists(atPath: path), !overwrite {
+            throw ExportDestinationExists(path: path)
+        }
+        try await export(to: URL(fileURLWithPath: path))
+    }
+}

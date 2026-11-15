@@ -5,6 +5,7 @@ build_dir := "/tmp/muto-build"
 spm       := "--scratch-path " + build_dir + "/spm"
 app       := build_dir / "Debug/Muto.app"
 contract_budget_seconds := "15"
+dev       := "localhost:9876"
 xcb       := "xcodebuild -project muto.xcodeproj -scheme Muto -configuration Debug -destination 'platform=macOS,arch=arm64' SYMROOT=" + build_dir + ' CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""'
 
 default:
@@ -43,10 +44,10 @@ build-app: generate
 clean:
     rm -rf {{build_dir}} muto.xcodeproj .build
 
-# Run the Core unit tests
+# Run the unit tests: Core, and dev server routing against a fake
 [group('test')]
 test:
-    swift test {{spm}} --filter MutoCoreTests
+    swift test {{spm}} --filter 'MutoCoreTests|MutoDevHTTPTests'
 
 # Run the adapter contract tests; fails if they take longer than the budget
 [group('test')]
@@ -82,15 +83,15 @@ check: test test-contract lint build
 cli *ARGS: build-cli
     @{{build_dir}}/spm/debug/muto {{ARGS}}
 
-# Launch the debug app in the foreground
+# Launch the debug app in the foreground, with the dev server on localhost:9876
 [group('run')]
 run: build-app
-    open -W {{app}}
+    open -W {{app}} --args --dev
 
-# Launch the debug app in the background
+# Launch the debug app in the background, with the dev server on localhost:9876
 [group('run')]
 run-bg: build-app
-    @open {{app}}
+    @open {{app}} --args --dev
     @echo "Muto running in the background. Use 'just stop' to quit."
 
 # Quit the debug app. An installed copy of Muto is not touched.
@@ -102,3 +103,48 @@ stop:
 [group('bakeoff')]
 bakeoff:
     ./scripts/bakeoff/bakeoff.py
+
+# Source, playhead, segments, undo state and the last error of the running app
+[group('inspect')]
+inspect-state:
+    @curl -sf --max-time 60 {{dev}}/state | jq .
+
+# The project being edited
+[group('inspect')]
+inspect-project:
+    @curl -sf --max-time 60 {{dev}}/project | jq .
+
+# A summary of the render plan; pass FRAMES=1 to list every frame
+[group('inspect')]
+inspect-plan FRAMES="":
+    @curl -sf --max-time 60 '{{dev}}/plan{{ if FRAMES != "" { "?frames=1" } else { "" } }}' | jq .
+
+# Save a PNG of the window under .llm/inspect/ and print its path
+[group('inspect')]
+inspect-screenshot path=(".llm/inspect/screenshot-" + `date +%Y%m%d-%H%M%S` + ".png"):
+    @mkdir -p .llm/inspect && curl -sf {{dev}}/screenshot -o '{{path}}' && echo '{{path}}'
+
+# Open the video at FILE
+[group('inspect')]
+inspect-open FILE:
+    @curl -s --max-time 300 -X POST {{dev}}/open -d "$(realpath '{{FILE}}')" | jq .
+
+# Perform an editor action: trim-start, trim-end, playhead, step, undo, redo. VALUE is seconds, or frames for step.
+[group('inspect')]
+inspect-action NAME VALUE="":
+    @curl -s --max-time 300 -X POST {{dev}}/action -d '{{NAME}} {{VALUE}}' | jq .
+
+# Start playback
+[group('inspect')]
+inspect-play:
+    @curl -s --max-time 300 -X POST {{dev}}/play | jq .
+
+# Pause playback
+[group('inspect')]
+inspect-pause:
+    @curl -s --max-time 300 -X POST {{dev}}/pause | jq .
+
+# Export the current edit to PATH; pass OVERWRITE=1 to replace an existing file
+[group('inspect')]
+inspect-export PATH OVERWRITE="":
+    @curl -s --max-time 300 -X POST '{{dev}}/export{{ if OVERWRITE != "" { "?overwrite=1" } else { "" } }}' -d '{{PATH}}' | jq .
