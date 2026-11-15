@@ -76,11 +76,14 @@ Uploaded by the owner to a channel in the Slack desktop app, using the meme1 cli
 | GIF (ffmpeg one palette, gifsicle lossy) | 14.8 MB | Animates |
 | WebP lossy | 2.2 MB | Still frame; animates after a click opens it |
 | WebP lossless | 24.7 MB | A file attachment labelled WebP, no preview |
-| APNG named `.png` | 32.2 MB | Still frame |
+| WebP lossless (screen clip) | 9.0 MB | Still frame; animates after a click opens it |
+| APNG named `.png` | 32.2 MB | Still frame, and still after a click |
 | APNG named `.apng` | 32.2 MB | A file attachment labelled Binary |
 | AVIF | 0.5 MB | A file attachment labelled Binary |
 
-GIF is the only format that animates in a Slack channel without a click.
+GIF is the only format that animates in a Slack channel without a click. The 24.7 MB WebP lost its preview because of its size, not because it is lossless. The iPhone app behaves the same way for WebP: a still frame in the channel, animation after a tap.
+
+A 128x128 APNG under 128 kB is accepted as a custom emoji and animates in the upload dialog, but is a still image everywhere it is used: in a message, as a reaction and in the hover popup, on desktop and on iPhone. Animated Slack emoji have to be GIF.
 
 ## Open for the owner
 
