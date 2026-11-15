@@ -82,3 +82,8 @@ run-bg: build-app
 [group('run')]
 stop:
     @pkill -f '{{app}}/Contents/MacOS/Muto' || echo "Muto debug app not running"
+
+# Render the sample clips with every available encoder; writes .llm/bakeoff/index.html
+[group('bakeoff')]
+bakeoff:
+    ./scripts/bakeoff/bakeoff.py

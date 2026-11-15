@@ -1,0 +1,59 @@
+# Bake-off
+
+`just bakeoff` renders a 4-second clip from each file in `samples/` with every installed encoder and writes `.llm/bakeoff/index.html` (side by side), `report.md` and `results.json`. Frames are extracted once per clip through AVFoundation, so every encoder gets the same sRGB pixels, with rotation and HDR tone mapping already applied.
+
+This page records the measurements from 2026-11-14 on the owner's samples. Visual quality is the owner's call and is not recorded here.
+
+Tools: gifski 1.34.0 at quality 90, gifsicle 1.98, ffmpeg 9.0.2 (palettegen and paletteuse; SVT-AV1 at CRF 30), img2webp, ImageIO on macOS 26.6.
+
+## Clips
+
+| Clip | Source | Output size | Rate |
+|---|---|---|---|
+| film | `huge.mp4`, concert footage with a strong gradient | 640x360 | 25 |
+| meme1 | `meme1.mp4` | 640x360 | 25 |
+| meme2 | `meme2.mp4` | 640x360 | 30 |
+| iphone | `iphone.mov`, HDR, rotated, hand-held | 360x640 | 30 |
+| screen | `screen-recording.mp4`, variable frame rate | 960x567 | 30 |
+
+## File size, in kB
+
+| Encoder | film | meme1 | meme2 | iphone | screen |
+|---|---:|---:|---:|---:|---:|
+| AVIF (SVT-AV1) | 105 | 473 | 240 | 263 | 368 |
+| WebP lossy q75 | 1,023 | 2,195 | 1,021 | 1,866 | 1,442 |
+| GIF gifski | 5,130 | 11,248 | 6,133 | 6,213 | 4,742 |
+| GIF ImageIO | 6,907 | 10,012 | 5,899 | 8,710 | 3,979 |
+| GIF ImageIO + gifsicle lossy 80 | 6,122 | 9,767 | 5,179 | 6,458 | 3,146 |
+| GIF ffmpeg, one palette | 10,740 | 15,217 | 10,390 | 13,970 | 7,182 |
+| GIF ffmpeg, palette per frame | 10,952 | 16,188 | 11,777 | 13,239 | 23,511 |
+| WebP lossless | 14,923 | 24,718 | 13,095 | 22,752 | 9,036 |
+| APNG | 19,493 | 32,212 | 21,473 | 28,398 | 33,852 |
+
+## Encode time
+
+For a 4-second clip: gifski about 1 s, ImageIO about 1 s, ffmpeg 2 to 5 s (up to 11 s with a palette per frame), lossy WebP about 2 s, AVIF under 0.5 s, lossless WebP and APNG 8 to 19 s. A gifsicle pass adds 2 s, or 8 to 12 s with `--lossy`.
+
+## Frame rate, gifski, in kB
+
+| Clip | 30 fps | 25 fps | 20 fps |
+|---|---:|---:|---:|
+| iphone (59.97 fps source) | 6,213 | 5,306 | 4,360 |
+| screen (60 fps nominal source) | 4,742 | 4,405 | 4,171 |
+
+Size falls roughly in proportion to frame count on camera footage, and much less on a screen recording, where most frames barely differ. Whether 25 fps shows judder against 30 and 20 needs to be judged by eye in `index.html`.
+
+## What the numbers say
+
+- **Format matters far more than the GIF encoder.** Lossy WebP is 3 to 7 times smaller than the best GIF, and AVIF 13 to 50 times smaller.
+- **Among GIF encoders, gifski and ImageIO are close on size.** gifski is smaller on two clips, ImageIO on three. Any difference between them is one of quality, not size.
+- **ffmpeg's palette GIFs are the largest** on every clip, 1.5 to 2 times gifski.
+- **A gifsicle pass does not help gifski output**; it makes it larger. It trims ImageIO output by 2% to 26%.
+- **Lossless formats lose to GIF on size** for this content. APNG and lossless WebP are not worth supporting for video sources.
+- **GIF at this size costs 1 to 3 MB per second.** A 1 GB output is roughly 6 to 15 minutes at 640 pixels wide.
+
+## Open for the owner
+
+- Is ImageIO's quality acceptable next to gifski's on the film and meme clips? The film clip's gradient is the hardest case.
+- Which of 30, 25 and 20 fps looks right for a 60 fps source?
+- Is lossy WebP or AVIF worth adding as an output, given where the files will be shared?
