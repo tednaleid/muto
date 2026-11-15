@@ -39,7 +39,8 @@ CLIPS = [
     Clip("meme2-30", "meme2.mp4", 30, 30, 640),
     Clip("iphone-30", "iphone.mov", 2, 30, 640, fps_comparison=True),
     Clip("screen-30", "screen-recording.mp4", 2, 30, 960, fps_comparison=True),
-    Clip("talk-30", "talking-head 432-439.mp4", 272.5, 30, 640),
+    Clip("talk-30", "talking-head 432-439.mp4", 275.5, 30, 640),
+    Clip("dark-24", "dark 911-917.mp4", 551.5, 24, 640),
 ]
 COMPARISON_RATES = [25, 20]
 
