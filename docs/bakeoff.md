@@ -87,6 +87,26 @@ Ranked again from scratch, with letters and starting order drawn at random in ev
 
 Sizes for gifski at quality 100, in kB: film 8,400; meme1 13,000; meme2 8,800; iphone 10,200; screen 7,400.
 
+### Muto's own encoder against gifski, both at quality 90
+
+Two cards per clip, with letters and positions drawn at random for each clip. The owner could pause and step both
+images together. His note: very close, and on no clip was he certain the first was better than the second.
+
+| Clip | Preferred | Muto (kB) | gifski (kB) | Muto's size against gifski |
+|---|---|---:|---:|---:|
+| film | gifski | 5,997 | 5,130 | +17% |
+| meme1 | gifski | 11,505 | 11,200 | +3% |
+| meme2 | gifski | 6,361 | 6,100 | +4% |
+| iphone | Muto | 7,743 | 6,200 | +25% |
+| screen | gifski | 3,379 | 4,700 | -28% |
+| talk | Muto | 6,731 | 6,273 | +7% |
+| dark | Muto | 5,175 | 3,954 | +31% |
+
+- **Quality is a tie**: four clips to gifski, three to Muto, none with confidence.
+- **Muto's files total 8% more** across the seven clips. Three clips are over the 15% target set for the spike: film, iphone and dark.
+- The clips are the film, meme, iphone and screen clips above, plus `talk` (one person, a slow zoom, a patterned
+  background) and `dark` (a dark animated scene).
+
 ### Frame rate
 
 For a 60 fps source, the iphone clip was ranked 30, 25, 20 in both rounds. The screen recording was ranked 20, 30, 25 and then 25, 30, 20, which says the rates are hard to tell apart there. The rule 8 ceiling stays at 30.
