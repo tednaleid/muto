@@ -85,6 +85,17 @@ GIF is the only format that animates in a Slack channel without a click. The 24.
 
 A 128x128 APNG under 128 kB is accepted as a custom emoji and animates in the upload dialog, but is a still image everywhere it is used: in a message, as a reaction and in the hover popup, on desktop and on iPhone. Animated Slack emoji have to be GIF.
 
+## GitHub
+
+Dragged by the owner into an issue description and viewed in the preview.
+
+| File | Result |
+|---|---|
+| GIF | Animates at the right speed |
+| WebP lossy | Animates at the right speed |
+| APNG named `.png` (128x128) | Animates |
+| AVIF | Rejected: "File type .avif not supported" |
+
 ## Open for the owner
 
 - Is ImageIO's quality acceptable next to gifski's on the film and meme clips? The film clip's gradient is the hardest case.
