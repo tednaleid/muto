@@ -15,12 +15,17 @@
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 24px; position: sticky; top: 0; background: #1c1c1e; padding: 8px 0; z-index: 1; border-bottom: 1px solid #333; }
   section { margin-bottom: 56px; }
   .cards { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; align-items: flex-start; }
-  .card { background: #2c2c2e; border-radius: 8px; padding: 8px; }
+  .card { background: #2c2c2e; border-radius: 8px; padding: 8px; cursor: grab; }
+  .card.dragging { opacity: 0.35; }
+  .card.drop-before { box-shadow: -6px 0 0 #0a84ff; }
+  .card.drop-after { box-shadow: 6px 0 0 #0a84ff; }
+  .card.moved { animation: moved 1.2s ease-out; }
+  @keyframes moved { from { outline: 4px solid #0a84ff; } to { outline: 4px solid transparent; } }
   .card img { display: block; image-rendering: auto; }
   .big .card img { image-rendering: pixelated; }
   .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .rank { font-weight: 600; min-width: 5.5em; }
-  .letter { color: #aaa; }
+  .letter { font-weight: 600; font-size: 16px; background: #48484a; border-radius: 4px; padding: 1px 8px; }
   .spacer { flex: 1; }
   .detail { margin-top: 6px; color: #c8c8cc; max-width: 46ch; }
   .blind .detail { display: none; }
@@ -33,7 +38,7 @@
 </style>
 
 <h1>Muto GIF ranking</h1>
-<p>Each section shows the same clip made by different GIF encoders, or at different frame rates. Use Better and Worse to put the cards in order, best first. Names and sizes are hidden to start with, and the letters and starting order are random in every section, so the order reflects what you see. Your order is kept in this browser.</p>
+<p>Each section shows the same clip made by different GIF encoders, or at different frame rates. Drag the cards, or use Better and Worse, to put them in order, best first. A card keeps its letter wherever it moves; the card that moved is outlined for a moment. Names and sizes are hidden to start with, and the letters and starting order are random in every section, so the order reflects what you see. Your order is kept in this browser.</p>
 
 <div class="bar">
   <button id="toggle-names"></button>
@@ -134,6 +139,56 @@ function move(section, file, delta) {
   store.set('order:' + section.id, order);
   renderSection(section);
   renderResult();
+  flash(section, file);
+}
+
+let dragging = null;
+
+function place(section, file, targetFile, after) {
+  const order = orderOf(section).map(item => item.file).filter(other => other !== file);
+  order.splice(order.indexOf(targetFile) + (after ? 1 : 0), 0, file);
+  store.set('order:' + section.id, order);
+  renderSection(section);
+  renderResult();
+  flash(section, file);
+}
+
+function flash(section, file) {
+  const card = document.querySelector(`#cards-${section.id} [data-file="${CSS.escape(file)}"]`);
+  card.classList.remove('moved');
+  void card.offsetWidth;
+  card.classList.add('moved');
+}
+
+function clearDropMarks() {
+  for (const card of document.querySelectorAll('.drop-before, .drop-after')) card.classList.remove('drop-before', 'drop-after');
+}
+
+function dropsAfter(card, event) {
+  const box = card.getBoundingClientRect();
+  return event.clientX > box.left + box.width / 2;
+}
+
+function makeDraggable(card, section, file) {
+  card.draggable = true;
+  card.addEventListener('dragstart', event => {
+    dragging = { section: section.id, file };
+    event.dataTransfer.setData('text/plain', file);
+    event.dataTransfer.effectAllowed = 'move';
+    card.classList.add('dragging');
+  });
+  card.addEventListener('dragend', () => { dragging = null; card.classList.remove('dragging'); clearDropMarks(); });
+  card.addEventListener('dragover', event => {
+    if (!dragging || dragging.section !== section.id || dragging.file === file) return;
+    event.preventDefault();
+    clearDropMarks();
+    card.classList.add(dropsAfter(card, event) ? 'drop-after' : 'drop-before');
+  });
+  card.addEventListener('drop', event => {
+    if (!dragging || dragging.section !== section.id || dragging.file === file) return;
+    event.preventDefault();
+    place(section, dragging.file, file, dropsAfter(card, event));
+  });
 }
 
 function megabytes(bytes) { return (bytes / 1e6).toFixed(1) + ' MB'; }
@@ -156,11 +211,13 @@ function renderSection(section) {
       card = document.createElement('div');
       card.className = 'card';
       card.dataset.file = item.file;
+      makeDraggable(card, section, item.file);
       const head = document.createElement('div');
       head.className = 'head';
       const img = document.createElement('img');
       img.src = item.file;
       img.dataset.width = item.width;
+      img.draggable = false;
       const detail = document.createElement('div');
       detail.className = 'detail';
       detail.textContent = `${item.name}, ${megabytes(item.bytes)}`;
