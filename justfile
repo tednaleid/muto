@@ -107,6 +107,11 @@ stop:
 bakeoff:
     ./scripts/bakeoff/bakeoff.py
 
+# Rebuild the GIF ranking page from the last bake-off without encoding again, and open it
+[group('bakeoff')]
+bakeoff-rank:
+    open "$(./scripts/bakeoff/bakeoff.py --rank-only)"
+
 # Source, playhead, segments, undo state and the last error of the running app
 [group('inspect')]
 inspect-state:

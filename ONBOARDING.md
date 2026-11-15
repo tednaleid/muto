@@ -22,6 +22,7 @@
 | `just run` / `just run-bg` / `just stop` | Launch the debug app with `--dev`, in the foreground or background, and quit it. |
 | `just inspect-*` | Read state from, and send actions to, the running debug app. `just --list` shows them all. |
 | `just bakeoff` | Render the sample clips with every installed encoder. See `docs/bakeoff.md`. |
+| `just bakeoff-rank` | Rebuild and open the page for ranking the bake-off GIFs by eye, without encoding again. |
 | `just clean` | Remove build output. Use this, never a bare `rm -rf`. |
 | `just install-hooks` | Install the pre-commit hook. |
 

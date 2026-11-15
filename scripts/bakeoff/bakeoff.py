@@ -155,7 +155,50 @@ def write_report(rows: list[dict]) -> None:
     (OUT / "index.html").write_text("\n".join(page))
 
 
+def gif_width(path: Path) -> int:
+    """Reads the canvas width from a GIF header."""
+    with path.open("rb") as file:
+        return int.from_bytes(file.read(8)[6:8], "little")
+
+
+def rank_sections(rows: list[dict]) -> list[dict]:
+    """Groups the GIF rows into one section per encoder comparison and per frame rate comparison."""
+    def item(row: dict, name: str) -> dict:
+        return {"name": name, "file": row["file"], "bytes": row["bytes"], "width": gif_width(OUT / row["file"]),
+                "lossy": row["encoder"].endswith("lossy 80")}
+
+    # A lossless gifsicle pass leaves every pixel as it was, so it is not a separate picture to rank.
+    gifs = [row for row in rows if row["encoder"].startswith("gif") and not row["encoder"].endswith("gifsicle O3")]
+    sections = []
+    for clip in CLIPS:
+        mine = [row for row in gifs if row["clip"] == clip.name]
+        sections.append({
+            "id": f"{clip.name}-encoders", "title": f"{clip.name}: encoders at {clip.fps} fps",
+            "note": "Same frames, different encoders. Look at gradients, skin, fine texture and any flicker.",
+            "items": [item(row, row["encoder"]) for row in mine if row["fps"] == clip.fps],
+        })
+    for clip in CLIPS:
+        rates = [row for row in gifs if row["clip"] == clip.name and row["encoder"] == best_gif_encoder()]
+        if len({row["fps"] for row in rates}) > 1:
+            sections.append({
+                "id": f"{clip.name}-rates", "title": f"{clip.name}: frame rates for a 60 fps source",
+                "note": "Same encoder, different frame rates. Look at how smooth the motion is.",
+                "items": [item(row, f"{row['fps']} fps, {row['encoder']}") for row in rates],
+            })
+    return sections
+
+
+def write_rank_page(rows: list[dict]) -> Path:
+    template = Path(__file__).with_name("rank.template.html").read_text()
+    page = OUT / "rank.html"
+    page.write_text(template.replace("/*SECTIONS*/[]", json.dumps(rank_sections(rows), indent=1)))
+    return page
+
+
 def main() -> None:
+    if sys.argv[1:] == ["--rank-only"]:
+        print(write_rank_page(json.loads((OUT / "results.json").read_text())))
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     build_frames_tool()
     rows: list[dict] = []
@@ -167,6 +210,7 @@ def main() -> None:
                 print(f"{clip.name}: frame rate comparison at {fps} fps", file=sys.stderr)
                 rows += encode_all(clip, fps, only={best_gif_encoder()})
     write_report(rows)
+    write_rank_page(rows)
     shutil.rmtree(OUT / "frames")
     print(OUT / "index.html")
 

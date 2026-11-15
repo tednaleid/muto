@@ -1,0 +1,246 @@
+<!doctype html>
+<!-- ABOUTME: Template for the GIF ranking page: the GIFs of each clip side by side, reordered best to worst by the viewer. -->
+<!-- ABOUTME: bakeoff.py replaces the SECTIONS placeholder with the clip data and writes the result to .llm/bakeoff/rank.html. -->
+<meta charset="utf-8">
+<title>Muto GIF ranking</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 14px -apple-system, sans-serif; background: #1c1c1e; color: #eee; margin: 24px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  p { max-width: 70ch; line-height: 1.45; color: #c8c8cc; }
+  button { font: inherit; color: #eee; background: #3a3a3c; border: 1px solid #555; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { background: #48484a; }
+  button:disabled { opacity: 0.35; cursor: default; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 24px; position: sticky; top: 0; background: #1c1c1e; padding: 8px 0; z-index: 1; border-bottom: 1px solid #333; }
+  section { margin-bottom: 56px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; align-items: flex-start; }
+  .card { background: #2c2c2e; border-radius: 8px; padding: 8px; }
+  .card img { display: block; image-rendering: auto; }
+  .big .card img { image-rendering: pixelated; }
+  .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .rank { font-weight: 600; min-width: 5.5em; }
+  .letter { color: #aaa; }
+  .spacer { flex: 1; }
+  .detail { margin-top: 6px; color: #c8c8cc; max-width: 46ch; }
+  .blind .detail { display: none; }
+  dl { max-width: 80ch; }
+  dt { font-weight: 600; margin-top: 8px; }
+  dd { margin: 2px 0 0 0; color: #c8c8cc; line-height: 1.4; }
+  .blind #legend, .blind #result-area { display: none; }
+  body:not(.blind) #result-hidden { display: none; }
+  textarea { width: 100%; max-width: 80ch; height: 14em; background: #111; color: #eee; border: 1px solid #555; border-radius: 6px; font: 12px ui-monospace, monospace; padding: 8px; }
+</style>
+
+<h1>Muto GIF ranking</h1>
+<p>Each section shows the same clip made by different GIF encoders, or at different frame rates. Use Better and Worse to put the cards in order, best first. Names and sizes are hidden to start with, so the order reflects what you see. Your order is kept in this browser.</p>
+
+<div class="bar">
+  <button id="toggle-names"></button>
+  <button id="toggle-lossy"></button>
+  <button id="toggle-size"></button>
+  <button id="restart">Restart all animations together</button>
+  <button id="reset">Forget my order</button>
+</div>
+
+<div id="legend">
+  <h2>What the names mean</h2>
+  <dl>
+    <dt>gif imageio</dt>
+    <dd>Apple's built-in encoder, which Muto uses today. No dependency and no licence question. It picks 256 colours for each frame and has no quality setting.</dd>
+    <dt>gif gifski q90</dt>
+    <dd>The gifski program at quality 90. It picks 256 colours for each frame with a better colour chooser and keeps its dithering stable between frames. AGPL licence.</dd>
+    <dt>gif ffmpeg one palette</dt>
+    <dd>ffmpeg choosing a single set of 256 colours for the whole clip. Stable from frame to frame, but a clip with many colours runs short and shows banding.</dd>
+    <dt>gif ffmpeg palette per frame</dt>
+    <dd>ffmpeg choosing a fresh 256 colours for every frame. More colours overall, but the palette changes can show as flicker, and files are larger.</dd>
+    <dt>+ gifsicle O3 lossy 80</dt>
+    <dd>The GIF above it, passed through gifsicle, which lets pixels drift slightly so they compress better. Smaller, with added noise.</dd>
+  </dl>
+  <p>The ffmpeg rows are reference points: they show what the two simple palette strategies look like, which is what an encoder written for Muto would start from. The decision they inform is whether ImageIO is good enough, or gifski's quality is worth pursuing.</p>
+</div>
+
+<div id="sections"></div>
+
+<h2>Your ranking</h2>
+<p id="result-hidden">Shown once names and sizes are shown, because it names each image.</p>
+<div id="result-area">
+  <p>Copy this text back to Claude when you are done.</p>
+  <textarea id="result" readonly></textarea>
+</div>
+
+<script>
+const SECTIONS = /*SECTIONS*/[];
+
+const store = {
+  get(key, fallback) {
+    try { const raw = localStorage.getItem('muto-rank:' + key); return raw === null ? fallback : JSON.parse(raw); }
+    catch { return fallback; }
+  },
+  set(key, value) { try { localStorage.setItem('muto-rank:' + key, JSON.stringify(value)); } catch {} },
+  clear() {
+    try { Object.keys(localStorage).filter(k => k.startsWith('muto-rank:order:')).forEach(k => localStorage.removeItem(k)); } catch {}
+  },
+};
+
+const state = {
+  blind: store.get('blind', true),
+  lossy: store.get('lossy', false),
+  big: store.get('big', false),
+};
+
+// A fixed shuffle per section, so the starting order gives nothing away and letters stay put.
+function shuffled(items, seedText) {
+  let seed = 0;
+  for (const ch of seedText) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+const LETTERS = 'ABCDEFGHIJKLMNOP';
+for (const section of SECTIONS) {
+  // The lossy versions take the later letters, so the cards shown first are always A, B, C and so on.
+  const plain = shuffled(section.items.filter(item => !item.lossy), section.id);
+  const lossy = shuffled(section.items.filter(item => item.lossy), section.id);
+  plain.concat(lossy).forEach((item, index) => { item.letter = LETTERS[index]; });
+}
+
+function visibleItems(section) {
+  return section.items.filter(item => state.lossy || !item.lossy);
+}
+
+function orderOf(section) {
+  const saved = store.get('order:' + section.id, []);
+  const items = visibleItems(section).slice().sort((a, b) => a.letter.localeCompare(b.letter));
+  const known = saved.map(file => items.find(item => item.file === file)).filter(Boolean);
+  return known.concat(items.filter(item => !known.includes(item)));
+}
+
+function move(section, file, delta) {
+  const order = orderOf(section).map(item => item.file);
+  const from = order.indexOf(file);
+  const to = from + delta;
+  if (to < 0 || to >= order.length) return;
+  [order[from], order[to]] = [order[to], order[from]];
+  store.set('order:' + section.id, order);
+  renderSection(section);
+  renderResult();
+}
+
+function megabytes(bytes) { return (bytes / 1e6).toFixed(1) + ' MB'; }
+
+function button(text, onClick, disabled) {
+  const el = document.createElement('button');
+  el.textContent = text;
+  el.disabled = Boolean(disabled);
+  el.addEventListener('click', onClick);
+  return el;
+}
+
+function renderSection(section) {
+  const host = document.getElementById('cards-' + section.id);
+  const order = orderOf(section);
+  // Reuse the cards so the images keep playing while they are reordered.
+  order.forEach((item, index) => {
+    let card = host.querySelector(`[data-file="${CSS.escape(item.file)}"]`);
+    if (!card) {
+      card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.file = item.file;
+      const head = document.createElement('div');
+      head.className = 'head';
+      const img = document.createElement('img');
+      img.src = item.file;
+      img.dataset.width = item.width;
+      const detail = document.createElement('div');
+      detail.className = 'detail';
+      detail.textContent = `${item.name}, ${megabytes(item.bytes)}`;
+      card.append(head, img, detail);
+    }
+    const head = card.querySelector('.head');
+    head.replaceChildren();
+    const rank = document.createElement('span');
+    rank.className = 'rank';
+    rank.textContent = `${index + 1} of ${order.length}`;
+    const letter = document.createElement('span');
+    letter.className = 'letter';
+    letter.textContent = 'Image ' + item.letter;
+    const spacer = document.createElement('span');
+    spacer.className = 'spacer';
+    head.append(rank, letter, spacer,
+      button('Better', () => move(section, item.file, -1), index === 0),
+      button('Worse', () => move(section, item.file, 1), index === order.length - 1));
+    host.append(card);
+  });
+  for (const card of [...host.children]) {
+    if (!order.some(item => item.file === card.dataset.file)) card.remove();
+  }
+  applySize();
+}
+
+function applySize() {
+  for (const img of document.querySelectorAll('.card img')) {
+    const width = Number(img.dataset.width);
+    img.style.width = (state.big ? width * 2 : width) + 'px';
+  }
+}
+
+function renderResult() {
+  const lines = [];
+  for (const section of SECTIONS) {
+    lines.push(section.title);
+    orderOf(section).forEach((item, index) => lines.push(`  ${index + 1}. ${item.name} (${megabytes(item.bytes)})`));
+    lines.push('');
+  }
+  document.getElementById('result').value = lines.join('\n');
+}
+
+function renderBar() {
+  document.body.classList.toggle('blind', state.blind);
+  document.body.classList.toggle('big', state.big);
+  document.getElementById('toggle-names').textContent = state.blind ? 'Show names and sizes' : 'Hide names and sizes';
+  document.getElementById('toggle-lossy').textContent = state.lossy ? 'Hide the gifsicle lossy versions' : 'Add the gifsicle lossy versions';
+  document.getElementById('toggle-size').textContent = state.big ? 'Show at actual size' : 'Show at double size';
+}
+
+function renderAll() {
+  renderBar();
+  SECTIONS.forEach(renderSection);
+  renderResult();
+}
+
+function toggle(key) {
+  state[key] = !state[key];
+  store.set(key, state[key]);
+  renderAll();
+}
+
+const host = document.getElementById('sections');
+for (const section of SECTIONS) {
+  const el = document.createElement('section');
+  const title = document.createElement('h2');
+  title.textContent = section.title;
+  const note = document.createElement('p');
+  note.textContent = section.note;
+  const cards = document.createElement('div');
+  cards.className = 'cards';
+  cards.id = 'cards-' + section.id;
+  el.append(title, note, cards);
+  host.append(el);
+}
+
+document.getElementById('toggle-names').addEventListener('click', () => toggle('blind'));
+document.getElementById('toggle-lossy').addEventListener('click', () => toggle('lossy'));
+document.getElementById('toggle-size').addEventListener('click', () => toggle('big'));
+document.getElementById('restart').addEventListener('click', () => {
+  for (const img of document.querySelectorAll('.card img')) { const src = img.src; img.src = ''; img.src = src; }
+});
+document.getElementById('reset').addEventListener('click', () => { store.clear(); renderAll(); });
+
+renderAll();
+</script>
