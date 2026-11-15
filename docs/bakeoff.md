@@ -59,12 +59,28 @@ Checked by the owner on macOS 26, on an M1 Ultra.
 | Format | Finder thumbnail | Quick Look |
 |---|---|---|
 | GIF | Yes | Animates |
-| WebP | Yes | Not yet checked |
+| WebP lossy | Yes | Animates smoothly |
+| WebP lossless | Yes | Animates, but slowly |
 | APNG named `.png` | Yes | Animates |
 | APNG named `.apng` | No | Nothing: macOS has no type for the extension |
 | AVIF | No, a generic icon | Animates, but slower and less smooth than the file's 25 fps |
 
 The AVIF file's own timing is correct (100 frames of 40 ms), and Firefox plays it at full speed. The likely cause, not confirmed, is software AV1 decoding: Apple chips before the M3 have no hardware AV1 decoder.
+
+## Slack
+
+Uploaded by the owner to a channel in the Slack desktop app, using the meme1 clip (640x360, 4 s).
+
+| File | Size | In the channel |
+|---|---:|---|
+| GIF (ffmpeg one palette, gifsicle lossy) | 14.8 MB | Animates |
+| WebP lossy | 2.2 MB | Still frame; animates after a click opens it |
+| WebP lossless | 24.7 MB | A file attachment labelled WebP, no preview |
+| APNG named `.png` | 32.2 MB | Still frame |
+| APNG named `.apng` | 32.2 MB | A file attachment labelled Binary |
+| AVIF | 0.5 MB | A file attachment labelled Binary |
+
+GIF is the only format that animates in a Slack channel without a click.
 
 ## Open for the owner
 
