@@ -87,7 +87,7 @@ def encoders(frame_dir: Path, fps: int) -> dict[str, tuple[str, list[str]]]:
         "gif imageio": ("gif", [str(FRAMES_TOOL), "gif", str(frame_dir), str(1 / fps), "OUTPUT"]),
         "gif ffmpeg one palette": ("gif", ffmpeg_frames(frame_dir, fps) + ["-vf", global_palette, "-loop", "0", "OUTPUT"]),
         "gif ffmpeg palette per frame": ("gif", ffmpeg_frames(frame_dir, fps) + ["-vf", frame_palette, "-loop", "0", "OUTPUT"]),
-        "apng": ("apng", ffmpeg_frames(frame_dir, fps) + ["-plays", "0", "-f", "apng", "OUTPUT"]),
+        "apng": ("png",ffmpeg_frames(frame_dir, fps) + ["-plays", "0", "-f", "apng", "OUTPUT"]),
         "avif svt-av1 crf 30": ("avif", ffmpeg_frames(frame_dir, fps)
                                 + ["-c:v", "libsvtav1", "-crf", "30", "-pix_fmt", "yuv420p", "OUTPUT"]),
     }

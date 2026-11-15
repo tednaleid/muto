@@ -26,6 +26,8 @@ It is a personal tool first. Whether it becomes open source, or closed source on
 
 A source that cannot be opened produces a clear error naming the reason.
 
+When no output name is given, the file extension is the one macOS viewers recognise for the format. For APNG that is `.png`: macOS has no type for `.apng`, so Finder and Quick Look show nothing for it.
+
 Defaults with no edits: same pixel size as the source, same playback speed, loop forever, frame rate as given by rule 8 of the format doc. Exporting immediately after opening must produce a sensible file.
 
 ## 3. Features

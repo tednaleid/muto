@@ -52,6 +52,20 @@ Size falls roughly in proportion to frame count on camera footage, and much less
 - **Lossless formats lose to GIF on size** for this content. APNG and lossless WebP are not worth supporting for video sources.
 - **GIF at this size costs 1 to 3 MB per second.** A 1 GB output is roughly 6 to 15 minutes at 640 pixels wide.
 
+## Finder and Quick Look
+
+Checked by the owner on macOS 26, on an M1 Ultra.
+
+| Format | Finder thumbnail | Quick Look |
+|---|---|---|
+| GIF | Yes | Animates |
+| WebP | Yes | Not yet checked |
+| APNG named `.png` | Yes | Animates |
+| APNG named `.apng` | No | Nothing: macOS has no type for the extension |
+| AVIF | No, a generic icon | Animates, but slower and less smooth than the file's 25 fps |
+
+The AVIF file's own timing is correct (100 frames of 40 ms), and Firefox plays it at full speed. The likely cause, not confirmed, is software AV1 decoding: Apple chips before the M3 have no hardware AV1 decoder.
+
 ## Open for the owner
 
 - Is ImageIO's quality acceptable next to gifski's on the film and meme clips? The film clip's gradient is the hardest case.
