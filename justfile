@@ -47,10 +47,10 @@ build-app: generate
 clean:
     rm -rf {{build_dir}} muto.xcodeproj .build
 
-# Run the unit tests: Core, and dev server routing against a fake
+# Run the unit tests: Core, the GIF encoder, and dev server routing against a fake
 [group('test')]
 test:
-    swift test {{spm}} --filter 'MutoCoreTests|MutoDevHTTPTests'
+    swift test {{spm}} --filter 'MutoCoreTests|MutoGIFTests|MutoDevHTTPTests'
 
 # Run the adapter contract tests; fails if they take longer than the budget
 [group('test')]

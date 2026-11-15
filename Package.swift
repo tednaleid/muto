@@ -10,6 +10,7 @@ let package = Package(
     products: [
         .library(name: "MutoCore", targets: ["MutoCore"]),
         .library(name: "MutoAdapters", targets: ["MutoAdapters"]),
+        .library(name: "MutoGIF", targets: ["MutoGIF"]),
         .library(name: "MutoDevHTTP", targets: ["MutoDevHTTP"]),
         .executable(name: "muto", targets: ["muto"])
     ],
@@ -19,18 +20,21 @@ let package = Package(
     targets: [
         .target(name: "MutoCore"),
         .target(name: "MutoAdapters", dependencies: ["MutoCore"]),
+        .target(name: "MutoGIF", dependencies: ["MutoCore"]),
         .target(name: "MutoDevHTTP", dependencies: ["MutoCore"]),
         .executableTarget(
             name: "muto",
             dependencies: [
                 "MutoCore",
                 "MutoAdapters",
+                "MutoGIF",
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ]
         ),
         .testTarget(name: "MutoCoreTests", dependencies: ["MutoCore"]),
+        .testTarget(name: "MutoGIFTests", dependencies: ["MutoCore", "MutoGIF"]),
         .testTarget(name: "MutoDevHTTPTests", dependencies: ["MutoCore", "MutoDevHTTP"]),
-        .testTarget(name: "MutoAdapterTests", dependencies: ["MutoCore", "MutoAdapters"])
+        .testTarget(name: "MutoAdapterTests", dependencies: ["MutoCore", "MutoAdapters", "MutoGIF"])
     ],
     swiftLanguageModes: [.v6]
 )
