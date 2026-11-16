@@ -50,7 +50,7 @@ Done. The result is the `MutoGIF` target.
 
 ## M5 · Encoder and licence decision (owner decision)
 
-Decided: the M4 encoder is the default and gifski is not used. See `docs/adr/0003-gif-encoder-written-here.md`. After tuning, total size equals gifski's at quality 90 and is 3% under it at quality 100 (`docs/bakeoff.md`). Still open: the owner's check by eye of the tuned quality 90, and the dark clip, which is 26% larger than gifski's.
+Decided: the M4 encoder is the default and gifski is not used. See `docs/adr/0003-gif-encoder-written-here.md`. At quality 90 the files total 7% more than gifski's and tied it by eye; a setting that matched gifski's size lost by eye and was withdrawn. At quality 100 they total 3% less (`docs/bakeoff.md`). Still open: a check by eye at quality 100, and the film, iphone and dark clips, which are 17% to 31% larger than gifski's at quality 90.
 
 ## M6 · Segments
 

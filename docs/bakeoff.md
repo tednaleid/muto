@@ -121,7 +121,7 @@ ranked last by eye on every clip, because banding in a gradient is a small numer
 
 As compared above, Muto at quality 90 measured 1.4 to 2.3 dB closer than gifski at quality 90 on every clip, so it
 had quality to trade for size. The trade is one number: how far a pixel may drift from the colour it was last drawn
-from before it is redrawn. It is now 6 levels at quality 90 (was 5) and 2 at quality 100 (was 0).
+from before it is redrawn. This trial set it to 6 levels at quality 90 (was 5) and 2 at quality 100 (was 0).
 
 | Clip | Muto q90 (kB) | gifski q90 (kB) | Closeness, Muto against gifski | Muto q100 (kB) | gifski q100 (kB) | Closeness, Muto against gifski |
 |---|---:|---:|---:|---:|---:|---:|
@@ -134,13 +134,32 @@ from before it is redrawn. It is now 6 levels at quality 90 (was 5) and 2 at qua
 | dark | 4,991 | 3,954 | +1.5 dB | 6,145 | 5,934 | +0.7 dB |
 | Total | 43,831 | 43,693 | | 62,647 | 64,889 | |
 
-- **Total size now equals gifski's at quality 90 and is 3% under it at quality 100**, with Muto measuring closer to
+- **Total size in this trial equals gifski's at quality 90 and is 3% under it at quality 100**, with Muto measuring closer to
   the source on every clip but one.
 - **The screen recording at quality 100** is the exception: Muto's file is 42% smaller and measures 4.6 dB further
   from the source. At 50 dB the difference should not be visible, but it has not been checked by eye.
 - **The dark clip is still 26% larger than gifski's** at quality 90, and iphone 15% larger.
 - Temporal error is lower than gifski's on every clip at quality 90.
-- The owner has not yet compared the tuned quality 90 by eye. The comparison above was made with the earlier setting.
+
+The owner then compared the trial's quality 90 files with gifski's by eye, blind as before:
+
+| Clip | Preferred at 5 levels | Preferred at 6 levels |
+|---|---|---|
+| film | gifski | gifski |
+| meme1 | gifski | gifski |
+| meme2 | gifski | gifski |
+| iphone | Muto | Muto |
+| screen | gifski | gifski |
+| talk | Muto | gifski |
+| dark | Muto | Muto |
+
+- **At 6 levels gifski was preferred on five clips of seven**, against four of seven at 5 levels. One clip, talk,
+  changed sides. Muto kept only the two clips where its file is much the larger.
+- **Quality 90 is back at 5 levels.** Its files are the ones in the first table of this section: 46,891 kB in
+  total, 7% more than gifski's. Film (+17%), iphone (+25%) and dark (+31%) are over the 15% target.
+- **Quality 100 stays at 2 levels**, with the sizes in the table above. It has not been compared by eye.
+- The measurements did not predict this: at 6 levels Muto still measured closer to the source than gifski on
+  every clip. Closeness on 2x2 averages does not capture what the owner sees.
 
 Tried and discarded, because each made the size for a given closeness worse: redrawing a pixel when its
 neighbourhood's average moved, to ignore camera noise; keeping a full LZW table while it still compressed well.

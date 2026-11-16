@@ -1,5 +1,5 @@
 // ABOUTME: Tests for how the quality setting maps to the encoder's behaviour.
-// ABOUTME: The two anchor values were chosen by measurement against gifski; see docs/bakeoff.md.
+// ABOUTME: The two anchor values were chosen by comparison with gifski; see docs/bakeoff.md.
 
 @testable import MutoGIF
 import Testing
@@ -12,9 +12,9 @@ struct TuningTests {
         #expect(Tuning(quality: 100).ditherStrength == 16)
     }
 
-    @Test("quality 90 is the measured match for gifski's size at quality 90")
+    @Test("quality 90 is the largest threshold that tied gifski at quality 90 by eye")
     func standard() {
-        #expect(Tuning(quality: 90).changeThreshold == 6)
+        #expect(Tuning(quality: 90).changeThreshold == 5)
     }
 
     @Test("lower quality never redraws more readily or dithers more strongly")
