@@ -8,10 +8,14 @@ import MutoCore
 
 public enum SourceError: Error, CustomStringConvertible {
     case noVideoTrack(URL)
+    case notAGIF(URL)
+    case cannotDecodeFrame(Int)
 
     public var description: String {
         switch self {
         case .noVideoTrack(let url): "\(url.lastPathComponent) has no video track that can be read"
+        case .notAGIF(let url): "\(url.lastPathComponent) is not a GIF that can be read"
+        case .cannotDecodeFrame(let index): "frame \(index + 1) of the source cannot be decoded"
         }
     }
 }

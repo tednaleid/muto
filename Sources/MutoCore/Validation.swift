@@ -45,14 +45,28 @@ public func validate(_ project: Project, source: SourceInfo, timing: TimingModel
         }
         previousEnd = max(previousEnd ?? segment.end, segment.end)
     }
-    if let fps = project.fps, let maximum = timing.maximumFrameRate, fps > maximum {
-        problems.append(Problem(
-            severity: .error, keyPath: "export.fps",
-            message: "\(describe(fps)) fps is above the maximum of \(describe(maximum)) for this format"
-        ))
-    }
-    if let fps = project.fps, fps <= 0 {
-        problems.append(Problem(severity: .error, keyPath: "export.fps", message: "must be greater than zero"))
+    return problems + frameRateProblems(project.fps, source: source, timing: timing)
+}
+
+private func frameRateProblems(_ rate: FrameRate?, source: SourceInfo, timing: TimingModel) -> [Problem] {
+    var problems: [Problem] = []
+    switch rate {
+    case .fixed(let fps):
+        if let maximum = timing.maximumFrameRate, fps > maximum {
+            problems.append(Problem(
+                severity: .error, keyPath: "export.fps",
+                message: "\(describe(fps)) fps is above the maximum of \(describe(maximum)) for this format"
+            ))
+        }
+        if fps <= 0 {
+            problems.append(Problem(severity: .error, keyPath: "export.fps", message: "must be greater than zero"))
+        }
+    case .source:
+        if source.frameDurations == nil {
+            problems.append(Problem(severity: .error, keyPath: "export.fps", message: "\"source\" needs a GIF source"))
+        }
+    case nil:
+        break
     }
     return problems
 }

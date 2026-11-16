@@ -55,7 +55,7 @@ struct EncodeFrames: AsyncParsableCommand {
         let renderer = try ImageSequenceRenderer(directory: URL(fileURLWithPath: directory), fps: fps)
         let plan: RenderPlan
         do {
-            plan = try MutoCore.plan(Project(fps: fps, quality: quality), source: renderer.info, timing: .gif)
+            plan = try MutoCore.plan(Project(fps: .fixed(fps), quality: quality), source: renderer.info, timing: .gif)
         } catch {
             throw ValidationError(error.problems.map { "\($0.keyPath): \($0.message)" }.joined(separator: "; "))
         }

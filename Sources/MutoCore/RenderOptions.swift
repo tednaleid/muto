@@ -28,11 +28,12 @@ public func parseTimeRange(_ text: String) throws(OptionError) -> TimeRange {
 
 public struct RenderOptions: Equatable, Sendable {
     public var trim: String?
-    public var fps: Double?
+    /// A number of frames per second, or `source`.
+    public var fps: String?
     public var loop: String?
     public var quality: Int?
 
-    public init(trim: String? = nil, fps: Double? = nil, loop: String? = nil, quality: Int? = nil) {
+    public init(trim: String? = nil, fps: String? = nil, loop: String? = nil, quality: Int? = nil) {
         self.trim = trim
         self.fps = fps
         self.loop = loop
@@ -44,7 +45,12 @@ public struct RenderOptions: Equatable, Sendable {
         if let trim {
             project.segments = [try parseTimeRange(trim)]
         }
-        project.fps = fps
+        if let fps {
+            guard let rate = fps == "source" ? FrameRate.source : Double(fps).map(FrameRate.fixed) else {
+                throw OptionError(description: "'\(fps)' is not a frame rate; write a number, or source to keep a GIF's own frames")
+            }
+            project.fps = rate
+        }
         if let loop {
             guard let mode = LoopMode(rawValue: loop) else {
                 throw OptionError(description: "'\(loop)' is not a loop mode; use none or forever")

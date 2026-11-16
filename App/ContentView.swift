@@ -45,7 +45,7 @@ struct ContentView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
             } else if !model.hasSource {
-                Text("Drop a video here, or press ⌘O")
+                Text("Drop a video or GIF here, or press ⌘O")
                     .foregroundStyle(.secondary)
             }
         }

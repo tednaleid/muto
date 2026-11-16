@@ -56,6 +56,10 @@ just inspect-open /tmp/clip.mp4
 just inspect-action playhead 3
 just inspect-action trim-start
 just inspect-action trim-end 7
+just inspect-action split 4
+just inspect-action select 0
+just inspect-action delete
+just inspect-action segment-end '0 6.5'
 just inspect-plan
 just inspect-screenshot
 just inspect-export /tmp/out.gif

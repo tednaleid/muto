@@ -9,7 +9,7 @@ import MutoCore
 struct Render: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Render a source to a GIF.")
 
-    @Argument(help: "The video to read.")
+    @Argument(help: "The video or GIF to read.")
     var source: String
 
     @Option(name: [.short, .long], help: "Where to write. Defaults to <source name>-edited.gif beside the source.")
@@ -18,8 +18,8 @@ struct Render: AsyncParsableCommand {
     @Option(help: "The part to keep, as start:end in seconds. Either side may be omitted.")
     var trim: String?
 
-    @Option(help: "Output frames per second. Defaults to the source rate divided by a whole number.")
-    var fps: Double?
+    @Option(help: "Output frames per second, or source to keep a GIF's own frames. Defaults to source for a GIF, and for a video to its rate divided by a whole number.")
+    var fps: String?
 
     @Option(name: .customLong("loop"), help: "none or forever.")
     var loopMode: String?
@@ -47,7 +47,7 @@ struct Render: AsyncParsableCommand {
             throw ValidationError(error.description)
         }
 
-        let renderer = try await AVFoundationFrameRenderer(url: sourceURL)
+        let renderer = try await openSource(at: sourceURL)
         let plan: RenderPlan
         do {
             plan = try MutoCore.plan(project, source: renderer.info, timing: .gif)

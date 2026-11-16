@@ -18,7 +18,7 @@ struct ExportDestinationExists: Error, CustomStringConvertible {
 final class AppModel {
     struct OpenSource {
         let url: URL
-        let renderer: AVFoundationFrameRenderer
+        let renderer: any FrameRenderer
         let editor: Editor
         let thumbnails: ThumbnailStore
     }
@@ -62,7 +62,7 @@ final class AppModel {
 
     func open(_ url: URL) async throws {
         setPlaying(false)
-        let renderer = try await AVFoundationFrameRenderer(url: url)
+        let renderer = try await openSource(at: url)
         let editor = Editor(source: renderer.info)
         editor.onChange = { [weak self] in self?.editorChanged() }
         source = OpenSource(url: url, renderer: renderer, editor: editor, thumbnails: ThumbnailStore(renderer: renderer))
@@ -83,7 +83,7 @@ final class AppModel {
 
     func chooseSource() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie]
+        panel.allowedContentTypes = [.movie, .gif]
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
             openReportingErrors(url)

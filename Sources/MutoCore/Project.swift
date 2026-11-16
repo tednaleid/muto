@@ -9,13 +9,13 @@ public enum LoopMode: String, Codable, Sendable {
 public struct Project: Equatable, Codable, Sendable {
     /// The kept ranges of source time. Nil keeps the whole source.
     public var segments: [TimeRange]?
-    /// Output frames per second. Nil applies the default rule for the source.
-    public var fps: Double?
+    /// Nil applies the default rule for the source.
+    public var fps: FrameRate?
     public var loop: LoopMode
     /// 1 to 100.
     public var quality: Int
 
-    public init(segments: [TimeRange]? = nil, fps: Double? = nil, loop: LoopMode = .forever, quality: Int = 90) {
+    public init(segments: [TimeRange]? = nil, fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90) {
         self.segments = segments
         self.fps = fps
         self.loop = loop

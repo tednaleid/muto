@@ -58,6 +58,12 @@ Decided: the M4 encoder is the default and gifski is not used. See `docs/adr/000
 - Filmstrip thumbnails drawn as segments, with a time ruler in source time.
 - GIF source support: an ImageIO `FrameRenderer`, rule 7.
 
+Built, and checked in the running app through `just inspect-*`. Not yet checked: the pointer (clicking a segment, the blade tool, dragging an edge) and the menu shortcuts, which only the owner can try. Left for later:
+
+- `--segment` on the CLI, with the other options in M7.
+- Stepping moves by the source's average frame time, so on a GIF with uneven delays a step is not always one frame.
+- A GIF source grows when it is encoded again: `samples/dune.gif` is 1.9 MB and comes out at 6.2 MB untouched at quality 90, because its frames are already dithered and the encoder dithers them again. Keeping a source frame's own colours when they fit one palette would avoid this.
+
 ## M7 · Frame and output settings
 
 - Crop with an aspect-ratio lock (F8), output size (F10), speed (F5), frame rate (F6), loop mode (F7), quality (F11).

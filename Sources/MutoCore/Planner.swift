@@ -4,7 +4,7 @@
 /// Frame rates at or below this need no reduction by default.
 private let defaultFrameRateCeiling = 30.0
 private let fallbackFrameRate = 25.0
-/// Absorbs floating-point error when a duration is a whole number of frames.
+/// Absorbs floating-point error when a duration is a whole number of frames, or a frame ends where a segment starts.
 private let frameCountTolerance = 1e-9
 
 /// The project's segments, clamped to the source, without empty ones, sorted by start.
@@ -53,15 +53,64 @@ public func plan(_ project: Project, source: SourceInfo, timing: TimingModel) th
         throw ValidationFailure(problems: problems)
     }
     let segments = normalizedSegments(of: project, in: source)
+    let frames: [PlannedFrame]
+    switch (project.fps, source.frameDurations) {
+    case (.source, let durations?), (nil, let durations?):
+        frames = sourceFrames(in: segments, frameDurations: durations, timing: timing)
+    case (.fixed(let fps), _):
+        frames = sampledFrames(in: segments, fps: fps, timing: timing)
+    default:
+        let fps = min(defaultFrameRate(forNominalRate: source.nominalFrameRate), timing.maximumFrameRate ?? .infinity)
+        frames = sampledFrames(in: segments, fps: fps, timing: timing)
+    }
+    return RenderPlan(outputSize: source.pixelSize, loopsForever: project.loop == .forever, frames: frames)
+}
+
+/// One frame every `1 / fps` seconds of edited time.
+private func sampledFrames(in segments: [TimeRange], fps: Double, timing: TimingModel) -> [PlannedFrame] {
     let editedDuration = segments.reduce(0) { $0 + $1.duration.seconds }
-    let fps = project.fps ?? min(defaultFrameRate(forNominalRate: source.nominalFrameRate), timing.maximumFrameRate ?? .infinity)
     let frameCount = max(1, Int((editedDuration * fps - frameCountTolerance).rounded(.up)))
     let delays = quantisedDelays(frameCount: frameCount, fps: fps, timing: timing)
-    let frames = (0..<frameCount).map { index in
+    return (0..<frameCount).map { index in
         PlannedFrame(
             sourceTime: sourceTime(atEditedTime: Time(seconds: Double(index) / fps), in: segments),
             delay: Time(seconds: Double(delays[index]) / Double(timing.unitsPerSecond))
         )
     }
-    return RenderPlan(outputSize: source.pixelSize, loopsForever: project.loop == .forever, frames: frames)
+}
+
+/// One frame for each source frame displayed during a segment, for as long as it is displayed inside that segment.
+/// Delays are the differences of rounded running totals, so rounding error never accumulates.
+private func sourceFrames(in segments: [TimeRange], frameDurations: [Time], timing: TimingModel) -> [PlannedFrame] {
+    var frames: [PlannedFrame] = []
+    var editedSeconds = 0.0
+    var unitsSoFar = 0
+    for segment in mergingTouching(segments) {
+        var frameStart = 0.0
+        for duration in frameDurations {
+            let shown = TimeRange(
+                start: max(Time(seconds: frameStart), segment.start),
+                end: min(Time(seconds: frameStart + duration.seconds), segment.end)
+            )
+            frameStart += duration.seconds
+            guard shown.duration.seconds > frameCountTolerance else { continue }
+            editedSeconds += shown.duration.seconds
+            let unitsAtEnd = Int((editedSeconds * Double(timing.unitsPerSecond)).rounded())
+            let units = max(unitsAtEnd - unitsSoFar, timing.minimumDelayUnits)
+            unitsSoFar = unitsAtEnd
+            frames.append(PlannedFrame(sourceTime: shown.start, delay: Time(seconds: Double(units) / Double(timing.unitsPerSecond))))
+        }
+    }
+    return frames
+}
+
+/// Joins each segment to the one before it when the two touch, so a frame shown across the join stays one frame.
+private func mergingTouching(_ segments: [TimeRange]) -> [TimeRange] {
+    segments.reduce(into: []) { merged, segment in
+        if let last = merged.last, last.end == segment.start {
+            merged[merged.count - 1].end = segment.end
+        } else {
+            merged.append(segment)
+        }
+    }
 }
