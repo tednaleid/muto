@@ -6,22 +6,56 @@ public enum EditorAction: Equatable, Sendable {
     case setTrimEnd(Time)
     case setTrimStartAtPlayhead
     case setTrimEndAtPlayhead
+    case split(Time)
+    case splitAtPlayhead
+    case selectSegment(Int?)
+    case deleteSelectedSegment
+    case setSegmentStart(index: Int, Time)
+    case setSegmentEnd(index: Int, Time)
     case setPlayhead(Time)
     case step(frames: Int)
     case undo
     case redo
 
-    /// Trim actions with no value act at the playhead. `step` with no value steps one frame forward.
-    public init?(name: String, value: Double?) {
-        switch (name, value) {
-        case ("trim-start", let seconds?): self = .setTrimStart(Time(seconds: seconds))
-        case ("trim-start", nil): self = .setTrimStartAtPlayhead
-        case ("trim-end", let seconds?): self = .setTrimEnd(Time(seconds: seconds))
-        case ("trim-end", nil): self = .setTrimEndAtPlayhead
-        case ("playhead", let seconds?): self = .setPlayhead(Time(seconds: seconds))
-        case ("step", let frames): self = .step(frames: Int(frames ?? 1))
-        case ("undo", _): self = .undo
-        case ("redo", _): self = .redo
+    /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
+    /// `select` with no value selects nothing. `segment-start` and `segment-end` take an index, then seconds.
+    public init?(name: String, values: [Double]) {
+        if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values) {
+            self = action
+            return
+        }
+        guard values.count == 1 else { return nil }
+        switch name {
+        case "trim-start": self = .setTrimStart(Time(seconds: values[0]))
+        case "trim-end": self = .setTrimEnd(Time(seconds: values[0]))
+        case "playhead": self = .setPlayhead(Time(seconds: values[0]))
+        case "step": self = .step(frames: Int(values[0]))
+        case "split": self = .split(Time(seconds: values[0]))
+        default: return nil
+        }
+    }
+
+    private static func withoutValues(name: String, values: [Double]) -> EditorAction? {
+        guard values.isEmpty else { return nil }
+        switch name {
+        case "trim-start": return .setTrimStartAtPlayhead
+        case "trim-end": return .setTrimEndAtPlayhead
+        case "step": return .step(frames: 1)
+        case "split": return .splitAtPlayhead
+        case "select": return .selectSegment(nil)
+        case "delete": return .deleteSelectedSegment
+        case "undo": return .undo
+        case "redo": return .redo
+        default: return nil
+        }
+    }
+
+    private static func segmentAction(name: String, values: [Double]) -> EditorAction? {
+        guard let first = values.first, let index = Int(exactly: first) else { return nil }
+        switch (name, values.count) {
+        case ("select", 1): return .selectSegment(index)
+        case ("segment-start", 2): return .setSegmentStart(index: index, Time(seconds: values[1]))
+        case ("segment-end", 2): return .setSegmentEnd(index: index, Time(seconds: values[1]))
         default: return nil
         }
     }
@@ -38,6 +72,19 @@ extension Editor {
         case .step(let frames): step(frames: frames)
         case .undo: undo()
         case .redo: redo()
+        default: performSegmentEdit(action)
+        }
+    }
+
+    private func performSegmentEdit(_ action: EditorAction) {
+        switch action {
+        case .split(let time): split(at: time)
+        case .splitAtPlayhead: splitAtPlayhead()
+        case .selectSegment(let index): selectSegment(index)
+        case .deleteSelectedSegment: deleteSelectedSegment()
+        case .setSegmentStart(let index, let time): setStart(ofSegment: index, to: time)
+        case .setSegmentEnd(let index, let time): setEnd(ofSegment: index, to: time)
+        default: break
         }
     }
 }

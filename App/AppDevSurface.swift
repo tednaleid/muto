@@ -20,6 +20,7 @@ final class AppDevSurface: DevHTTPSurface {
             source: model.source?.renderer.info,
             playheadSeconds: model.playhead.seconds,
             segments: model.segments.map { [$0.start.seconds, $0.end.seconds] },
+            selectedSegment: model.selectedSegment,
             canUndo: model.canUndo,
             canRedo: model.canRedo,
             isPlaying: model.isPlaying,

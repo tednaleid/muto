@@ -11,6 +11,8 @@ public struct DevState: Codable, Equatable, Sendable {
     public var playheadSeconds: Double
     /// Each segment as [start, end] in source seconds.
     public var segments: [[Double]]
+    /// The position of the selected segment in `segments`.
+    public var selectedSegment: Int?
     public var canUndo: Bool
     public var canRedo: Bool
     public var isPlaying: Bool
@@ -19,13 +21,14 @@ public struct DevState: Codable, Equatable, Sendable {
 
     public init(
         sourcePath: String? = nil, source: SourceInfo? = nil, playheadSeconds: Double = 0, segments: [[Double]] = [],
-        canUndo: Bool = false, canRedo: Bool = false, isPlaying: Bool = false, isExporting: Bool = false,
+        selectedSegment: Int? = nil, canUndo: Bool = false, canRedo: Bool = false, isPlaying: Bool = false, isExporting: Bool = false,
         lastError: String? = nil
     ) {
         self.sourcePath = sourcePath
         self.source = source
         self.playheadSeconds = playheadSeconds
         self.segments = segments
+        self.selectedSegment = selectedSegment
         self.canUndo = canUndo
         self.canRedo = canRedo
         self.isPlaying = isPlaying

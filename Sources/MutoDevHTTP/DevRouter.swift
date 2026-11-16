@@ -88,13 +88,16 @@ public final class DevRouter {
 
     private var noSource: HTTPResponse { .error(409, "no source is open") }
 
-    /// The body is an action name, optionally followed by a number: `trim-start 2.5`.
+    /// The body is an action name, optionally followed by numbers: `trim-start 2.5`, `segment-end 1 4`.
     private func action(_ text: String) -> HTTPResponse {
         let parts = text.split(separator: " ")
-        guard let name = parts.first, parts.count <= 2 else { return .error(400, "write an action as: name [value]") }
-        let value = parts.count == 2 ? Double(parts[1]) : nil
-        if parts.count == 2, value == nil { return .error(400, "'\(parts[1])' is not a number") }
-        guard let action = EditorAction(name: String(name), value: value) else {
+        guard let name = parts.first else { return .error(400, "write an action as: name [value ...]") }
+        var values: [Double] = []
+        for part in parts.dropFirst() {
+            guard let value = Double(part) else { return .error(400, "'\(part)' is not a number") }
+            values.append(value)
+        }
+        guard let action = EditorAction(name: String(name), values: values) else {
             return .error(400, "unknown action '\(text)'")
         }
         guard surface.perform(action) else { return noSource }

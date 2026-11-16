@@ -80,10 +80,17 @@ struct DevRouterTests {
         #expect(try json(response)["sourcePath"] != nil)
     }
 
+    @Test("an action may carry several values")
+    func actionWithTwoValues() async {
+        #expect(await post("/action", "segment-end 1 4.5").status == 200)
+        #expect(surface.performed == [.setSegmentEnd(index: 1, Time(seconds: 4.5))])
+    }
+
     @Test("an unknown action, or a value that is not a number, is a bad request")
     func badAction() async {
         #expect(await post("/action", "explode").status == 400)
         #expect(await post("/action", "trim-start soon").status == 400)
+        #expect(await post("/action", "segment-end 1 later").status == 400)
         #expect(surface.performed.isEmpty)
     }
 

@@ -1,4 +1,4 @@
-// ABOUTME: The editor: the sole mutator of a project, with undo, redo and the playhead.
+// ABOUTME: The editor: the sole mutator of a project, with undo, redo, the playhead and the selection.
 // ABOUTME: Views and the dev server call it; neither holds edit logic of its own.
 
 @MainActor
@@ -7,6 +7,8 @@ public final class Editor {
     public private(set) var project: Project
     /// A source time. Session state: undo and redo do not move it.
     public private(set) var playhead: Time = .zero
+    /// The position of the selected segment in `segments`. Session state, like the playhead.
+    public private(set) var selectedSegment: Int?
     public var onChange: (() -> Void)?
 
     private var undoStack: [Project] = []
@@ -29,32 +31,6 @@ public final class Editor {
         try MutoCore.plan(project, source: source, timing: timing)
     }
 
-    // MARK: Trimming
-
-    public func setTrimStart(_ time: Time) {
-        var segments = self.segments
-        guard let first = segments.first else { return }
-        let latest = Time(seconds: first.end.seconds - shortestSegment)
-        segments[0].start = min(max(time, .zero), latest)
-        apply(segments)
-    }
-
-    public func setTrimEnd(_ time: Time) {
-        var segments = self.segments
-        guard let last = segments.last else { return }
-        let earliest = Time(seconds: last.start.seconds + shortestSegment)
-        segments[segments.count - 1].end = max(min(time, source.duration), earliest)
-        apply(segments)
-    }
-
-    public func setTrimStartAtPlayhead() {
-        setTrimStart(playhead)
-    }
-
-    public func setTrimEndAtPlayhead() {
-        setTrimEnd(playhead)
-    }
-
     // MARK: Undo and redo
 
     /// Edits made until `endGesture` undo as one step. Used while a handle is dragged.
@@ -75,6 +51,7 @@ public final class Editor {
         guard let previous = undoStack.popLast() else { return }
         redoStack.append(project)
         project = previous
+        selectedSegment = nil
         onChange?()
     }
 
@@ -82,6 +59,7 @@ public final class Editor {
         guard let next = redoStack.popLast() else { return }
         undoStack.append(project)
         project = next
+        selectedSegment = nil
         onChange?()
     }
 
@@ -94,24 +72,43 @@ public final class Editor {
         onChange?()
     }
 
+    /// Moves by whole source frames. A step that would land in a cut, or outside the segments,
+    /// lands on the nearest segment edge in the direction of travel, or goes nowhere if there is none.
     public func step(frames: Int) {
-        setPlayhead(Time(seconds: playhead.seconds + Double(frames) * sourceFrameDuration))
+        let target = min(max(Time(seconds: playhead.seconds + Double(frames) * sourceFrameDuration), .zero), source.duration)
+        let segments = self.segments
+        if segments.contains(where: { $0.start <= target && target <= $0.end }) {
+            setPlayhead(target)
+        } else if frames > 0, let next = segments.first(where: { $0.start >= target }) {
+            setPlayhead(next.start)
+        } else if frames < 0, let previous = segments.last(where: { $0.end <= target }) {
+            setPlayhead(previous.end)
+        }
     }
 
-    // MARK: Private
+    // MARK: Selection
 
-    private var sourceFrameDuration: Double {
+    /// Selects the segment at `index` in `segments`, or nothing when there is no such segment.
+    public func selectSegment(_ index: Int?) {
+        let valid = index.flatMap { segments.indices.contains($0) ? $0 : nil }
+        guard valid != selectedSegment else { return }
+        selectedSegment = valid
+        onChange?()
+    }
+
+    // MARK: Shared with the segment edits
+
+    var sourceFrameDuration: Double {
         1 / (source.nominalFrameRate > 0 ? source.nominalFrameRate : 25)
     }
 
-    /// A segment never becomes shorter than one source frame.
-    private var shortestSegment: Double { sourceFrameDuration }
-
-    private func apply(_ segments: [TimeRange]) {
+    /// Replaces the segments as one undo step, and sets the selection that goes with them.
+    func apply(_ segments: [TimeRange], selecting selection: Int?) {
         var edited = project
         let whole = [TimeRange(start: .zero, end: source.duration)]
         edited.segments = segments == whole ? nil : segments
         guard edited != project else { return }
+        selectedSegment = selection
         if projectAtGestureStart == nil {
             undoStack.append(project)
             redoStack.removeAll()

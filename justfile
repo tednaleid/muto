@@ -158,7 +158,7 @@ inspect-screenshot path=(".llm/inspect/screenshot-" + `date +%Y%m%d-%H%M%S` + ".
 inspect-open FILE:
     @curl -s --max-time 300 -X POST {{dev}}/open -d "$(realpath '{{FILE}}')" | jq .
 
-# Perform an editor action: trim-start, trim-end, playhead, step, undo, redo. VALUE is seconds, or frames for step.
+# Perform an editor action: trim-start, trim-end, playhead, step, split, select, delete, segment-start, segment-end, undo, redo. VALUE is seconds, frames for step, an index for select, or 'index seconds' for a segment edge.
 [group('inspect')]
 inspect-action NAME VALUE="":
     @curl -s --max-time 300 -X POST {{dev}}/action -d '{{NAME}} {{VALUE}}' | jq .

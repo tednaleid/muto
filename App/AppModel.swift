@@ -46,6 +46,7 @@ final class AppModel {
 
     var playhead: Time { editor?.playhead ?? .zero }
     var segments: [TimeRange] { editor?.segments ?? [] }
+    var selectedSegment: Int? { editor?.selectedSegment }
     var duration: Time { editor?.source.duration ?? .zero }
     var canUndo: Bool { editor?.canUndo ?? false }
     var canRedo: Bool { editor?.canRedo ?? false }
