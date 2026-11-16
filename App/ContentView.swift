@@ -15,7 +15,12 @@ struct ContentView: View {
             TimelineBar(model: model)
                 .frame(height: 44)
                 .padding(.horizontal, 12)
-                .padding(.bottom, 12)
+            Text(selectionHint)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .frame(height: 16)
+                .padding(.bottom, 8)
             if let message = model.errorMessage {
                 Text(message)
                     .foregroundStyle(.red)
@@ -59,6 +64,14 @@ struct ContentView: View {
 
             Text("\(timecode(model.playhead)) / \(timecode(model.duration))")
                 .monospacedDigit()
+            Picker("Tool", selection: Binding(get: { model.tool }, set: { model.tool = $0 })) {
+                Text("Select").tag(TimelineTool.select)
+                Text("Blade").tag(TimelineTool.blade)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .disabled(!model.hasSource)
             Spacer()
             Text(keptSummary)
                 .foregroundStyle(.secondary)
@@ -77,6 +90,18 @@ struct ContentView: View {
     private var keptSummary: String {
         let kept = model.segments.reduce(0) { $0 + $1.duration.seconds }
         return model.hasSource ? String(format: "keeps %.2f s", kept) : ""
+    }
+
+    /// Describes the selected segment, or how to split when nothing is selected.
+    private var selectionHint: String {
+        guard model.hasSource else { return "" }
+        let segments = model.segments
+        guard let index = model.selectedSegment, segments.indices.contains(index) else {
+            return model.tool == .blade ? "Click a segment to split it" : "Click a segment to select it, or drag an edge to trim it"
+        }
+        let length = String(format: "%.2f s", segments[index].duration.seconds)
+        let hint = segments.count > 1 ? " \u{00B7} \u{232B} to delete" : ""
+        return "Segment \(index + 1) of \(segments.count) selected \u{00B7} \(length)\(hint)"
     }
 
     private func timecode(_ time: Time) -> String {

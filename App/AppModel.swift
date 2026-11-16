@@ -28,6 +28,7 @@ final class AppModel {
     /// 0 to 1 while an export runs.
     private(set) var exportProgress: Double?
     var errorMessage: String?
+    var tool: TimelineTool = .select
 
     /// Bumped on every editor change, so views that read editor state are redrawn.
     private var revision = 0

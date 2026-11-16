@@ -70,6 +70,18 @@ struct MutoApp: App {
                 Button("Set End at Playhead") { model.perform(.setTrimEndAtPlayhead) }
                     .keyboardShortcut("o", modifiers: [])
             }
+            CommandMenu("Segment") {
+                Button("Select Tool") { model.tool = .select }
+                    .keyboardShortcut("a", modifiers: [])
+                Button("Blade Tool") { model.tool = .blade }
+                    .keyboardShortcut("b", modifiers: [])
+                Divider()
+                Button("Split at Playhead") { model.perform(.splitAtPlayhead) }
+                    .keyboardShortcut("b")
+                Button("Delete Segment") { model.perform(.deleteSelectedSegment) }
+                    .keyboardShortcut(.delete, modifiers: [])
+                    .disabled(model.selectedSegment == nil || model.segments.count < 2)
+            }
         }
     }
 }
