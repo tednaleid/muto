@@ -148,7 +148,13 @@ final class AppModel {
             while !Task.isCancelled {
                 let frame = plan.frames[index]
                 editor.setPlayhead(frame.sourceTime)
+                let shown = editor.playhead
                 try? await Task.sleep(for: .seconds(frame.delay.seconds))
+                // A playhead that is no longer where playback put it was moved by the user; carry on from there.
+                if editor.playhead != shown {
+                    index = plan.frameIndex(forSourceTime: editor.playhead)
+                    continue
+                }
                 index += 1
                 if index == plan.frames.count {
                     guard plan.loopsForever else { break }
