@@ -20,6 +20,7 @@ final class AppModel {
         let url: URL
         let renderer: AVFoundationFrameRenderer
         let editor: Editor
+        let thumbnails: ThumbnailStore
     }
 
     private(set) var source: OpenSource?
@@ -64,7 +65,7 @@ final class AppModel {
         let renderer = try await AVFoundationFrameRenderer(url: url)
         let editor = Editor(source: renderer.info)
         editor.onChange = { [weak self] in self?.editorChanged() }
-        source = OpenSource(url: url, renderer: renderer, editor: editor)
+        source = OpenSource(url: url, renderer: renderer, editor: editor, thumbnails: ThumbnailStore(renderer: renderer))
         errorMessage = nil
         previewImage = nil
         editorChanged()

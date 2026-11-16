@@ -13,7 +13,7 @@ struct ContentView: View {
             preview
             transport
             TimelineBar(model: model)
-                .frame(height: 44)
+                .frame(height: 68)
                 .padding(.horizontal, 12)
             Text(selectionHint)
                 .font(.caption)
