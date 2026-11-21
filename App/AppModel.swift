@@ -230,7 +230,10 @@ final class AppModel {
         let renderer = source.renderer
         try await Task.detached {
             try await MutoCore.export(plan, quality: quality, renderer: renderer, encoder: MutoGIFEncoder(), to: url) { done, total in
-                Task { @MainActor in self.exportProgress = Double(done) / Double(total) }
+                // A report can arrive after the export has ended; it must not bring the progress bar back.
+                Task { @MainActor in
+                    if self.exportProgress != nil { self.exportProgress = Double(done) / Double(total) }
+                }
             }
         }.value
     }
