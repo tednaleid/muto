@@ -82,6 +82,7 @@ final class TimelineBarView: NSView {
         drawRuler(layout)
         let tileWidth = track.height * aspectRatio
         let tiles = layout.thumbnailTiles(width: tileWidth, visible: bounds.minX...bounds.maxX)
+        let tileDuration = Time(seconds: tileWidth / layout.pointsPerSecond)
         for index in segments.indices {
             let span = layout.span(ofSegment: index)
             let rect = NSRect(x: span.lowerBound, y: track.minY, width: max(span.upperBound - span.lowerBound, 1), height: track.height)
@@ -91,7 +92,7 @@ final class TimelineBarView: NSView {
             NSColor(white: 0.3, alpha: 1).setFill()
             rect.fill()
             for tile in tiles where tile.segment == index {
-                guard let image = thumbnails?.image(at: tile.time) else { continue }
+                guard let image = thumbnails?.image(at: tile.time, orWithin: tileDuration) else { continue }
                 let tileRect = NSRect(x: tile.x, y: track.minY, width: tileWidth, height: track.height)
                 NSImage(cgImage: image, size: tileRect.size)
                     .draw(in: tileRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)

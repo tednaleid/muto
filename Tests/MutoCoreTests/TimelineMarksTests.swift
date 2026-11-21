@@ -40,6 +40,19 @@ struct TimelineTileTests {
         #expect(times(after) == times(before))
     }
 
+    @Test("a small change of scale shows the same frames, so resizing the timeline reuses its thumbnails")
+    func stableUnderRescaling() {
+        let times = { (pointsPerSecond: Double) in
+            TimelineLayout(segments: [range(0, 10)], pointsPerSecond: pointsPerSecond, originX: 10, gap: 4)
+                .thumbnailTiles(width: 100, visible: -1000...1000).map(\.time)
+        }
+        let whole = [0, 2, 4, 6, 8].map { Time(seconds: $0) }
+        #expect(times(50) == whole)
+        #expect(times(48) == whole)
+        // At 40 points per second a tile covers 2.5 seconds, so four tiles cover the segment.
+        #expect(times(40) == Array(whole.prefix(4)))
+    }
+
     @Test("only tiles that reach into the visible range are listed")
     func visibleOnly() {
         #expect(layout.thumbnailTiles(width: 100, visible: 150...250).map(\.x) == [110, 214])

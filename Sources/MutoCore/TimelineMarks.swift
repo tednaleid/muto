@@ -1,9 +1,12 @@
 // ABOUTME: What the timeline draws over its segments: thumbnail tiles and ruler ticks.
 // ABOUTME: Both sit on a grid in source time, so they stay put while a segment's edge is dragged.
 
+import Foundation
+
 public struct ThumbnailTile: Equatable, Sendable {
     public var segment: Int
-    /// The source time of the frame to show.
+    /// The source time of the frame to show. It is a whole multiple of a power of two seconds at or before
+    /// the tile's own time, so a small change of scale shows the same frames.
     public var time: Time
     /// The tile's left edge. It may lie before its segment's start; the view clips each tile to its segment.
     public var x: Double
@@ -40,6 +43,7 @@ extension TimelineLayout {
     public func thumbnailTiles(width: Double, visible: ClosedRange<Double>) -> [ThumbnailTile] {
         guard pointsPerSecond > 0, width > 0 else { return [] }
         let interval = width / pointsPerSecond
+        let step = pow(2, log2(interval).rounded(.down))
         var tiles: [ThumbnailTile] = []
         for (index, segment) in segments.enumerated() {
             let start = span(ofSegment: index).lowerBound
@@ -48,7 +52,8 @@ extension TimelineLayout {
             for time in times {
                 let x = start + (time.seconds - segment.start.seconds) * pointsPerSecond
                 if x + width >= visible.lowerBound, x <= visible.upperBound {
-                    tiles.append(ThumbnailTile(segment: index, time: time, x: x))
+                    let shown = Time(seconds: (time.seconds / step).rounded(.down) * step)
+                    tiles.append(ThumbnailTile(segment: index, time: shown, x: x))
                 }
             }
         }

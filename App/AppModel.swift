@@ -37,7 +37,19 @@ final class AppModel {
     private var isRenderingPreview = false
     private var previewIsStale = false
 
-    private static let previewMaxDimension = 960
+    /// The preview's area in the window, in points, and the screen pixels per point. Set by the view.
+    var previewArea = PointSize(width: 0, height: 0) {
+        didSet { if previewArea != oldValue { refreshPreview() } }
+    }
+    var displayScale = 2.0
+
+    /// The size of a source frame in pixels.
+    var sourceSize: PixelSize? { source?.renderer.info.pixelSize }
+
+    /// Screen pixels per source pixel in the preview; 1 is full size.
+    var previewScale: Double {
+        sourceSize.map { PreviewFit.scale(of: $0, shownIn: previewArea, displayScale: displayScale) } ?? 0
+    }
 
     var hasSource: Bool { source != nil }
 
@@ -68,7 +80,29 @@ final class AppModel {
         source = OpenSource(url: url, renderer: renderer, editor: editor, thumbnails: ThumbnailStore(renderer: renderer))
         errorMessage = nil
         previewImage = nil
+        fitWindow(to: renderer.info.pixelSize)
         editorChanged()
+    }
+
+    /// Resizes the window so the preview shows one source pixel per screen pixel, or as near as the screen allows.
+    private func fitWindow(to sourceSize: PixelSize) {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && !($0 is NSPanel) }),
+              let content = window.contentView, let screen = window.screen, previewArea.height > 0 else { return }
+        // Everything in the window that is not the preview: the title bar, the transport and the timeline.
+        let chromeHeight = window.frame.height - previewArea.height
+        let chromeWidth = window.frame.width - content.frame.width
+        let visible = screen.visibleFrame
+        let limit = PointSize(width: visible.width - chromeWidth, height: visible.height - chromeHeight)
+        let preview = PreviewFit.pointSize(of: sourceSize, displayScale: window.backingScaleFactor, limit: limit)
+        let size = NSSize(
+            width: max(window.minSize.width, preview.width + chromeWidth),
+            height: max(window.minSize.height, preview.height + chromeHeight)
+        )
+        // Keep the top left corner where it is, unless that would put part of the window off the screen.
+        var origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - size.height)
+        origin.x = max(visible.minX, min(origin.x, visible.maxX - size.width))
+        origin.y = max(visible.minY, min(origin.y, visible.maxY - size.height))
+        window.setFrame(NSRect(origin: origin, size: size), display: true, animate: true)
     }
 
     func openReportingErrors(_ url: URL) {
@@ -120,7 +154,9 @@ final class AppModel {
         guard let source else { return }
         isRenderingPreview = true
         let time = source.editor.playhead
-        let size = source.renderer.info.pixelSize.scaled(toFit: Self.previewMaxDimension)
+        // As many pixels as the preview shows, and never more than the source has.
+        let full = source.renderer.info.pixelSize
+        let size = full.scaled(toFit: Int((Double(max(full.width, full.height)) * previewScale).rounded(.up)))
         Task {
             let image = try? await source.renderer.frame(at: time, size: size).makeCGImage()
             if let image, self.source?.url == source.url {

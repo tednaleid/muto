@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     let model: AppModel
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +50,10 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            model.previewArea = PointSize(width: size.width, height: size.height)
+            model.displayScale = displayScale
+        }
     }
 
     private var transport: some View {
@@ -73,6 +78,9 @@ struct ContentView: View {
             .fixedSize()
             .disabled(!model.hasSource)
             Spacer()
+            Text(sizeSummary)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
             Text(keptSummary)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
@@ -90,6 +98,14 @@ struct ContentView: View {
     private var keptSummary: String {
         let kept = model.segments.reduce(0) { $0 + $1.duration.seconds }
         return model.hasSource ? String(format: "keeps %.2f s", kept) : ""
+    }
+
+    /// The source's size in pixels, and the scale it is shown at when that is not full size.
+    private var sizeSummary: String {
+        guard let size = model.sourceSize else { return "" }
+        let percent = Int((model.previewScale * 100).rounded())
+        let shown = percent == 100 ? "" : String(format: " \u{00B7} shown at %d%%", percent)
+        return "\(size.width) \u{00D7} \(size.height)\(shown)"
     }
 
     /// Describes the selected segment, or how to split when nothing is selected.
