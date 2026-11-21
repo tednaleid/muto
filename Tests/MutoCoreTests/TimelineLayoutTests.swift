@@ -1,5 +1,5 @@
-// ABOUTME: Tests for the timeline's layout: segments drawn end to end with a gap at each cut.
-// ABOUTME: Covers positions, hit testing, and holding the scale still while an edge is dragged.
+// ABOUTME: Tests for the timeline's layout: source time on a straight line, with segments and cuts as spans on it.
+// ABOUTME: Covers fitting the whole source, magnifying around a time, and what a pointer position acts on.
 
 import MutoCore
 import Testing
@@ -8,102 +8,104 @@ private func range(_ start: Double, _ end: Double) -> TimeRange {
     TimeRange(start: Time(seconds: start), end: Time(seconds: end))
 }
 
+private let tenSeconds = Time(seconds: 10)
+
+@Suite("Cuts")
+struct CutsTests {
+    @Test("a cut is each removed range: before the first segment, between segments, after the last")
+    func all() {
+        #expect(cuts(around: [range(1, 3), range(5, 8)], in: tenSeconds) == [range(0, 1), range(3, 5), range(8, 10)])
+    }
+
+    @Test("segments that touch, or reach the ends of the source, leave no cut there")
+    func touching() {
+        #expect(cuts(around: [range(0, 4), range(4, 10)], in: tenSeconds).isEmpty)
+    }
+}
+
 @Suite("Timeline layout")
 struct TimelineLayoutTests {
-    /// Keeps 0 to 4 and 6 to 10 of the source: 8 seconds in 400 points, after 10 points of inset and a 4 point gap.
-    private let layout = TimelineLayout.fitting([range(0, 4), range(6, 10)], width: 424, inset: 10, gap: 4)
+    /// 10 seconds over 500 points, starting at x 10. Segments 1 to 4 and 4 to 6 touch; 8 to 10 stands apart.
+    private let layout = TimelineLayout.fitting(
+        [range(1, 4), range(4, 6), range(8, 10)], duration: tenSeconds, width: 520, inset: 10
+    )
 
-    @Test("the segments fill the width between the insets, with a gap between them")
+    @Test("the whole source fills the width whatever is kept")
     func fitting() {
         #expect(layout.pointsPerSecond == 50)
-        #expect(layout.span(ofSegment: 0) == 10...210)
-        #expect(layout.span(ofSegment: 1) == 214...414)
+        #expect(layout.x(for: .zero) == 10)
+        #expect(layout.x(for: tenSeconds) == 510)
+        #expect(layout.span(ofSegment: 0) == 60...210)
+        #expect(layout.span(ofSegment: 2) == 410...510)
     }
 
-    @Test("one segment fills the whole width")
-    func single() {
-        let single = TimelineLayout.fitting([range(2, 7)], width: 520, inset: 10, gap: 4)
-        #expect(single.span(ofSegment: 0) == 10...510)
+    @Test("a position maps back to its source time, and stays inside the source")
+    func timeAtX() {
+        #expect(layout.time(atX: 260) == Time(seconds: 5))
+        #expect(layout.time(atX: 335) == Time(seconds: 6.5))
+        #expect(layout.time(atX: -40) == .zero)
+        #expect(layout.time(atX: 900) == tenSeconds)
     }
 
-    @Test("a source time maps to a position inside its segment")
-    func positions() {
-        #expect(layout.x(for: Time(seconds: 2)) == 110)
-        #expect(layout.x(for: Time(seconds: 8)) == 314)
+    @Test("a source with no length, or no room, has no scale")
+    func degenerate() {
+        let empty = TimelineLayout.fitting([], duration: .zero, width: 520, inset: 10)
+        #expect(empty.pointsPerSecond == 0)
+        #expect(empty.time(atX: 100) == .zero)
+        #expect(TimelineLayout.fitting([range(0, 10)], duration: tenSeconds, width: 10, inset: 10).pointsPerSecond == 0)
     }
 
-    @Test("a time in a cut maps to the start of the next segment; a time beyond the segments maps to their end")
-    func positionsOutside() {
-        #expect(layout.x(for: Time(seconds: 5)) == 214)
-        #expect(layout.x(for: Time(seconds: 12)) == 414)
-        let trimmed = TimelineLayout.fitting([range(2, 7)], width: 520, inset: 10, gap: 4)
-        #expect(trimmed.x(for: Time(seconds: 1)) == 10)
+    @Test("magnifying keeps the chosen time where it was drawn")
+    func zoomed() {
+        let zoomed = layout.zoomed(to: 400, keeping: Time(seconds: 4), atX: 210)
+        #expect(zoomed.pointsPerSecond == 400)
+        #expect(zoomed.x(for: Time(seconds: 4)) == 210)
+        #expect(zoomed.x(for: Time(seconds: 4.5)) == 410)
+        #expect(zoomed.time(atX: 10) == Time(seconds: 3.5))
     }
 
-    @Test("a position maps back to the source time under it")
-    func times() {
-        #expect(layout.time(atX: 110) == Time(seconds: 2))
-        #expect(layout.time(atX: 314) == Time(seconds: 8))
+    @Test("an edge moved by a number of points moves by that much time at the layout's scale")
+    func movedBy() {
+        #expect(layout.time(Time(seconds: 4), movedBy: -25) == Time(seconds: 3.5))
     }
 
-    @Test("a position in a gap or beyond the segments maps to the nearest kept time after it, or the end")
-    func timesOutside() {
-        #expect(layout.time(atX: 212) == Time(seconds: 6))
-        #expect(layout.time(atX: -50) == .zero)
-        #expect(layout.time(atX: 900) == Time(seconds: 10))
+    @Test("inside a segment near its edge the target is that edge; further in, the segment's body")
+    func edgesAndBodies() {
+        #expect(layout.target(atX: 62, grabDistance: 10) == .edge(segment: 0, .start))
+        #expect(layout.target(atX: 130, grabDistance: 10) == .body(segment: 0))
+        #expect(layout.target(atX: 505, grabDistance: 10) == .edge(segment: 2, .end))
     }
 
-    @Test("no segments, or none with any length, map everything to the origin")
-    func empty() {
-        let empty = TimelineLayout.fitting([], width: 424, inset: 10, gap: 4)
-        #expect(empty.x(for: Time(seconds: 3)) == 10)
-        #expect(empty.time(atX: 200) == .zero)
-        #expect(empty.target(atX: 200, grabDistance: 6) == .outside)
+    @Test("where two segments touch, each side of the split is its own segment's edge")
+    func splitSides() {
+        #expect(layout.target(atX: 207, grabDistance: 10) == .edge(segment: 0, .end))
+        #expect(layout.target(atX: 213, grabDistance: 10) == .edge(segment: 1, .start))
     }
 
-    @Test("a pointer near an edge grabs that edge; elsewhere in a segment it is on the body")
-    func targets() {
-        #expect(layout.target(atX: 13, grabDistance: 6) == .edge(segment: 0, .start))
-        #expect(layout.target(atX: 100, grabDistance: 6) == .body(segment: 0))
-        #expect(layout.target(atX: 207, grabDistance: 6) == .edge(segment: 0, .end))
-        #expect(layout.target(atX: 300, grabDistance: 6) == .body(segment: 1))
-        #expect(layout.target(atX: 418, grabDistance: 6) == .edge(segment: 1, .end))
+    @Test("an edge beside a cut can also be grabbed from just outside its segment")
+    func outsideReach() {
+        #expect(layout.target(atX: 57, grabDistance: 10) == .edge(segment: 0, .start))
+        #expect(layout.target(atX: 313, grabDistance: 10) == .edge(segment: 1, .end))
     }
 
-    @Test("at a cut, the nearer of the two edges is grabbed")
-    func targetsAtACut() {
-        #expect(layout.target(atX: 211, grabDistance: 6) == .edge(segment: 0, .end))
-        #expect(layout.target(atX: 213, grabDistance: 6) == .edge(segment: 1, .start))
+    @Test("a position in a cut, away from any edge, is that cut")
+    func cut() {
+        #expect(layout.target(atX: 30, grabDistance: 10) == .cut(0))
+        #expect(layout.target(atX: 360, grabDistance: 10) == .cut(1))
     }
 
-    @Test("a pointer far from every segment is outside")
+    @Test("a narrow segment keeps a body between its edges")
+    func narrow() {
+        let narrow = TimelineLayout.fitting([range(5, 5.3)], duration: tenSeconds, width: 520, inset: 10)
+        #expect(narrow.target(atX: 261, grabDistance: 10) == .edge(segment: 0, .start))
+        #expect(narrow.target(atX: 267.5, grabDistance: 10) == .body(segment: 0))
+        #expect(narrow.target(atX: 274, grabDistance: 10) == .edge(segment: 0, .end))
+    }
+
+    @Test("a position outside the source is outside")
     func outside() {
-        #expect(layout.target(atX: 440, grabDistance: 6) == .outside)
-    }
-
-    @Test("a narrow segment keeps a body that can be clicked")
-    func narrowSegment() {
-        let narrow = TimelineLayout(segments: [range(0, 0.18)], pointsPerSecond: 50, originX: 10, gap: 4)
-        #expect(narrow.target(atX: 14.5, grabDistance: 6) == .body(segment: 0))
-        #expect(narrow.target(atX: 11, grabDistance: 6) == .edge(segment: 0, .start))
-        #expect(narrow.target(atX: 18, grabDistance: 6) == .edge(segment: 0, .end))
-    }
-
-    @Test("a drag moves an edge by its distance at the layout's scale")
-    func dragDistance() {
-        #expect(layout.time(Time(seconds: 4), movedBy: 25) == Time(seconds: 4.5))
-        #expect(layout.time(Time(seconds: 6), movedBy: -50) == Time(seconds: 5))
-    }
-
-    @Test("while an edge is dragged the scale holds and the segment's other edge stays where it was")
-    func heldWhileDragging() {
-        let endMoved = layout.holding([range(0, 3), range(6, 10)], fixing: .start, ofSegment: 0)
-        #expect(endMoved.pointsPerSecond == 50)
-        #expect(endMoved.span(ofSegment: 0) == 10...160)
-        #expect(endMoved.span(ofSegment: 1) == 164...364)
-
-        let startMoved = layout.holding([range(0, 4), range(7, 10)], fixing: .end, ofSegment: 1)
-        #expect(startMoved.span(ofSegment: 1) == 264...414)
-        #expect(startMoved.span(ofSegment: 0) == 60...260)
+        #expect(layout.target(atX: 2, grabDistance: 10) == .outside)
+        let kept = TimelineLayout.fitting([range(0, 10)], duration: tenSeconds, width: 520, inset: 10)
+        #expect(kept.target(atX: 518, grabDistance: 10) == .outside)
     }
 }

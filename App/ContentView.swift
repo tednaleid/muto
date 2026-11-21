@@ -112,8 +112,11 @@ struct ContentView: View {
     private var selectionHint: String {
         guard model.hasSource else { return "" }
         let segments = model.segments
+        if let cut = model.selectedCut, model.cuts.indices.contains(cut) {
+            return String(format: "Cut selected \u{00B7} %.2f s \u{00B7} \u{232B} or double-click to restore", model.cuts[cut].duration.seconds)
+        }
         guard let index = model.selectedSegment, segments.indices.contains(index) else {
-            return model.tool == .blade ? "Click a segment to split it" : "Click a segment to select it, or drag an edge to trim it"
+            return model.tool == .blade ? "Click a segment to split it" : "Drag a grabber to trim; hold still while dragging to magnify"
         }
         let length = String(format: "%.2f s", segments[index].duration.seconds)
         let hint = segments.count > 1 ? " \u{00B7} \u{232B} to delete" : ""

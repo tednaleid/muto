@@ -32,7 +32,9 @@ struct EditorActionTests {
         #expect(EditorAction(name: "split", values: []) == .splitAtPlayhead)
         #expect(EditorAction(name: "select", values: [1]) == .selectSegment(1))
         #expect(EditorAction(name: "select", values: []) == .selectSegment(nil))
-        #expect(EditorAction(name: "delete", values: []) == .deleteSelectedSegment)
+        #expect(EditorAction(name: "delete", values: []) == .deleteSelection)
+        #expect(EditorAction(name: "select-cut", values: [1]) == .selectCut(1))
+        #expect(EditorAction(name: "join", values: [0]) == .joinSegment(0))
         #expect(EditorAction(name: "segment-start", values: [1, 4.5]) == .setSegmentStart(index: 1, Time(seconds: 4.5)))
         #expect(EditorAction(name: "segment-end", values: [0, 3]) == .setSegmentEnd(index: 0, Time(seconds: 3)))
     }

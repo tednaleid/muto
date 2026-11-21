@@ -10,6 +10,9 @@ public enum EditorAction: Equatable, Sendable {
     case splitAtPlayhead
     case selectSegment(Int?)
     case deleteSelectedSegment
+    case selectCut(Int?)
+    case joinSegment(Int)
+    case deleteSelection
     case setSegmentStart(index: Int, Time)
     case setSegmentEnd(index: Int, Time)
     case setPlayhead(Time)
@@ -18,7 +21,7 @@ public enum EditorAction: Equatable, Sendable {
     case redo
 
     /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
-    /// `select` with no value selects nothing. `segment-start` and `segment-end` take an index, then seconds.
+    /// `select` with no value selects nothing. `select-cut` and `join` take an index. `segment-start` and `segment-end` take an index, then seconds.
     public init?(name: String, values: [Double]) {
         if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values) {
             self = action
@@ -43,7 +46,7 @@ public enum EditorAction: Equatable, Sendable {
         case "step": return .step(frames: 1)
         case "split": return .splitAtPlayhead
         case "select": return .selectSegment(nil)
-        case "delete": return .deleteSelectedSegment
+        case "delete": return .deleteSelection
         case "undo": return .undo
         case "redo": return .redo
         default: return nil
@@ -54,6 +57,8 @@ public enum EditorAction: Equatable, Sendable {
         guard let first = values.first, let index = Int(exactly: first) else { return nil }
         switch (name, values.count) {
         case ("select", 1): return .selectSegment(index)
+        case ("select-cut", 1): return .selectCut(index)
+        case ("join", 1): return .joinSegment(index)
         case ("segment-start", 2): return .setSegmentStart(index: index, Time(seconds: values[1]))
         case ("segment-end", 2): return .setSegmentEnd(index: index, Time(seconds: values[1]))
         default: return nil
@@ -82,6 +87,9 @@ extension Editor {
         case .splitAtPlayhead: splitAtPlayhead()
         case .selectSegment(let index): selectSegment(index)
         case .deleteSelectedSegment: deleteSelectedSegment()
+        case .selectCut(let index): selectCut(index)
+        case .joinSegment(let index): joinSegment(index)
+        case .deleteSelection: deleteSelection()
         case .setSegmentStart(let index, let time): setStart(ofSegment: index, to: time)
         case .setSegmentEnd(let index, let time): setEnd(ofSegment: index, to: time)
         default: break

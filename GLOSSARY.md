@@ -25,7 +25,7 @@ One kept range of source time.
 _Avoid_: Keep range, kept range, clip
 
 **Cut**:
-The removed gap between two segments.
+A removed range of source time: between two segments, before the first, or after the last. Two segments that touch have no cut between them.
 
 **Split**:
 Dividing one segment into two at a single time, removing nothing.

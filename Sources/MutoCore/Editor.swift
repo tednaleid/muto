@@ -9,6 +9,8 @@ public final class Editor {
     public private(set) var playhead: Time = .zero
     /// The position of the selected segment in `segments`. Session state, like the playhead.
     public private(set) var selectedSegment: Int?
+    /// The position of the selected cut in `cuts`. A segment and a cut are never both selected.
+    public private(set) var selectedCut: Int?
     public var onChange: (() -> Void)?
 
     private var undoStack: [Project] = []
@@ -22,6 +24,24 @@ public final class Editor {
 
     public var segments: [TimeRange] {
         normalizedSegments(of: project, in: source)
+    }
+
+    /// The removed ranges of the source: before the first segment, between segments, and after the last.
+    public var cuts: [TimeRange] {
+        MutoCore.cuts(around: segments, in: source.duration)
+    }
+
+    /// The segments as they were when the gesture in progress began, or as they are now.
+    /// An edge drag is worked out from these, so dragging back undoes what dragging out did.
+    var gestureSegments: [TimeRange] {
+        projectAtGestureStart.map { normalizedSegments(of: $0, in: source) } ?? segments
+    }
+
+    /// Where playback starts: the playhead, or from a cut the start of the next segment, or failing that the first.
+    public var playbackStart: Time {
+        let segments = self.segments
+        if segments.contains(where: { $0.start <= playhead && playhead <= $0.end }) { return playhead }
+        return segments.first { $0.start >= playhead }?.start ?? segments.first?.start ?? .zero
     }
 
     public var canUndo: Bool { !undoStack.isEmpty }
@@ -52,6 +72,7 @@ public final class Editor {
         redoStack.append(project)
         project = previous
         selectedSegment = nil
+        selectedCut = nil
         onChange?()
     }
 
@@ -60,6 +81,7 @@ public final class Editor {
         undoStack.append(project)
         project = next
         selectedSegment = nil
+        selectedCut = nil
         onChange?()
     }
 
@@ -91,8 +113,18 @@ public final class Editor {
     /// Selects the segment at `index` in `segments`, or nothing when there is no such segment.
     public func selectSegment(_ index: Int?) {
         let valid = index.flatMap { segments.indices.contains($0) ? $0 : nil }
-        guard valid != selectedSegment else { return }
+        guard valid != selectedSegment || selectedCut != nil else { return }
         selectedSegment = valid
+        selectedCut = nil
+        onChange?()
+    }
+
+    /// Selects the cut at `index` in `cuts`, or nothing when there is no such cut.
+    public func selectCut(_ index: Int?) {
+        let valid = index.flatMap { cuts.indices.contains($0) ? $0 : nil }
+        guard valid != selectedCut || selectedSegment != nil else { return }
+        selectedCut = valid
+        selectedSegment = nil
         onChange?()
     }
 
@@ -109,6 +141,7 @@ public final class Editor {
         edited.segments = segments == whole ? nil : segments
         guard edited != project else { return }
         selectedSegment = selection
+        selectedCut = nil
         if projectAtGestureStart == nil {
             undoStack.append(project)
             redoStack.removeAll()

@@ -177,17 +177,54 @@ struct EditorSegmentTrimTests {
         #expect(editor.segments == [range(0, 4), range(4.5, 5.5), range(6, 10)])
     }
 
-    @Test("an edge stops at the neighbouring segment and at the ends of the source")
-    func stopsAtNeighbours() {
+    @Test("an edge moved into a cut takes it back, and stops at the segment beyond and at the ends of the source")
+    func stopsAcrossACut() {
         let editor = makeEditor(splitAt: [4, 6])
         editor.setEnd(ofSegment: 0, to: Time(seconds: 3))
         editor.setStart(ofSegment: 1, to: Time(seconds: 1))
-        #expect(editor.segments[1] == range(3, 6))
-        editor.setEnd(ofSegment: 1, to: Time(seconds: 9))
-        #expect(editor.segments[1] == range(3, 6))
+        #expect(editor.segments == [range(0, 3), range(3, 6), range(6, 10)])
         editor.setEnd(ofSegment: 2, to: Time(seconds: 99))
         editor.setStart(ofSegment: 0, to: Time(seconds: -5))
         #expect(editor.segments == [range(0, 3), range(3, 6), range(6, 10)])
+    }
+
+    @Test("an edge moved into a segment it touches moves the split between them")
+    func pushesATouchingNeighbour() {
+        let editor = makeEditor(splitAt: [4, 6])
+        editor.setEnd(ofSegment: 0, to: Time(seconds: 5))
+        #expect(editor.segments == [range(0, 5), range(5, 6), range(6, 10)])
+        editor.setStart(ofSegment: 2, to: Time(seconds: 5.5))
+        #expect(editor.segments == [range(0, 5), range(5, 5.5), range(5.5, 10)])
+    }
+
+    @Test("a pushed segment keeps one source frame")
+    func pushedKeepsOneFrame() {
+        let editor = makeEditor(splitAt: [4, 6])
+        editor.setEnd(ofSegment: 0, to: Time(seconds: 9))
+        #expect(editor.segments == [range(0, 5.96), range(5.96, 6), range(6, 10)])
+    }
+
+    @Test("during a gesture an edge is worked out from where the gesture began, so dragging back restores a pushed segment")
+    func gestureDragsBack() {
+        let editor = makeEditor(splitAt: [4])
+        editor.beginGesture()
+        editor.setEnd(ofSegment: 0, to: Time(seconds: 7))
+        #expect(editor.segments == [range(0, 7), range(7, 10)])
+        editor.setEnd(ofSegment: 0, to: Time(seconds: 3))
+        #expect(editor.segments == [range(0, 3), range(4, 10)])
+        editor.endGesture()
+        editor.undo()
+        #expect(editor.segments == [range(0, 4), range(4, 10)])
+    }
+
+    @Test("during a gesture an edge that began beside a cut stops at the segment beyond it")
+    func gestureStopsAfterACut() {
+        let editor = makeEditor(splitAt: [4])
+        editor.setEnd(ofSegment: 0, to: Time(seconds: 3))
+        editor.beginGesture()
+        editor.setEnd(ofSegment: 0, to: Time(seconds: 7))
+        editor.endGesture()
+        #expect(editor.segments == [range(0, 4), range(4, 10)])
     }
 
     @Test("an edge cannot pass the segment's other edge; one source frame always remains")

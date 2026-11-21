@@ -61,6 +61,8 @@ final class AppModel {
     var playhead: Time { editor?.playhead ?? .zero }
     var segments: [TimeRange] { editor?.segments ?? [] }
     var selectedSegment: Int? { editor?.selectedSegment }
+    var selectedCut: Int? { editor?.selectedCut }
+    var cuts: [TimeRange] { editor?.cuts ?? [] }
     var duration: Time { editor?.source.duration ?? .zero }
     var canUndo: Bool { editor?.canUndo ?? false }
     var canRedo: Bool { editor?.canRedo ?? false }
@@ -178,7 +180,7 @@ final class AppModel {
         isPlaying = false
         guard playing, let editor = source?.editor, let plan = try? editor.plan(timing: .gif) else { return }
         isPlaying = true
-        var index = plan.frameIndex(forSourceTime: editor.playhead)
+        var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
         playback = Task {
             while !Task.isCancelled {
@@ -188,7 +190,7 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(frame.delay.seconds))
                 // A playhead that is no longer where playback put it was moved by the user; carry on from there.
                 if editor.playhead != shown {
-                    index = plan.frameIndex(forSourceTime: editor.playhead)
+                    index = plan.frameIndex(forSourceTime: editor.playbackStart)
                     continue
                 }
                 index += 1

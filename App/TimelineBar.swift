@@ -1,4 +1,4 @@
-// ABOUTME: The timeline bar: a ruler in source time over a filmstrip of the segments, drawn with AppKit.
+// ABOUTME: The timeline bar: a ruler over a filmstrip of the whole source, with framed segments and dimmed cuts.
 // ABOUTME: Positions and hit testing come from Core's TimelineLayout; this file only draws and forwards the pointer.
 
 import AppKit
@@ -22,14 +22,19 @@ struct TimelineBar: NSViewRepresentable {
     }
 
     func updateNSView(_ view: TimelineBarView, context: Context) {
+        let info = model.source?.renderer.info
         view.segments = model.segments
+        view.duration = model.duration
         view.selectedSegment = model.selectedSegment
+        view.selectedCut = model.selectedCut
         view.playhead = model.playhead
         view.tool = model.tool
         view.thumbnails = model.source?.thumbnails
-        view.aspectRatio = model.source.map { Double($0.renderer.info.pixelSize.width) / Double(max($0.renderer.info.pixelSize.height, 1)) } ?? 1
+        view.aspectRatio = info.map { Double($0.pixelSize.width) / Double(max($0.pixelSize.height, 1)) } ?? 1
+        view.frameRate = info.map { $0.nominalFrameRate > 0 ? $0.nominalFrameRate : 25 } ?? 25
         view.thumbnails?.onLoad = { [weak view] in view?.needsDisplay = true }
         view.needsDisplay = true
+        view.window?.invalidateCursorRects(for: view)
     }
 }
 
@@ -37,40 +42,57 @@ final class TimelineBarView: NSView {
     /// What the pointer is dragging, from mouse down to mouse up.
     private enum Drag {
         case playhead
-        /// The layout and the edge's time are those at mouse down, so the scale holds still for the whole drag.
-        case edge(segment: Int, TimelineLayout.Edge, from: Time, downX: Double, layout: TimelineLayout)
+        /// `from` is the edge's time when the pointer was at `downX`.
+        case edge(segment: Int, TimelineLayout.Edge, from: Time, downX: Double)
     }
 
     weak var model: AppModel?
     var segments: [TimeRange] = []
+    var duration: Time = .zero
     var selectedSegment: Int?
+    var selectedCut: Int?
     var playhead: Time = .zero
     var tool: TimelineTool = .select
     var thumbnails: ThumbnailStore?
     /// Width over height of a source frame.
     var aspectRatio = 1.0
+    /// Source frames per second.
+    var frameRate = 25.0
 
     private var drag: Drag?
+    private var lastDragX = 0.0
+    /// The magnified layout shown while an edge drag has paused. Its segments are those at the time of the pause.
+    private var magnified: TimelineLayout?
 
     private static let inset = 12.0
     private static let rulerHeight = 16.0
     private static let tickSpacing = 64.0
-    private static let gap = 3.0
-    private static let grabDistance = 6.0
+    private static let grabberWidth = 9.0
+    private static let frameWidth = 2.5
+    private static let pauseBeforeMagnifying = 0.5
+    /// The width of one source frame in the magnified timeline.
+    private static let magnifiedFrameWidth = 8.0
 
     override var isFlipped: Bool { true }
 
     private var layout: TimelineLayout {
-        if case .edge(let segment, let edge, _, _, let held) = drag {
-            return held.holding(segments, fixing: edge == .start ? .end : .start, ofSegment: segment)
+        if var magnified {
+            magnified.segments = segments
+            return magnified
         }
-        return TimelineLayout.fitting(segments, width: bounds.width, inset: Self.inset, gap: Self.gap)
+        return TimelineLayout.fitting(segments, duration: duration, width: bounds.width, inset: Self.inset)
     }
 
     /// The filmstrip's rectangle, below the ruler.
     private var track: NSRect {
         NSRect(x: Self.inset, y: Self.rulerHeight, width: bounds.width - 2 * Self.inset, height: bounds.height - Self.rulerHeight - 4)
     }
+
+    private func rect(of span: ClosedRange<Double>) -> NSRect {
+        NSRect(x: span.lowerBound, y: track.minY, width: span.upperBound - span.lowerBound, height: track.height)
+    }
+
+    // MARK: Drawing
 
     override func draw(_ dirtyRect: NSRect) {
         let track = self.track
@@ -80,39 +102,76 @@ final class TimelineBarView: NSView {
 
         let layout = self.layout
         drawRuler(layout)
-        let tileWidth = track.height * aspectRatio
-        let tiles = layout.thumbnailTiles(width: tileWidth, visible: bounds.minX...bounds.maxX)
-        let tileDuration = Time(seconds: tileWidth / layout.pointsPerSecond)
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(rect: track).addClip()
+        let source = rect(of: layout.span(of: TimeRange(start: .zero, end: duration)))
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(roundedRect: source, xRadius: 4, yRadius: 4).addClip()
+        drawThumbnails(layout)
+        drawCuts(layout)
+        NSGraphicsContext.restoreGraphicsState()
         for index in segments.indices {
-            let span = layout.span(ofSegment: index)
-            let rect = NSRect(x: span.lowerBound, y: track.minY, width: max(span.upperBound - span.lowerBound, 1), height: track.height)
-            let path = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
-            NSGraphicsContext.saveGraphicsState()
-            path.addClip()
-            NSColor(white: 0.3, alpha: 1).setFill()
-            rect.fill()
-            for tile in tiles where tile.segment == index {
-                guard let image = thumbnails?.image(at: tile.time, orWithin: tileDuration) else { continue }
-                let tileRect = NSRect(x: tile.x, y: track.minY, width: tileWidth, height: track.height)
-                NSImage(cgImage: image, size: tileRect.size)
-                    .draw(in: tileRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            }
-            NSGraphicsContext.restoreGraphicsState()
-            if index == selectedSegment {
-                NSColor.controlAccentColor.setStroke()
-                let border = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: 4, yRadius: 4)
-                border.lineWidth = 2
-                border.stroke()
-            }
+            drawFrame(aroundSegment: index, layout)
         }
+        NSGraphicsContext.restoreGraphicsState()
 
         NSColor.systemRed.setFill()
         NSRect(x: layout.x(for: playhead) - 1, y: 0, width: 2, height: bounds.height).fill()
     }
 
+    private func drawThumbnails(_ layout: TimelineLayout) {
+        let tileWidth = track.height * aspectRatio
+        let tileDuration = Time(seconds: tileWidth / layout.pointsPerSecond)
+        NSColor(white: 0.3, alpha: 1).setFill()
+        track.fill()
+        for tile in layout.thumbnailTiles(width: tileWidth, visible: track.minX...track.maxX) {
+            guard let image = thumbnails?.image(at: tile.time, orWithin: tileDuration) else { continue }
+            let tileRect = NSRect(x: tile.x, y: track.minY, width: tileWidth, height: track.height)
+            NSImage(cgImage: image, size: tileRect.size)
+                .draw(in: tileRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        }
+    }
+
+    /// Cuts keep their thumbnails, without colour and darkened, so what could be restored stays visible.
+    private func drawCuts(_ layout: TimelineLayout) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        for (index, cut) in layout.cuts.enumerated() {
+            let rect = rect(of: layout.span(of: cut))
+            context.setBlendMode(.saturation)
+            context.setFillColor(gray: 0.5, alpha: 1)
+            context.fill(rect)
+            context.setBlendMode(.normal)
+            context.setFillColor(gray: 0, alpha: 0.6)
+            context.fill(rect)
+            if index == selectedCut {
+                NSColor.controlAccentColor.setStroke()
+                let border = NSBezierPath(rect: rect.insetBy(dx: 1, dy: 1))
+                border.lineWidth = 2
+                border.stroke()
+            }
+        }
+    }
+
+    /// A frame around a segment with a grabber at each end: grey, or the accent colour when selected.
+    private func drawFrame(aroundSegment index: Int, _ layout: TimelineLayout) {
+        var rect = rect(of: layout.span(ofSegment: index))
+        rect.size.width = max(rect.width, 2)
+        let grabber = min(Self.grabberWidth, rect.width / 3)
+        let frame = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
+        frame.append(NSBezierPath(roundedRect: rect.insetBy(dx: grabber, dy: Self.frameWidth), xRadius: 2, yRadius: 2))
+        frame.windingRule = .evenOdd
+        (index == selectedSegment ? NSColor.controlAccentColor : NSColor(white: 0.72, alpha: 1)).setFill()
+        frame.fill()
+        guard grabber >= 6 else { return }
+        NSColor(white: 0, alpha: 0.55).setFill()
+        for x in [rect.minX + grabber / 2, rect.maxX - grabber / 2] {
+            NSBezierPath(roundedRect: NSRect(x: x - 1, y: rect.midY - 7, width: 2, height: 14), xRadius: 1, yRadius: 1).fill()
+        }
+    }
+
     /// Ticks and labels in source time. A label that would run into the one before it is left out.
     private func drawRuler(_ layout: TimelineLayout) {
-        let ticks = layout.rulerTicks(minimumSpacing: Self.tickSpacing)
+        let ticks = layout.rulerTicks(minimumSpacing: Self.tickSpacing, visible: track.minX...track.maxX)
         let showsFractions = ticks.contains { $0.time.seconds != $0.time.seconds.rounded() }
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
@@ -131,23 +190,45 @@ final class TimelineBarView: NSView {
         }
     }
 
+    override func resetCursorRects() {
+        let layout = self.layout
+        for index in segments.indices {
+            let span = layout.span(ofSegment: index)
+            let grabber = min(Self.grabberWidth, (span.upperBound - span.lowerBound) / 3)
+            for x in [span.lowerBound, span.upperBound - grabber] {
+                addCursorRect(NSRect(x: x, y: track.minY, width: grabber, height: track.height), cursor: .resizeLeftRight)
+            }
+        }
+    }
+
+    // MARK: Pointer
+
     override func mouseDown(with event: NSEvent) {
         guard !segments.isEmpty else { return }
         let x = convert(event.locationInWindow, from: nil).x
         let layout = self.layout
-        let target = layout.target(atX: x, grabDistance: Self.grabDistance)
+        let target = layout.target(atX: x, grabDistance: Self.grabberWidth)
         if tool == .blade {
             if target != .outside { model?.perform(.split(layout.time(atX: x))) }
+            return
+        }
+        if event.clickCount == 2 {
+            restore(target)
             return
         }
         switch target {
         case .edge(let segment, let edge):
             model?.perform(.selectSegment(segment))
             model?.beginGesture()
-            let time = edge == .start ? segments[segment].start : segments[segment].end
-            drag = .edge(segment: segment, edge, from: time, downX: x, layout: layout)
+            drag = .edge(segment: segment, edge, from: edge == .start ? segments[segment].start : segments[segment].end, downX: x)
+            lastDragX = x
+            magnifyAfterPause()
         case .body(let segment):
             model?.perform(.selectSegment(segment))
+            drag = .playhead
+            model?.perform(.setPlayhead(layout.time(atX: x)))
+        case .cut(let cut):
+            model?.perform(.selectCut(cut))
             drag = .playhead
             model?.perform(.setPlayhead(layout.time(atX: x)))
         case .outside:
@@ -157,23 +238,61 @@ final class TimelineBarView: NSView {
         }
     }
 
+    /// A double click restores a cut, or removes the split or cut that an edge borders.
+    private func restore(_ target: TimelineLayout.Target) {
+        switch target {
+        case .cut(let cut):
+            model?.perform(.selectCut(cut))
+            model?.perform(.deleteSelection)
+        case .edge(let segment, let edge):
+            model?.perform(.joinSegment(edge == .end ? segment : segment - 1))
+        case .body, .outside:
+            break
+        }
+    }
+
     override func mouseDragged(with event: NSEvent) {
         let x = convert(event.locationInWindow, from: nil).x
         switch drag {
         case .playhead:
             model?.perform(.setPlayhead(layout.time(atX: x)))
-        case .edge(let segment, let edge, let from, let downX, let held):
-            let time = held.time(from, movedBy: x - downX)
+        case .edge(let segment, let edge, let from, let downX):
+            let time = layout.time(from, movedBy: x - downX)
             model?.perform(edge == .start ? .setSegmentStart(index: segment, time) : .setSegmentEnd(index: segment, time))
             showEdge(edge, ofSegment: segment)
+            lastDragX = x
+            magnifyAfterPause()
         case nil:
             break
         }
     }
 
     override func mouseUp(with event: NSEvent) {
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(magnifyAroundDraggedEdge), object: nil)
         if case .edge = drag { model?.endGesture() }
         drag = nil
+        magnified = nil
+        needsDisplay = true
+        window?.invalidateCursorRects(for: self)
+    }
+
+    /// Starts the wait again; when the pointer has held still for the whole of it, the timeline is magnified.
+    private func magnifyAfterPause() {
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(magnifyAroundDraggedEdge), object: nil)
+        guard magnified == nil else { return }
+        // The pointer is tracked in a run loop mode of its own, so the default mode would not fire until release.
+        perform(#selector(magnifyAroundDraggedEdge), with: nil, afterDelay: Self.pauseBeforeMagnifying, inModes: [.common])
+    }
+
+    /// Magnifies the timeline around the dragged edge, which stays where it is drawn.
+    @objc private func magnifyAroundDraggedEdge() {
+        guard case .edge(let segment, let edge, _, _) = drag, segments.indices.contains(segment) else { return }
+        let layout = self.layout
+        let scale = Self.magnifiedFrameWidth * frameRate
+        guard scale > layout.pointsPerSecond else { return }
+        let time = edge == .start ? segments[segment].start : segments[segment].end
+        magnified = layout.zoomed(to: scale, keeping: time, atX: layout.x(for: time))
+        drag = .edge(segment: segment, edge, from: time, downX: lastDragX)
         needsDisplay = true
     }
 

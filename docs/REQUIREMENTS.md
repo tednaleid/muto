@@ -74,7 +74,7 @@ One window per source, dark appearance, top to bottom:
    - Left: tools. Select (A), Blade (B), Crop (C), Text (T). The active tool is highlighted.
    - Centre: play/pause and a monospaced timecode "current / total".
    - Right: size readout ("2.31 MB exact" or "≈ 2.0 MB estimate"), settings toggle (sliders icon), Export… button (accent colour).
-4. **Timeline:** a time ruler; a caption track and a zoom track (each present once it has content or the user adds to it); a filmstrip track of thumbnails drawn as rounded segments separated by small gaps at each cut; a playhead spanning the tracks. A one-line hint under the tracks describes the selection ("Segment 2 of 3 selected · 1.9 s · ⌫ to delete").
+4. **Timeline:** a time ruler; a caption track and a zoom track (each present once it has content or the user adds to it); a filmstrip track of thumbnails of the whole source, on which each segment has a frame with a grabber at each end and each cut is dimmed and without colour; a playhead spanning the tracks. A one-line hint under the tracks describes the selection ("Segment 2 of 3 selected · 1.9 s · ⌫ to delete").
 
 ### Settings panel
 
@@ -86,8 +86,13 @@ One window per source, dark appearance, top to bottom:
 ### Timeline behaviour
 
 - Blade tool: clicking the filmstrip (or a "split at playhead" shortcut) splits the segment under the playhead.
-- Select tool: click a segment to select it; ⌫ deletes it and the remaining segments close up; dragging a segment edge trims that side.
-- The timeline shows **source time**. Cuts disappear from the filmstrip (segments close up) but the ruler labels remain source times.
+- The timeline shows **source time**, and the whole source always spans its width. Trimming does not rescale it.
+- Each segment has a frame with a grabber at each end: grey, or the accent colour when the segment is selected. A cut keeps its thumbnails, dimmed and without colour, and has no frame.
+- Select tool: click a segment or one of its grabbers to select the segment; ⌫ deletes it, leaving a cut. Click a cut to select it; ⌫ or a double-click restores it, making the segments beside it one.
+- Dragging a grabber into its own segment trims it and leaves a cut. Dragging it outward takes back a cut and stops at the next segment; if the two segments touched when the drag began, it moves the split between them instead. Every segment keeps at least one source frame.
+- Double-clicking a grabber removes the split or the cut it borders.
+- Holding the pointer still for half a second during a grabber drag magnifies the timeline around that edge, to about 8 points for each source frame, until the pointer is released.
+- The playhead can be placed anywhere in the source, cuts included. Playback started in a cut begins at the next segment.
 - Zoom track: a region is a bar on the zoom track labelled with its zoom percentage. Drag the bar to move it in time, drag its ends to change its range. With a region selected, a viewport rectangle locked to the output aspect ratio appears over the preview; drag it to move, drag a corner to resize. A toggle switches the preview between "show the zoomed result" and "show the whole frame with the rectangle".
 - Crop tool: a crop rectangle with handles over the preview; Return applies, Escape cancels.
 

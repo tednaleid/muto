@@ -1,18 +1,16 @@
-// ABOUTME: What the timeline draws over its segments: thumbnail tiles and ruler ticks.
+// ABOUTME: What the timeline draws along the source: thumbnail tiles and ruler ticks.
 // ABOUTME: Both sit on a grid in source time, so they stay put while a segment's edge is dragged.
 
 import Foundation
 
 public struct ThumbnailTile: Equatable, Sendable {
-    public var segment: Int
     /// The source time of the frame to show. It is a whole multiple of a power of two seconds at or before
     /// the tile's own time, so a small change of scale shows the same frames.
     public var time: Time
-    /// The tile's left edge. It may lie before its segment's start; the view clips each tile to its segment.
+    /// The tile's left edge.
     public var x: Double
 
-    public init(segment: Int, time: Time, x: Double) {
-        self.segment = segment
+    public init(time: Time, x: Double) {
         self.time = time
         self.x = x
     }
@@ -29,48 +27,34 @@ private let rulerIntervals: [Double] = [
 ]
 
 extension TimelineLayout {
-    /// The whole multiples of `interval` in each segment, start included and end excluded.
-    private func gridTimes(every interval: Double, in segment: TimeRange) -> [Time] {
-        guard interval > 0 else { return [] }
-        let first = Int((segment.start.seconds / interval).rounded(.up))
+    /// The whole multiples of `interval` in the part of the source drawn between two positions.
+    /// With `leading`, the multiple at or before the first drawn time is included, so the cell it starts is covered.
+    private func gridTimes(every interval: Double, visible: ClosedRange<Double>, leading: Bool) -> [Time] {
+        guard interval > 0, pointsPerSecond > 0 else { return [] }
+        let start = time(atX: visible.lowerBound).seconds
+        let end = time(atX: visible.upperBound).seconds
+        guard end > start else { return [] }
+        let first = Int((start / interval).rounded(leading ? .down : .up))
         return (first...).lazy
             .map { Time(seconds: Double($0) * interval) }
-            .prefix { $0 < segment.end }
+            .prefix { $0.seconds < end }
             .map { $0 }
     }
 
-    /// Tiles `width` points wide that cover every segment and reach into `visible`.
+    /// Tiles `width` points wide on a grid in source time, covering the part of the source drawn in `visible`.
     public func thumbnailTiles(width: Double, visible: ClosedRange<Double>) -> [ThumbnailTile] {
         guard pointsPerSecond > 0, width > 0 else { return [] }
         let interval = width / pointsPerSecond
         let step = pow(2, log2(interval).rounded(.down))
-        var tiles: [ThumbnailTile] = []
-        for (index, segment) in segments.enumerated() {
-            let start = span(ofSegment: index).lowerBound
-            let cellStart = Time(seconds: (segment.start.seconds / interval).rounded(.down) * interval)
-            let times = (cellStart < segment.start ? [cellStart] : []) + gridTimes(every: interval, in: segment)
-            for time in times {
-                let x = start + (time.seconds - segment.start.seconds) * pointsPerSecond
-                if x + width >= visible.lowerBound, x <= visible.upperBound {
-                    let shown = Time(seconds: (time.seconds / step).rounded(.down) * step)
-                    tiles.append(ThumbnailTile(segment: index, time: shown, x: x))
-                }
-            }
+        return gridTimes(every: interval, visible: visible, leading: true).map { time in
+            ThumbnailTile(time: Time(seconds: (time.seconds / step).rounded(.down) * step), x: x(for: time))
         }
-        return tiles
     }
 
-    /// Ticks on round source times, no closer together than `minimumSpacing` points.
-    public func rulerTicks(minimumSpacing: Double) -> [RulerTick] {
+    /// Ticks on round source times in `visible`, no closer together than `minimumSpacing` points.
+    public func rulerTicks(minimumSpacing: Double, visible: ClosedRange<Double>) -> [RulerTick] {
         guard pointsPerSecond > 0 else { return [] }
         let interval = rulerIntervals.first { $0 * pointsPerSecond >= minimumSpacing } ?? rulerIntervals[rulerIntervals.count - 1]
-        var ticks: [RulerTick] = []
-        for (index, segment) in segments.enumerated() {
-            let start = span(ofSegment: index).lowerBound
-            for time in gridTimes(every: interval, in: segment) {
-                ticks.append(RulerTick(time: time, x: start + (time.seconds - segment.start.seconds) * pointsPerSecond))
-            }
-        }
-        return ticks
+        return gridTimes(every: interval, visible: visible, leading: false).map { RulerTick(time: $0, x: x(for: $0)) }
     }
 }

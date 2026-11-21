@@ -78,9 +78,9 @@ struct MutoApp: App {
                 Divider()
                 Button("Split at Playhead") { model.perform(.splitAtPlayhead) }
                     .keyboardShortcut("b")
-                Button("Delete Segment") { model.perform(.deleteSelectedSegment) }
+                Button(model.selectedCut == nil ? "Delete Segment" : "Restore Cut") { model.perform(.deleteSelection) }
                     .keyboardShortcut(.delete, modifiers: [])
-                    .disabled(model.selectedSegment == nil || model.segments.count < 2)
+                    .disabled(model.selectedCut == nil && (model.selectedSegment == nil || model.segments.count < 2))
             }
         }
     }
