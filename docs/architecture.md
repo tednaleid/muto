@@ -36,7 +36,7 @@ Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-
 
 - All rounding lives in the planner: frame sampling, delay quantisation, output size.
 - Delay quantisation depends on the output format. The planner takes a timing model (delay unit and minimum delay) for the format; the GIF rules apply only to GIF.
-- The preview, the size estimate, the CLI and export all consume the same plan. The preview displays frames pulled through the same `FrameRenderer` that export uses.
+- The preview, the size estimate, the CLI and export all consume the same plan. The preview displays frames pulled through the same `FrameRenderer` that export uses. During playback the frames come from the renderer's `SequentialFrameReader`, which reads them in order; for video it decodes the file as a stream, because seeking for each frame cannot keep up with playback.
 - There is one frame port, not a source port and a compositor port. Passing full-size frames between two ports as bytes would copy every frame twice; the video and GIF sources and the compositor are details inside the adapter.
 
 ## Long sources

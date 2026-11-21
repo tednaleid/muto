@@ -36,6 +36,8 @@ final class AppModel {
     private var playback: Task<Void, Never>?
     /// The project whose plan is being played.
     private var playingProject: Project?
+    /// Reads the frames of the playback in progress, in order.
+    private var playbackReader: (any SequentialFrameReader)?
     private var isRenderingPreview = false
     private var previewIsStale = false
 
@@ -44,9 +46,6 @@ final class AppModel {
         didSet { if previewArea != oldValue { refreshPreview() } }
     }
     var displayScale = 2.0
-
-    /// Frames are rendered no larger than this during playback, so that they keep up.
-    private static let playbackMaxDimension = 960
 
     /// The size of a source frame in pixels.
     var sourceSize: PixelSize? { source?.renderer.info.pixelSize }
@@ -170,9 +169,16 @@ final class AppModel {
         // As many pixels as the preview shows, and never more than the source has.
         let full = source.renderer.info.pixelSize
         let shown = Int((Double(max(full.width, full.height)) * previewScale).rounded(.up))
-        let size = full.scaled(toFit: isPlaying ? min(shown, Self.playbackMaxDimension) : shown)
+        let size = full.scaled(toFit: shown)
+        let reader = playbackReader
         Task {
-            let image = try? await source.renderer.frame(at: time, size: size).makeCGImage()
+            // Playback reads its frames in order; anything else asks the renderer for the one frame.
+            let frame = if let reader {
+                try? await reader.frame(at: time, size: size)
+            } else {
+                try? await source.renderer.frame(at: time, size: size)
+            }
+            let image = try? frame?.makeCGImage()
             if let image, self.source?.url == source.url {
                 previewImage = image
             }
@@ -190,14 +196,16 @@ final class AppModel {
         let wasPlaying = isPlaying
         playback?.cancel()
         playback = nil
+        playbackReader = nil
         isPlaying = false
         guard playing, let editor = source?.editor, let plan = try? editor.plan(timing: .gif) else {
-            // The last frame of playback was rendered small; show it at full size.
+            // Playback may have skipped the frame at the playhead, and its reader converts colour more roughly.
             if wasPlaying { refreshPreview() }
             return
         }
         isPlaying = true
         playingProject = editor.project
+        playbackReader = source?.renderer.makeSequentialReader()
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
         playback = Task {

@@ -6,4 +6,29 @@ public protocol FrameRenderer: Sendable {
 
     /// The source frame whose display interval contains `sourceTime`, scaled to `size`.
     func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer
+
+    /// A reader for playback, which asks for frames in order and needs them quickly.
+    func makeSequentialReader() -> any SequentialFrameReader
+}
+
+/// Frames asked for one after another in increasing source time, as playback asks for them.
+/// A time earlier than the one before, or far ahead of it, is allowed and costs a new start.
+public protocol SequentialFrameReader: Sendable {
+    /// The source frame whose display interval contains `sourceTime`, scaled to `size`.
+    func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer
+}
+
+extension FrameRenderer {
+    /// A renderer with no faster way to read frames in order reads each one as usual.
+    public func makeSequentialReader() -> any SequentialFrameReader {
+        RendererSequentialReader(renderer: self)
+    }
+}
+
+private struct RendererSequentialReader<Renderer: FrameRenderer>: SequentialFrameReader {
+    let renderer: Renderer
+
+    func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
+        try await renderer.frame(at: sourceTime, size: size)
+    }
 }

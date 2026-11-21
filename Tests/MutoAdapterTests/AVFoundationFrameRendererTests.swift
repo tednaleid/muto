@@ -109,6 +109,33 @@ struct AVFoundationFrameRendererTests {
         #expect(dominantChannel(frame) == "red")
     }
 
+    @Test("a sequential reader gives the same frames as the renderer, going forward, across a jump, and back")
+    func sequentialReader() async throws {
+        let colors = [red, green, blue] + Array(repeating: red, count: 20) + [green, blue]
+        let url = try await writeVideo(colors: colors)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let reader = try await AVFoundationFrameRenderer(url: url).makeSequentialReader()
+        func channel(_ seconds: Double) async throws -> String {
+            dominantChannel(try await reader.frame(at: Time(seconds: seconds), size: fullSize))
+        }
+        #expect(try await channel(0) == "red")
+        #expect(try await channel(0.19) == "green")
+        #expect(try await channel(0.2) == "blue")
+        #expect(try await channel(2.35) == "green")
+        #expect(try await channel(2.5) == "blue")
+        #expect(try await channel(0.1) == "green")
+    }
+
+    @Test("a sequential reader scales to the requested size")
+    func sequentialReaderScales() async throws {
+        let url = try await writeVideo(colors: [red, green])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let reader = try await AVFoundationFrameRenderer(url: url).makeSequentialReader()
+        let frame = try await reader.frame(at: Time(seconds: 0.1), size: PixelSize(width: 32, height: 24))
+        #expect(frame.size == PixelSize(width: 32, height: 24))
+        #expect(dominantChannel(frame) == "green")
+    }
+
     @Test("a file that is not a video is rejected")
     func notAVideo() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-\(UUID().uuidString).mp4")

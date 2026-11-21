@@ -55,5 +55,9 @@ public struct AVFoundationFrameRenderer: FrameRenderer {
         return try PixelBuffer(drawing: image, size: size)
     }
 
+    public func makeSequentialReader() -> any SequentialFrameReader {
+        AVFoundationSequentialReader(asset: asset, latestTime: max(0, info.duration.seconds - Self.endMargin))
+    }
+
     private static let endMargin = 0.001
 }
