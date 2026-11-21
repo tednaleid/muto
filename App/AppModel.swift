@@ -34,6 +34,8 @@ final class AppModel {
     /// Bumped on every editor change, so views that read editor state are redrawn.
     private var revision = 0
     private var playback: Task<Void, Never>?
+    /// The project whose plan is being played.
+    private var playingProject: Project?
     private var isRenderingPreview = false
     private var previewIsStale = false
 
@@ -42,6 +44,9 @@ final class AppModel {
         didSet { if previewArea != oldValue { refreshPreview() } }
     }
     var displayScale = 2.0
+
+    /// Frames are rendered no larger than this during playback, so that they keep up.
+    private static let playbackMaxDimension = 960
 
     /// The size of a source frame in pixels.
     var sourceSize: PixelSize? { source?.renderer.info.pixelSize }
@@ -132,7 +137,9 @@ final class AppModel {
         source?.editor.perform(action)
     }
 
+    /// Playback stops for a drag, so the preview shows the edge being moved.
     func beginGesture() {
+        setPlaying(false)
         source?.editor.beginGesture()
     }
 
@@ -142,6 +149,10 @@ final class AppModel {
 
     private func editorChanged() {
         revision += 1
+        // Playback follows one plan; an edit made while playing needs a plan of its own.
+        if isPlaying, let project = source?.editor.project, project != playingProject {
+            setPlaying(true)
+        }
         refreshPreview()
     }
 
@@ -158,7 +169,8 @@ final class AppModel {
         let time = source.editor.playhead
         // As many pixels as the preview shows, and never more than the source has.
         let full = source.renderer.info.pixelSize
-        let size = full.scaled(toFit: Int((Double(max(full.width, full.height)) * previewScale).rounded(.up)))
+        let shown = Int((Double(max(full.width, full.height)) * previewScale).rounded(.up))
+        let size = full.scaled(toFit: isPlaying ? min(shown, Self.playbackMaxDimension) : shown)
         Task {
             let image = try? await source.renderer.frame(at: time, size: size).makeCGImage()
             if let image, self.source?.url == source.url {
@@ -175,31 +187,47 @@ final class AppModel {
     // MARK: Playback
 
     func setPlaying(_ playing: Bool) {
+        let wasPlaying = isPlaying
         playback?.cancel()
         playback = nil
         isPlaying = false
-        guard playing, let editor = source?.editor, let plan = try? editor.plan(timing: .gif) else { return }
+        guard playing, let editor = source?.editor, let plan = try? editor.plan(timing: .gif) else {
+            // The last frame of playback was rendered small; show it at full size.
+            if wasPlaying { refreshPreview() }
+            return
+        }
         isPlaying = true
+        playingProject = editor.project
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
         playback = Task {
+            let clock = ContinuousClock()
+            // When the frame on show is due to be replaced. Kept as a running total so playback keeps time.
+            var due = clock.now
             while !Task.isCancelled {
                 let frame = plan.frames[index]
                 editor.setPlayhead(frame.sourceTime)
                 let shown = editor.playhead
-                try? await Task.sleep(for: .seconds(frame.delay.seconds))
+                due += .seconds(frame.delay.seconds)
+                try? await clock.sleep(until: due)
                 // A playhead that is no longer where playback put it was moved by the user; carry on from there.
                 if editor.playhead != shown {
                     index = plan.frameIndex(forSourceTime: editor.playbackStart)
+                    due = clock.now
                     continue
                 }
                 index += 1
+                // Frames whose time has already passed are skipped.
+                while index < plan.frames.count - 1, due + .seconds(plan.frames[index].delay.seconds) < clock.now {
+                    due += .seconds(plan.frames[index].delay.seconds)
+                    index += 1
+                }
                 if index == plan.frames.count {
                     guard plan.loopsForever else { break }
                     index = 0
                 }
             }
-            if !Task.isCancelled { isPlaying = false }
+            if !Task.isCancelled { setPlaying(false) }
         }
     }
 

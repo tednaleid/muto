@@ -50,6 +50,10 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if model.hasSource { model.setPlaying(!model.isPlaying) }
+        }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             model.previewArea = PointSize(width: size.width, height: size.height)
             model.displayScale = displayScale
