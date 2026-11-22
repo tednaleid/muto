@@ -81,6 +81,10 @@ Built so far: output size (width, height or scale), frame rate, loop mode with t
 ## M9 · Size estimate and exact preview
 
 - Sampled size estimate with debounce (F13).
+  - Built ahead of its turn, in Core and as `muto render --estimate`: three runs of five consecutive frames, scaled up to the plan. Not yet shown in the app.
+  - Measured on fifteen cases from the sample clips against real exports. It runs in about a second and lands within 10% on ten cases, but misses by 20% to 40% on five (a talking head, a screen recording, `meme1.mp4` at quality 60 and two of `limn.mp4`). More runs do not fix it: one frame at a scene cut costs five times its neighbours, and a fresh run's first two or three frames come out 10% to 30% cheaper than they do in the whole file.
+  - A second method was tried on paper from real per-frame sizes: encode every frame at a quarter of the width as a profile of the clip, and scale the profile up from five full-size runs. Its worst error on the twelve cases it could be checked on was 5%. It needs every frame decoded, which today takes as long as an export.
+  - Export reads each frame by seeking. Read in order instead, the same exports took about half the time (6.7 s to 3.1 s, 11.2 s to 6.1 s, 5.2 s to 2.1 s), but the in-order reader converts colour differently and the files came out 2% to 12% larger, so it is not a drop-in change.
 - Background full encode, cancelled by any edit; exact preview playback; exact size; status pill (F14).
 - Export, Copy and drag-out reuse the encoded bytes (F15).
 - A byte limit that searches scale, frame rate and quality to fit (F16).

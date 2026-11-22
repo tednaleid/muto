@@ -42,10 +42,19 @@ struct Render: AsyncParsableCommand {
     @Flag(help: "Replace the output file if it exists.")
     var overwrite = false
 
+    @Flag(help: "Print an estimate of the output's size in bytes, from a sample of its frames, and write no output.")
+    var estimate = false
+
+    @Option(help: .hidden)
+    var estimateRuns: Int = SizeSampling.standard.runs
+
+    @Option(help: .hidden)
+    var estimateRunLength: Int = SizeSampling.standard.runLength
+
     func run() async throws {
         let sourceURL = URL(fileURLWithPath: source)
         let outputURL = output.map { URL(fileURLWithPath: $0) } ?? defaultOutputURL(forSource: sourceURL, fileExtension: "gif")
-        if FileManager.default.fileExists(atPath: outputURL.path), !overwrite {
+        if !estimate, FileManager.default.fileExists(atPath: outputURL.path), !overwrite {
             throw ValidationError("\(outputURL.path) exists. Pass --overwrite to replace it.")
         }
 
@@ -67,6 +76,17 @@ struct Render: AsyncParsableCommand {
                 FileHandle.standardError.write(Data("\(problem.keyPath): \(problem.message)\n".utf8))
             }
             throw ExitCode(2)
+        }
+
+        if estimate {
+            let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("muto-estimate-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: scratch) }
+            print(try await estimateSize(
+                of: plan, quality: project.quality, renderer: renderer, encoder: encoder.encoder, scratch: scratch,
+                sampling: SizeSampling(runs: estimateRuns, runLength: estimateRunLength)
+            ))
+            return
         }
 
         try await export(plan, quality: project.quality, renderer: renderer, encoder: encoder.encoder, to: outputURL) { done, total in

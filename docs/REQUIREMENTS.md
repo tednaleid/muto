@@ -136,7 +136,7 @@ muto info   <source> [--json]
 muto init   <source>            # print a project file with defaults for this source
 ```
 
-- `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop none|forever|palindrome`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--format`, `--encoder`, `--overwrite`.
+- `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop none|forever|palindrome`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--format`, `--encoder`, `--overwrite`. `--estimate` prints an estimate of the output's size in bytes and writes no output.
 - Precedence: built-in defaults < project file < command-line flags.
 - With `--project` and no `<source>`, use the `source` named in the project file, resolved relative to that file.
 - Default output path: `<source name>-edited.<ext>` beside the source. Refuse to overwrite unless `--overwrite`.
