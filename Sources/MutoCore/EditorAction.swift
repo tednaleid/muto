@@ -19,11 +19,17 @@ public enum EditorAction: Equatable, Sendable {
     case step(frames: Int)
     case undo
     case redo
+    case setOutputWidth(Int)
+    case setOutputHeight(Int)
+    case setOutputScale(Double)
+    case setFrameRate(FrameRate?)
 
     /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
     /// `select` with no value selects nothing. `select-cut` and `join` take an index. `segment-start` and `segment-end` take an index, then seconds.
+    /// `width` and `height` take pixels, `scale` a multiple of the source's size, and `fps` a rate or no value for the default.
     public init?(name: String, values: [Double]) {
-        if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values) {
+        if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values)
+            ?? Self.outputAction(name: name, values: values) {
             self = action
             return
         }
@@ -49,6 +55,17 @@ public enum EditorAction: Equatable, Sendable {
         case "delete": return .deleteSelection
         case "undo": return .undo
         case "redo": return .redo
+        default: return nil
+        }
+    }
+
+    private static func outputAction(name: String, values: [Double]) -> EditorAction? {
+        switch (name, values.first, values.count) {
+        case ("fps", nil, 0): return .setFrameRate(nil)
+        case ("fps", let rate?, 1): return .setFrameRate(.fixed(rate))
+        case ("scale", let scale?, 1): return .setOutputScale(scale)
+        case ("width", let width?, 1): return Int(exactly: width).map(EditorAction.setOutputWidth)
+        case ("height", let height?, 1): return Int(exactly: height).map(EditorAction.setOutputHeight)
         default: return nil
         }
     }
@@ -92,6 +109,16 @@ extension Editor {
         case .deleteSelection: deleteSelection()
         case .setSegmentStart(let index, let time): setStart(ofSegment: index, to: time)
         case .setSegmentEnd(let index, let time): setEnd(ofSegment: index, to: time)
+        default: performOutputEdit(action)
+        }
+    }
+
+    private func performOutputEdit(_ action: EditorAction) {
+        switch action {
+        case .setOutputWidth(let width): setOutputWidth(width)
+        case .setOutputHeight(let height): setOutputHeight(height)
+        case .setOutputScale(let scale): setOutputScale(scale)
+        case .setFrameRate(let rate): setFrameRate(rate)
         default: break
         }
     }

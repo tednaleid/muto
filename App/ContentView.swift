@@ -1,4 +1,4 @@
-// ABOUTME: The window's layout: preview, a transport row, and the timeline bar.
+// ABOUTME: The window's layout: preview with the settings panel over it, a transport row, and the timeline bar.
 // ABOUTME: It reads the model and forwards user input as editor actions.
 
 import MutoCore
@@ -50,8 +50,16 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if model.showsSettings, model.hasSource {
+                SettingsPanel(model: model)
+                    .padding(12)
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture {
+            // A click on the preview also takes the keyboard back from a text field.
+            NSApp.keyWindow?.makeFirstResponder(nil)
             if model.hasSource { model.setPlaying(!model.isPlaying) }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
@@ -95,6 +103,13 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
+            Button {
+                model.showsSettings.toggle()
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+            }
+            .accessibilityLabel(model.showsSettings ? "Hide Settings" : "Show Settings")
+            .disabled(!model.hasSource)
             Button("Export…") { model.chooseExportDestination() }
                 .buttonStyle(.borderedProminent)
                 .tint(selectionTint)
@@ -103,9 +118,9 @@ struct ContentView: View {
         .padding(12)
     }
 
-    /// The length of the kept footage and the source's size in pixels, with the scale it is shown at when that is not full size.
+    /// The length of the kept footage and the output's size in pixels, with the scale it is shown at when that is not full size.
     private var editSummary: String {
-        guard let size = model.sourceSize else { return "" }
+        guard let size = model.outputSize else { return "" }
         let kept = model.segments.reduce(0) { $0 + $1.duration.seconds }
         let percent = Int((model.previewScale * 100).rounded())
         let shown = percent == 100 ? "" : String(format: " \u{00B7} shown at %d%%", percent)

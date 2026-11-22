@@ -50,12 +50,19 @@ final class AppModel {
     /// The size of a source frame in pixels.
     var sourceSize: PixelSize? { source?.renderer.info.pixelSize }
 
-    /// Screen pixels per source pixel in the preview; 1 is full size.
+    /// Screen pixels per output pixel in the preview; 1 is full size.
     var previewScale: Double {
-        sourceSize.map { PreviewFit.scale(of: $0, shownIn: previewArea, displayScale: displayScale) } ?? 0
+        outputSize.map { PreviewFit.scale(of: $0, shownIn: previewArea, displayScale: displayScale) } ?? 0
     }
 
     var hasSource: Bool { source != nil }
+
+    /// Whether the settings panel is open. Kept between launches.
+    var showsSettings = UserDefaults.standard.bool(forKey: "showsSettings") {
+        didSet { UserDefaults.standard.set(showsSettings, forKey: "showsSettings") }
+    }
+    /// Whether a text field has the keyboard, so single-key shortcuts must not take what is typed.
+    var isTyping = false
 
     private var editor: Editor? {
         _ = revision
@@ -71,6 +78,14 @@ final class AppModel {
     var canUndo: Bool { editor?.canUndo ?? false }
     var canRedo: Bool { editor?.canRedo ?? false }
     var project: Project? { editor?.project }
+    var outputSize: PixelSize? { editor?.outputSize }
+
+    /// How the frame rate picker names the default for the source.
+    var defaultFrameRateLabel: String {
+        guard let info = source?.renderer.info, info.frameDurations == nil else { return "Source frames" }
+        let rate = defaultFrameRate(forNominalRate: info.nominalFrameRate)
+        return "Automatic (\(rate.formatted(.number.precision(.fractionLength(0...2)))) fps)"
+    }
 
     func plan() throws -> RenderPlan? {
         try editor?.plan(timing: .gif)
@@ -166,8 +181,8 @@ final class AppModel {
         guard let source else { return }
         isRenderingPreview = true
         let time = source.editor.playhead
-        // As many pixels as the preview shows, and never more than the source has.
-        let full = source.renderer.info.pixelSize
+        // As many pixels as the preview shows, and never more than the output has.
+        let full = source.editor.outputSize
         let shown = Int((Double(max(full.width, full.height)) * previewScale).rounded(.up))
         let size = full.scaled(toFit: shown)
         let reader = playbackReader

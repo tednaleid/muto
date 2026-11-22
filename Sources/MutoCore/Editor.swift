@@ -136,12 +136,19 @@ public final class Editor {
 
     /// Replaces the segments as one undo step, and sets the selection that goes with them.
     func apply(_ segments: [TimeRange], selecting selection: Int?) {
-        var edited = project
         let whole = [TimeRange(start: .zero, end: source.duration)]
-        edited.segments = segments == whole ? nil : segments
-        guard edited != project else { return }
+        let kept = segments == whole ? nil : segments
+        guard kept != project.segments else { return }
         selectedSegment = selection
         selectedCut = nil
+        edit { $0.segments = kept }
+    }
+
+    /// Changes the project as one undo step. A change that leaves the project as it was does nothing.
+    func edit(_ change: (inout Project) -> Void) {
+        var edited = project
+        change(&edited)
+        guard edited != project else { return }
         if projectAtGestureStart == nil {
             undoStack.append(project)
             redoStack.removeAll()

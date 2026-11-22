@@ -67,6 +67,8 @@ Built, and checked in the running app through `just inspect-*`. After the owner 
 
 ## M7 · Frame and output settings
 
+Built so far: output size (width, height or scale) and frame rate, in the planner, on the CLI (`--width`, `--height`, `--scale`, `--fps`) and in the app's settings panel. The panel is toggled by the sliders button or Command-I and holds only Size and Frame rate. The preview shows the output's pixels, so a smaller output looks softer. Not yet checked: typing in the panel's fields, which only the owner can try.
+
 - Crop with an aspect-ratio lock (F8), output size (F10), speed (F5), frame rate (F6), loop mode (F7), quality (F11).
 - Settings panel as a plain toggle. Space rules 12 to 14, time rules 4 and 10.
 - CLI flags for the same settings.

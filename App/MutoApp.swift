@@ -56,31 +56,43 @@ struct MutoApp: App {
                     .keyboardShortcut("z", modifiers: [.command, .shift])
                     .disabled(!model.canRedo)
             }
+            CommandGroup(before: .toolbar) {
+                Button(model.showsSettings ? "Hide Settings" : "Show Settings") { model.showsSettings.toggle() }
+                    .keyboardShortcut("i")
+                    .disabled(!model.hasSource)
+            }
             CommandMenu("Playback") {
                 Button(model.isPlaying ? "Pause" : "Play") { model.setPlaying(!model.isPlaying) }
                     .keyboardShortcut(.space, modifiers: [])
+                    .disabled(model.isTyping)
                 Button("Step Forward") { model.perform(.step(frames: 1)) }
                     .keyboardShortcut(.rightArrow, modifiers: [])
+                    .disabled(model.isTyping)
                 Button("Step Back") { model.perform(.step(frames: -1)) }
                     .keyboardShortcut(.leftArrow, modifiers: [])
+                    .disabled(model.isTyping)
             }
             CommandMenu("Trim") {
                 Button("Set Start at Playhead") { model.perform(.setTrimStartAtPlayhead) }
                     .keyboardShortcut("i", modifiers: [])
+                    .disabled(model.isTyping)
                 Button("Set End at Playhead") { model.perform(.setTrimEndAtPlayhead) }
                     .keyboardShortcut("o", modifiers: [])
+                    .disabled(model.isTyping)
             }
             CommandMenu("Segment") {
                 Button("Select Tool") { model.tool = .select }
                     .keyboardShortcut("a", modifiers: [])
+                    .disabled(model.isTyping)
                 Button("Blade Tool") { model.tool = .blade }
                     .keyboardShortcut("b", modifiers: [])
+                    .disabled(model.isTyping)
                 Divider()
                 Button("Split at Playhead") { model.perform(.splitAtPlayhead) }
                     .keyboardShortcut("b")
                 Button(model.selectedCut == nil ? "Delete Segment" : "Restore Cut") { model.perform(.deleteSelection) }
                     .keyboardShortcut(.delete, modifiers: [])
-                    .disabled(model.selectedCut == nil && (model.selectedSegment == nil || model.segments.count < 2))
+                    .disabled(model.isTyping || (model.selectedCut == nil && (model.selectedSegment == nil || model.segments.count < 2)))
             }
         }
     }
