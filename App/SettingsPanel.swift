@@ -16,6 +16,8 @@ struct SettingsPanel: View {
     @State private var draftField: Field?
     @State private var draft = ""
 
+    /// The space between the edge of a bordered field and its text.
+    private static let fieldTextInset = 6.0
     private static let scales = [1, 0.75, 0.5, 1.0 / 3, 0.25]
     private static let rates: [Double] = [50, 30, 25, 24, 20, 15, 12, 10, 8, 5]
 
@@ -23,20 +25,12 @@ struct SettingsPanel: View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
             GridRow(alignment: .firstTextBaseline) {
                 Text("Size")
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        sizeField(.width)
-                        Text("\u{00D7}")
-                            .foregroundStyle(.secondary)
-                        sizeField(.height)
-                        scaleMenu
-                    }
-                    if let source = model.sourceSize {
-                        Text("Source \(Self.dimensions(source))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    sizeField(.width)
+                    Text("\u{00D7}")
+                        .foregroundStyle(.secondary)
+                    sizeField(.height)
+                    scaleMenu
                 }
             }
             GridRow {
@@ -55,7 +49,21 @@ struct SettingsPanel: View {
         .onDisappear { model.isTyping = false }
     }
 
+    /// A field for one side of the output, with the same side of the source under it, lined up with the field's text.
     private func sizeField(_ field: Field) -> some View {
+        VStack(alignment: .trailing, spacing: 3) {
+            sizeTextField(field)
+            if let source = model.sourceSize {
+                Text(String(field == .width ? source.width : source.height))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .padding(.trailing, Self.fieldTextInset)
+            }
+        }
+    }
+
+    private func sizeTextField(_ field: Field) -> some View {
         let text = Binding<String>(
             get: { draftField == field ? draft : String(size(of: field)) },
             set: { draft = $0.filter(\.isWholeNumber) }
