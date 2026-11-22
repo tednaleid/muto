@@ -10,7 +10,7 @@ contract_budget_seconds := "15"
 dev       := "localhost:9876"
 rank_port := "8765"
 sign_identity := env_var_or_default("MUTO_CODE_SIGN_IDENTITY", "-")
-xcb       := "xcodebuild -project muto.xcodeproj -scheme Muto -configuration Debug -destination 'platform=macOS,arch=arm64' SYMROOT=" + build_dir + ' CODE_SIGN_IDENTITY="' + sign_identity + '" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""'
+xcb       := "xcodebuild -project muto.xcodeproj -scheme Muto -configuration Debug -destination 'platform=macOS,arch=arm64' SYMROOT=" + build_dir + ' CODE_SIGN_IDENTITY="' + sign_identity + '" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" SWIFT_OPTIMIZATION_LEVEL=-O'
 
 default:
     @just --list
