@@ -119,7 +119,7 @@ struct SettingsPanel: View {
         )
         return Picker("Loop", selection: selection) {
             Text("Forever").tag(LoopMode.forever)
-            Text("Once").tag(LoopMode.none)
+            Text("None").tag(LoopMode.none)
             Text("Palindrome").tag(LoopMode.palindrome)
         }
         .labelsHidden()
