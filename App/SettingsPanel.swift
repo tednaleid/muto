@@ -21,14 +21,22 @@ struct SettingsPanel: View {
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
-            GridRow {
+            GridRow(alignment: .firstTextBaseline) {
                 Text("Size")
-                HStack(spacing: 6) {
-                    sizeField(.width)
-                    Text("\u{00D7}")
-                        .foregroundStyle(.secondary)
-                    sizeField(.height)
-                    scaleMenu
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        sizeField(.width)
+                        Text("\u{00D7}")
+                            .foregroundStyle(.secondary)
+                        sizeField(.height)
+                        scaleMenu
+                    }
+                    if let source = model.sourceSize {
+                        Text("Source \(Self.dimensions(source))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
                 }
             }
             GridRow {
@@ -80,11 +88,23 @@ struct SettingsPanel: View {
         } ?? 100
         return Menu("\(percent)%") {
             ForEach(Self.scales, id: \.self) { scale in
-                Button("\(Int((scale * 100).rounded()))%") { model.perform(.setOutputScale(scale)) }
+                Button(scaleLabel(scale)) { model.perform(.setOutputScale(scale)) }
             }
         }
         .monospacedDigit()
         .fixedSize()
+    }
+
+    /// A share of the source's size with the size it gives, as in "50% \u{00B7} 960 \u{00D7} 480".
+    private func scaleLabel(_ scale: Double) -> String {
+        let percent = "\(Int((scale * 100).rounded()))%"
+        guard let source = model.sourceSize else { return percent }
+        func scaled(_ length: Int) -> Int { max(1, Int((Double(length) * scale).rounded())) }
+        return "\(percent) \u{00B7} \(Self.dimensions(PixelSize(width: scaled(source.width), height: scaled(source.height))))"
+    }
+
+    private static func dimensions(_ size: PixelSize) -> String {
+        "\(size.width) \u{00D7} \(size.height)"
     }
 
     /// Nil stands for the source's default: its own frames for a GIF, or a rate worked out from the video's.
