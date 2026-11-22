@@ -46,6 +46,8 @@ final class AppModel {
         didSet { if previewArea != oldValue { refreshPreview() } }
     }
     var displayScale = 2.0
+    /// The output size the window was last fitted to.
+    private var fittedSize: PixelSize?
 
     /// The size of a source frame in pixels.
     var sourceSize: PixelSize? { source?.renderer.info.pixelSize }
@@ -101,12 +103,12 @@ final class AppModel {
         source = OpenSource(url: url, renderer: renderer, editor: editor, thumbnails: ThumbnailStore(renderer: renderer))
         errorMessage = nil
         previewImage = nil
-        fitWindow(to: renderer.info.pixelSize)
+        fittedSize = nil
         editorChanged()
     }
 
-    /// Resizes the window so the preview shows one source pixel per screen pixel, or as near as the screen allows.
-    private func fitWindow(to sourceSize: PixelSize) {
+    /// Resizes the window so the preview shows one output pixel per screen pixel, or as near as the screen allows.
+    private func fitWindow(to outputSize: PixelSize) {
         guard let window = NSApp.windows.first(where: { $0.isVisible && !($0 is NSPanel) }),
               let content = window.contentView, let screen = window.screen, previewArea.height > 0 else { return }
         // Everything in the window that is not the preview: the title bar, the transport and the timeline.
@@ -114,7 +116,7 @@ final class AppModel {
         let chromeWidth = window.frame.width - content.frame.width
         let visible = screen.visibleFrame
         let limit = PointSize(width: visible.width - chromeWidth, height: visible.height - chromeHeight)
-        let preview = PreviewFit.pointSize(of: sourceSize, displayScale: window.backingScaleFactor, limit: limit)
+        let preview = PreviewFit.pointSize(of: outputSize, displayScale: window.backingScaleFactor, limit: limit)
         let size = NSSize(
             width: max(window.minSize.width, preview.width + chromeWidth),
             height: max(window.minSize.height, preview.height + chromeHeight)
@@ -166,6 +168,11 @@ final class AppModel {
         // Playback follows one plan; an edit made while playing needs a plan of its own.
         if isPlaying, let project = source?.editor.project, project != playingProject {
             setPlaying(true)
+        }
+        // The window follows the output's size when that changes, and is the user's to resize in between.
+        if let outputSize, outputSize != fittedSize {
+            fittedSize = outputSize
+            fitWindow(to: outputSize)
         }
         refreshPreview()
     }

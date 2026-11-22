@@ -45,7 +45,7 @@ IDs are for reference in milestones.
 - **F7 Loop mode:** none (plays one time and stops), forever, palindrome (forward then backward, forever).
 - **F8 Crop** to a rectangle of the source, optionally locked to an aspect ratio.
 - **F9 Zoom regions.** Over a range of source time, show a smaller viewport of the crop, easing in and out. The output size and aspect ratio never change. Several regions may exist; adjacent regions with different viewports produce a pan.
-- **F10 Output size** by width, height or percentage, preserving aspect ratio.
+- **F10 Output size** by width, height or percentage, preserving aspect ratio. When the output size changes, the window resizes so the preview shows one output pixel per screen pixel, or as near as the screen and the window's minimum size allow; the user may then resize it freely.
 - **F11 Quality** 1 to 100. Advanced encoder options (lossy level, dithering, colour count) are exposed only where the active encoder supports them.
 - **F12 Captions:** text with a range of source time, position, size and colour.
 
