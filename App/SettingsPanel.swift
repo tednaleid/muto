@@ -27,8 +27,9 @@ struct SettingsPanel: View {
                 Text("Size")
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     sizeField(.width)
-                    Text("\u{00D7}")
-                        .foregroundStyle(.secondary)
+                    Image(systemName: "multiply")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityLabel("by")
                     sizeField(.height)
                     scaleMenu
                 }
