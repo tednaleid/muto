@@ -109,8 +109,31 @@ public struct TimelineLayout: Equatable, Sendable {
         span(of: segments[index])
     }
 
-    /// What a pointer at `x` would act on. A segment's edge is grabbed from inside the segment, within
-    /// `grabDistance` of the edge and never more than a third of the segment, so a narrow segment keeps a body.
+    /// The room beside an edge of a segment, up to the next segment or the end of the source.
+    private func room(besideSegment index: Int, _ edge: Edge) -> Double {
+        let span = span(ofSegment: index)
+        switch edge {
+        case .start:
+            return span.lowerBound - (index > 0 ? self.span(ofSegment: index - 1).upperBound : x(for: .zero))
+        case .end:
+            return (index < segments.count - 1 ? self.span(ofSegment: index + 1).lowerBound : x(for: duration)) - span.upperBound
+        }
+    }
+
+    /// The grabber at an edge of a segment, `width` wide and inside the segment. A segment narrower than three
+    /// grabbers has its grabber outside the edge where there is room for two grabbers beside it; without that
+    /// room the grabber stays inside and takes a third of the segment.
+    public func grabber(ofSegment index: Int, _ edge: Edge, width: Double) -> ClosedRange<Double> {
+        let span = span(ofSegment: index)
+        let length = span.upperBound - span.lowerBound
+        if length < 3 * width, room(besideSegment: index, edge) >= 2 * width {
+            return edge == .start ? span.lowerBound - width...span.lowerBound : span.upperBound...span.upperBound + width
+        }
+        let inner = min(width, length / 3)
+        return edge == .start ? span.lowerBound...span.lowerBound + inner : span.upperBound - inner...span.upperBound
+    }
+
+    /// What a pointer at `x` would act on. A segment's edge is grabbed anywhere on its grabber, `grabDistance` wide.
     /// It is also grabbed from just outside the segment, unless the position belongs to a neighbour's edge.
     public func target(atX x: Double, grabDistance: Double) -> Target {
         var nearest: EdgeHit?
@@ -118,10 +141,10 @@ public struct TimelineLayout: Equatable, Sendable {
         for index in segments.indices {
             let span = span(ofSegment: index)
             let inside = span.contains(x)
-            let reach = inside ? min(grabDistance, (span.upperBound - span.lowerBound) / 3) : grabDistance / 2
             for (edge, position) in [(Edge.start, span.lowerBound), (Edge.end, span.upperBound)] {
                 let hit = EdgeHit(target: .edge(segment: index, edge), distance: abs(x - position), inside: inside)
-                if hit.distance <= reach, nearest.map({ hit.beats($0) }) ?? true { nearest = hit }
+                let reached = grabber(ofSegment: index, edge, width: grabDistance).contains(x) || (!inside && hit.distance <= grabDistance / 2)
+                if reached, nearest.map({ hit.beats($0) }) ?? true { nearest = hit }
             }
             if inside { body = .body(segment: index) }
         }

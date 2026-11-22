@@ -94,12 +94,40 @@ struct TimelineLayoutTests {
         #expect(layout.target(atX: 360, grabDistance: 10) == .cut(1))
     }
 
-    @Test("a narrow segment keeps a body between its edges")
+    @Test("a narrow segment between segments that touch it keeps a body between its edges")
     func narrow() {
+        let narrow = TimelineLayout.fitting([range(0, 5), range(5, 5.3), range(5.3, 10)], duration: tenSeconds, width: 520, inset: 10)
+        #expect(narrow.target(atX: 261, grabDistance: 10) == .edge(segment: 1, .start))
+        #expect(narrow.target(atX: 267.5, grabDistance: 10) == .body(segment: 1))
+        #expect(narrow.target(atX: 274, grabDistance: 10) == .edge(segment: 1, .end))
+    }
+
+    @Test("a wide segment has its grabbers inside it")
+    func grabbersInside() {
+        #expect(layout.grabber(ofSegment: 0, .start, width: 10) == 60...70)
+        #expect(layout.grabber(ofSegment: 0, .end, width: 10) == 200...210)
+    }
+
+    @Test("a narrow segment beside cuts has its grabbers outside it, and all of the segment is its body")
+    func grabbersOutside() {
         let narrow = TimelineLayout.fitting([range(5, 5.3)], duration: tenSeconds, width: 520, inset: 10)
-        #expect(narrow.target(atX: 261, grabDistance: 10) == .edge(segment: 0, .start))
-        #expect(narrow.target(atX: 267.5, grabDistance: 10) == .body(segment: 0))
-        #expect(narrow.target(atX: 274, grabDistance: 10) == .edge(segment: 0, .end))
+        #expect(narrow.grabber(ofSegment: 0, .start, width: 10) == 250...260)
+        #expect(narrow.grabber(ofSegment: 0, .end, width: 10) == 275...285)
+        #expect(narrow.target(atX: 252, grabDistance: 10) == .edge(segment: 0, .start))
+        #expect(narrow.target(atX: 261, grabDistance: 10) == .body(segment: 0))
+        #expect(narrow.target(atX: 274, grabDistance: 10) == .body(segment: 0))
+        #expect(narrow.target(atX: 283, grabDistance: 10) == .edge(segment: 0, .end))
+        #expect(narrow.target(atX: 240, grabDistance: 10) == .cut(0))
+    }
+
+    @Test("a narrow segment's grabber stays inside it where there is no room for two grabbers beside it")
+    func grabbersWithoutRoom() {
+        // 0 to 0.3 starts at the start of the source; the cut from 0.3 to 0.6 is 15 points wide.
+        let crowded = TimelineLayout.fitting([range(0, 0.3), range(0.6, 0.9)], duration: tenSeconds, width: 520, inset: 10)
+        #expect(crowded.grabber(ofSegment: 0, .start, width: 10) == 10...15)
+        #expect(crowded.grabber(ofSegment: 0, .end, width: 10) == 20...25)
+        #expect(crowded.grabber(ofSegment: 1, .start, width: 10) == 40...45)
+        #expect(crowded.grabber(ofSegment: 1, .end, width: 10) == 55...65)
     }
 
     @Test("a position outside the source is outside")

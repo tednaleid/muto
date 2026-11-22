@@ -154,18 +154,20 @@ final class TimelineBarView: NSView {
 
     /// A frame around a segment with a grabber at each end: grey, or the accent colour when selected.
     private func drawFrame(aroundSegment index: Int, _ layout: TimelineLayout) {
-        var rect = rect(of: layout.span(ofSegment: index))
-        rect.size.width = max(rect.width, 2)
-        let grabber = min(Self.grabberWidth, rect.width / 3)
-        let frame = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
-        frame.append(NSBezierPath(roundedRect: rect.insetBy(dx: grabber, dy: Self.frameWidth), xRadius: 2, yRadius: 2))
+        // A narrow segment's grabbers can lie outside it, so the frame runs from grabber to grabber.
+        let start = layout.grabber(ofSegment: index, .start, width: Self.grabberWidth)
+        let end = layout.grabber(ofSegment: index, .end, width: Self.grabberWidth)
+        let outer = rect(of: start.lowerBound...max(end.upperBound, start.lowerBound + 2))
+        let opening = rect(of: start.upperBound...max(end.lowerBound, start.upperBound)).insetBy(dx: 0, dy: Self.frameWidth)
+        let frame = NSBezierPath(roundedRect: outer, xRadius: 4, yRadius: 4)
+        frame.append(NSBezierPath(roundedRect: opening, xRadius: 2, yRadius: 2))
         frame.windingRule = .evenOdd
         (index == selectedSegment ? NSColor.controlAccentColor : NSColor(white: 0.72, alpha: 1)).setFill()
         frame.fill()
-        guard grabber >= 6 else { return }
         NSColor(white: 0, alpha: 0.55).setFill()
-        for x in [rect.minX + grabber / 2, rect.maxX - grabber / 2] {
-            NSBezierPath(roundedRect: NSRect(x: x - 1, y: rect.midY - 7, width: 2, height: 14), xRadius: 1, yRadius: 1).fill()
+        for grabber in [start, end] where grabber.upperBound - grabber.lowerBound >= 6 {
+            let x = (grabber.lowerBound + grabber.upperBound) / 2
+            NSBezierPath(roundedRect: NSRect(x: x - 1, y: outer.midY - 7, width: 2, height: 14), xRadius: 1, yRadius: 1).fill()
         }
     }
 
@@ -197,10 +199,8 @@ final class TimelineBarView: NSView {
         }
         let layout = self.layout
         for index in segments.indices {
-            let span = layout.span(ofSegment: index)
-            let grabber = min(Self.grabberWidth, (span.upperBound - span.lowerBound) / 3)
-            for x in [span.lowerBound, span.upperBound - grabber] {
-                addCursorRect(NSRect(x: x, y: track.minY, width: grabber, height: track.height), cursor: .resizeLeftRight)
+            for edge in [TimelineLayout.Edge.start, .end] {
+                addCursorRect(rect(of: layout.grabber(ofSegment: index, edge, width: Self.grabberWidth)), cursor: .resizeLeftRight)
             }
         }
     }
