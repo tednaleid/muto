@@ -18,6 +18,9 @@ struct Render: AsyncParsableCommand {
     @Option(help: "The part to keep, as start:end in seconds. Either side may be omitted.")
     var trim: String?
 
+    @Option(help: "A part to keep, as start:end in seconds. Give it again for each part; the footage between them is cut. Not given with --trim.")
+    var segment: [String] = []
+
     @Option(help: "Output frames per second, or source to keep a GIF's own frames. Defaults to source for a GIF, and for a video to its rate divided by a whole number.")
     var fps: String?
 
@@ -61,7 +64,7 @@ struct Render: AsyncParsableCommand {
         let project: Project
         do {
             project = try RenderOptions(
-                trim: trim, fps: fps, loop: loopMode, quality: quality, width: width, height: height, scale: scale
+                trim: trim, segments: segment, fps: fps, loop: loopMode, quality: quality, width: width, height: height, scale: scale
             ).project()
         } catch {
             throw ValidationError(error.description)

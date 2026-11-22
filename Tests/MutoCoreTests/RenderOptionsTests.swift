@@ -37,6 +37,25 @@ struct RenderOptionsTests {
         #expect(try options.project() == expected)
     }
 
+    @Test("each segment option becomes one of the project's segments, in the order given")
+    func segments() throws {
+        let expected = Project(segments: [
+            TimeRange(start: Time(seconds: 6), end: Time(seconds: 12.4)),
+            TimeRange(start: .zero, end: Time(seconds: 4.1))
+        ])
+        #expect(try RenderOptions(segments: ["6:12.4", ":4.1"]).project() == expected)
+    }
+
+    @Test("segments and a trim are not given together")
+    func segmentsWithTrim() {
+        #expect(throws: OptionError.self) { try RenderOptions(trim: "1:2", segments: ["3:4"]).project() }
+    }
+
+    @Test("a segment that is not a time range is rejected")
+    func malformedSegment() {
+        #expect(throws: OptionError.self) { try RenderOptions(segments: ["1:2", "later"]).project() }
+    }
+
     @Test("a width, height and scale are carried over to the project")
     func size() throws {
         #expect(try RenderOptions(width: 320, height: 180).project() == Project(width: 320, height: 180))

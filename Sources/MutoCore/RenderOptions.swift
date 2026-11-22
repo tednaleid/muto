@@ -28,6 +28,8 @@ public func parseTimeRange(_ text: String) throws(OptionError) -> TimeRange {
 
 public struct RenderOptions: Equatable, Sendable {
     public var trim: String?
+    /// The parts to keep, each written start:end. Not given together with a trim.
+    public var segments: [String]
     /// A number of frames per second, or `source`.
     public var fps: String?
     public var loop: String?
@@ -37,10 +39,11 @@ public struct RenderOptions: Equatable, Sendable {
     public var scale: Double?
 
     public init(
-        trim: String? = nil, fps: String? = nil, loop: String? = nil, quality: Int? = nil,
+        trim: String? = nil, segments: [String] = [], fps: String? = nil, loop: String? = nil, quality: Int? = nil,
         width: Int? = nil, height: Int? = nil, scale: Double? = nil
     ) {
         self.trim = trim
+        self.segments = segments
         self.fps = fps
         self.loop = loop
         self.quality = quality
@@ -51,8 +54,14 @@ public struct RenderOptions: Equatable, Sendable {
 
     public func project() throws(OptionError) -> Project {
         var project = Project()
+        if trim != nil, !segments.isEmpty {
+            throw OptionError(description: "give --trim or --segment, not both")
+        }
         if let trim {
             project.segments = [try parseTimeRange(trim)]
+        }
+        if !segments.isEmpty {
+            project.segments = try segments.map { text throws(OptionError) in try parseTimeRange(text) }
         }
         if let fps {
             guard let rate = fps == "source" ? FrameRate.source : Double(fps).map(FrameRate.fixed) else {
