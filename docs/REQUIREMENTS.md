@@ -87,7 +87,7 @@ One window per source, dark appearance, top to bottom:
 
 - Blade tool: clicking a segment splits it at the click, and the tool then returns to Select. Holding Command during the click keeps the blade for another split. The pointer is a crosshair over the filmstrip while the blade is the tool. A "split at playhead" shortcut splits the segment under the playhead without changing the tool.
 - The timeline shows **source time**, and the whole source always spans its width. Trimming does not rescale it.
-- Each segment has a frame with a grabber at each end: grey, or the accent colour when the segment is selected. A cut keeps its thumbnails, dimmed and without colour, and has no frame. A segment too narrow to hold its grabbers has them outside its edges, over the cut beside it, where there is room.
+- Each segment has a frame with a grabber at each end: grey, or yellow when the segment is selected (a darker yellow in light mode). A cut keeps its thumbnails, dimmed and without colour, and has no frame. A segment too narrow to hold its grabbers has them outside its edges, over the cut beside it, where there is room.
 - Select tool: click a segment or one of its grabbers to select the segment; ⌫ deletes it, leaving a cut. Click a cut to select it; ⌫ or a double-click restores it, making the segments beside it one.
 - Dragging a grabber into its own segment trims it and leaves a cut. Dragging it outward takes back a cut and stops at the next segment; if the two segments touched when the drag began, it moves the split between them instead. Every segment keeps at least one source frame.
 - Double-clicking a grabber removes the split or the cut it borders.

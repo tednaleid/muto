@@ -69,6 +69,12 @@ final class TimelineBarView: NSView {
     private static let tickSpacing = 64.0
     private static let grabberWidth = 9.0
     private static let frameWidth = 2.5
+    /// The frame of the selected segment or cut: yellow, darker in light mode so it shows against a pale window.
+    private static let selectionColor = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: 1)
+            : NSColor(srgbRed: 0.9, green: 0.66, blue: 0, alpha: 1)
+    }
     private static let pauseBeforeMagnifying = 0.5
     /// The width of one source frame in the magnified timeline.
     private static let magnifiedFrameWidth = 8.0
@@ -144,7 +150,7 @@ final class TimelineBarView: NSView {
             context.setFillColor(gray: 0, alpha: 0.6)
             context.fill(rect)
             if index == selectedCut {
-                NSColor.controlAccentColor.setStroke()
+                Self.selectionColor.setStroke()
                 let border = NSBezierPath(rect: rect.insetBy(dx: 1, dy: 1))
                 border.lineWidth = 2
                 border.stroke()
@@ -152,7 +158,7 @@ final class TimelineBarView: NSView {
         }
     }
 
-    /// A frame around a segment with a grabber at each end: grey, or the accent colour when selected.
+    /// A frame around a segment with a grabber at each end: grey, or the selection colour when selected.
     private func drawFrame(aroundSegment index: Int, _ layout: TimelineLayout) {
         // A narrow segment's grabbers can lie outside it, so the frame runs from grabber to grabber.
         let start = layout.grabber(ofSegment: index, .start, width: Self.grabberWidth)
@@ -162,7 +168,7 @@ final class TimelineBarView: NSView {
         let frame = NSBezierPath(roundedRect: outer, xRadius: 4, yRadius: 4)
         frame.append(NSBezierPath(roundedRect: opening, xRadius: 2, yRadius: 2))
         frame.windingRule = .evenOdd
-        (index == selectedSegment ? NSColor.controlAccentColor : NSColor(white: 0.72, alpha: 1)).setFill()
+        (index == selectedSegment ? Self.selectionColor : NSColor(white: 0.72, alpha: 1)).setFill()
         frame.fill()
         NSColor(white: 0, alpha: 0.55).setFill()
         for grabber in [start, end] where grabber.upperBound - grabber.lowerBound >= 6 {
