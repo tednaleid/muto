@@ -191,6 +191,10 @@ final class TimelineBarView: NSView {
     }
 
     override func resetCursorRects() {
+        guard tool == .select else {
+            addCursorRect(track, cursor: .crosshair)
+            return
+        }
         let layout = self.layout
         for index in segments.indices {
             let span = layout.span(ofSegment: index)
@@ -209,7 +213,10 @@ final class TimelineBarView: NSView {
         let layout = self.layout
         let target = layout.target(atX: x, grabDistance: Self.grabberWidth)
         if tool == .blade {
-            if target != .outside { model?.perform(.split(layout.time(atX: x))) }
+            guard target != .outside else { return }
+            model?.perform(.split(layout.time(atX: x)))
+            // One split is the usual need; holding Command keeps the blade for another.
+            if !event.modifierFlags.contains(.command) { model?.tool = .select }
             return
         }
         if event.clickCount == 2 {

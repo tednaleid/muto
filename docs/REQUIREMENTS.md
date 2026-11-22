@@ -85,7 +85,7 @@ One window per source, dark appearance, top to bottom:
 
 ### Timeline behaviour
 
-- Blade tool: clicking the filmstrip (or a "split at playhead" shortcut) splits the segment under the playhead.
+- Blade tool: clicking a segment splits it at the click, and the tool then returns to Select. Holding Command during the click keeps the blade for another split. The pointer is a crosshair over the filmstrip while the blade is the tool. A "split at playhead" shortcut splits the segment under the playhead without changing the tool.
 - The timeline shows **source time**, and the whole source always spans its width. Trimming does not rescale it.
 - Each segment has a frame with a grabber at each end: grey, or the accent colour when the segment is selected. A cut keeps its thumbnails, dimmed and without colour, and has no frame.
 - Select tool: click a segment or one of its grabbers to select the segment; ⌫ deletes it, leaving a cut. Click a cut to select it; ⌫ or a double-click restores it, making the segments beside it one.
