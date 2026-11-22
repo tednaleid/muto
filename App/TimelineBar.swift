@@ -70,7 +70,7 @@ final class TimelineBarView: NSView {
     private static let grabberWidth = 9.0
     private static let frameWidth = 2.5
     /// The frame of the selected segment or cut: yellow, darker in light mode so it shows against a pale window.
-    private static let selectionColor = NSColor(name: nil) { appearance in
+    static let selectionColor = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             ? NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: 1)
             : NSColor(srgbRed: 0.9, green: 0.66, blue: 0, alpha: 1)

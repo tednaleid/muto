@@ -28,6 +28,7 @@ struct ContentView: View {
                     .padding(.bottom, 8)
             }
         }
+        .tint(Color(nsColor: TimelineBarView.selectionColor))
         .frame(minWidth: 640, minHeight: 440)
         .background(Color(white: 0.11))
         .preferredColorScheme(.dark)
@@ -67,6 +68,7 @@ struct ContentView: View {
             } label: {
                 Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
                     .frame(width: 16)
+                    .foregroundStyle(.primary)
             }
             .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
             .disabled(!model.hasSource)
