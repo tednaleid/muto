@@ -85,15 +85,15 @@ struct ContentView: View {
             .fixedSize()
             .disabled(!model.hasSource)
             Spacer()
-            Text(sizeSummary)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            Text(keptSummary)
+            Text(editSummary)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
             if let progress = model.exportProgress {
                 ProgressView(value: progress)
                     .frame(width: 80)
+                Text("\(Int((progress * 100).rounded(.down)))%")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
             Button("Export…") { model.chooseExportDestination() }
                 .buttonStyle(.borderedProminent)
@@ -103,17 +103,13 @@ struct ContentView: View {
         .padding(12)
     }
 
-    private var keptSummary: String {
-        let kept = model.segments.reduce(0) { $0 + $1.duration.seconds }
-        return model.hasSource ? String(format: "keeps %.2f s", kept) : ""
-    }
-
-    /// The source's size in pixels, and the scale it is shown at when that is not full size.
-    private var sizeSummary: String {
+    /// The length of the kept footage and the source's size in pixels, with the scale it is shown at when that is not full size.
+    private var editSummary: String {
         guard let size = model.sourceSize else { return "" }
+        let kept = model.segments.reduce(0) { $0 + $1.duration.seconds }
         let percent = Int((model.previewScale * 100).rounded())
         let shown = percent == 100 ? "" : String(format: " \u{00B7} shown at %d%%", percent)
-        return "\(size.width) \u{00D7} \(size.height)\(shown)"
+        return String(format: "%.2fs @ %d\u{00D7}%d", kept, size.width, size.height) + shown
     }
 
     /// Describes the selected segment, or how to split when nothing is selected.
