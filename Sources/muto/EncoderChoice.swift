@@ -12,8 +12,8 @@ enum EncoderChoice: String, ExpressibleByArgument, CaseIterable {
 
     var encoder: any Encoder {
         switch self {
-        case .imageio: ImageIOGIFEncoder()
-        case .muto: MutoGIFEncoder()
+        case .imageio: WholeFileEncoder(ImageIOGIFEncoder())
+        case .muto: WholeFileEncoder(MutoGIFEncoder())
         }
     }
 }
