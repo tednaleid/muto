@@ -32,12 +32,21 @@ public struct RenderOptions: Equatable, Sendable {
     public var fps: String?
     public var loop: String?
     public var quality: Int?
+    public var width: Int?
+    public var height: Int?
+    public var scale: Double?
 
-    public init(trim: String? = nil, fps: String? = nil, loop: String? = nil, quality: Int? = nil) {
+    public init(
+        trim: String? = nil, fps: String? = nil, loop: String? = nil, quality: Int? = nil,
+        width: Int? = nil, height: Int? = nil, scale: Double? = nil
+    ) {
         self.trim = trim
         self.fps = fps
         self.loop = loop
         self.quality = quality
+        self.width = width
+        self.height = height
+        self.scale = scale
     }
 
     public func project() throws(OptionError) -> Project {
@@ -60,6 +69,9 @@ public struct RenderOptions: Equatable, Sendable {
         if let quality {
             project.quality = quality
         }
+        project.width = width
+        project.height = height
+        project.scale = scale
         return project
     }
 }

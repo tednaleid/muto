@@ -27,6 +27,15 @@ struct Render: AsyncParsableCommand {
     @Option(help: "Quality, 1 to 100.")
     var quality: Int?
 
+    @Option(help: "Output width in pixels. The height follows from the frame's shape unless it is given too.")
+    var width: Int?
+
+    @Option(help: "Output height in pixels. The width follows from the frame's shape unless it is given too.")
+    var height: Int?
+
+    @Option(help: "Output size as a multiple of the frame's size, for example 0.5. Not given with a width or height.")
+    var scale: Double?
+
     @Option(help: "The GIF encoder: muto or imageio.")
     var encoder: EncoderChoice = .muto
 
@@ -42,7 +51,9 @@ struct Render: AsyncParsableCommand {
 
         let project: Project
         do {
-            project = try RenderOptions(trim: trim, fps: fps, loop: loopMode, quality: quality).project()
+            project = try RenderOptions(
+                trim: trim, fps: fps, loop: loopMode, quality: quality, width: width, height: height, scale: scale
+            ).project()
         } catch {
             throw ValidationError(error.description)
         }

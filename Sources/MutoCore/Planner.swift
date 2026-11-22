@@ -63,7 +63,7 @@ public func plan(_ project: Project, source: SourceInfo, timing: TimingModel) th
         let fps = min(defaultFrameRate(forNominalRate: source.nominalFrameRate), timing.maximumFrameRate ?? .infinity)
         frames = sampledFrames(in: segments, fps: fps, timing: timing)
     }
-    return RenderPlan(outputSize: source.pixelSize, loopsForever: project.loop == .forever, frames: frames)
+    return RenderPlan(outputSize: outputSize(of: project, frame: source.pixelSize), loopsForever: project.loop == .forever, frames: frames)
 }
 
 /// One frame every `1 / fps` seconds of edited time.

@@ -45,7 +45,7 @@ public func validate(_ project: Project, source: SourceInfo, timing: TimingModel
         }
         previousEnd = max(previousEnd ?? segment.end, segment.end)
     }
-    return problems + frameRateProblems(project.fps, source: source, timing: timing)
+    return problems + frameRateProblems(project.fps, source: source, timing: timing) + outputSizeProblems(project, frame: source.pixelSize)
 }
 
 private func frameRateProblems(_ rate: FrameRate?, source: SourceInfo, timing: TimingModel) -> [Problem] {

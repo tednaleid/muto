@@ -37,6 +37,12 @@ struct RenderOptionsTests {
         #expect(try options.project() == expected)
     }
 
+    @Test("a width, height and scale are carried over to the project")
+    func size() throws {
+        #expect(try RenderOptions(width: 320, height: 180).project() == Project(width: 320, height: 180))
+        #expect(try RenderOptions(scale: 0.5).project() == Project(scale: 0.5))
+    }
+
     @Test("the frame rate may be the word source")
     func sourceFrameRate() throws {
         #expect(try RenderOptions(fps: "source").project() == Project(fps: .source))

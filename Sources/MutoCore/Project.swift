@@ -14,11 +14,22 @@ public struct Project: Equatable, Codable, Sendable {
     public var loop: LoopMode
     /// 1 to 100.
     public var quality: Int
+    /// The output's width or height in pixels. Either alone keeps the frame's shape; nil for both keeps its size.
+    public var width: Int?
+    public var height: Int?
+    /// Multiplies the frame's size. Not given together with a width or height.
+    public var scale: Double?
 
-    public init(segments: [TimeRange]? = nil, fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90) {
+    public init(
+        segments: [TimeRange]? = nil, fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90,
+        width: Int? = nil, height: Int? = nil, scale: Double? = nil
+    ) {
         self.segments = segments
         self.fps = fps
         self.loop = loop
         self.quality = quality
+        self.width = width
+        self.height = height
+        self.scale = scale
     }
 }
