@@ -2,8 +2,11 @@
 // ABOUTME: Every time in a project is a source time; see docs/PROJECT_FORMAT.md.
 
 public enum LoopMode: String, Codable, Sendable {
+    /// Plays one time and stops.
     case none
     case forever
+    /// Forward then backward, without end.
+    case palindrome
 }
 
 public struct Project: Equatable, Codable, Sendable {

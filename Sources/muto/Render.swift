@@ -21,7 +21,7 @@ struct Render: AsyncParsableCommand {
     @Option(help: "Output frames per second, or source to keep a GIF's own frames. Defaults to source for a GIF, and for a video to its rate divided by a whole number.")
     var fps: String?
 
-    @Option(name: .customLong("loop"), help: "none or forever.")
+    @Option(name: .customLong("loop"), help: "none, forever or palindrome.")
     var loopMode: String?
 
     @Option(help: "Quality, 1 to 100.")

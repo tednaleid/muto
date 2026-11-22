@@ -45,6 +45,9 @@ public func validate(_ project: Project, source: SourceInfo, timing: TimingModel
         }
         previousEnd = max(previousEnd ?? segment.end, segment.end)
     }
+    if !(1...100).contains(project.quality) {
+        problems.append(Problem(severity: .error, keyPath: "export.quality", message: "must be from 1 to 100"))
+    }
     return problems + frameRateProblems(project.fps, source: source, timing: timing) + outputSizeProblems(project, frame: source.pixelSize)
 }
 

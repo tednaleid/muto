@@ -63,7 +63,16 @@ public func plan(_ project: Project, source: SourceInfo, timing: TimingModel) th
         let fps = min(defaultFrameRate(forNominalRate: source.nominalFrameRate), timing.maximumFrameRate ?? .infinity)
         frames = sampledFrames(in: segments, fps: fps, timing: timing)
     }
-    return RenderPlan(outputSize: outputSize(of: project, frame: source.pixelSize), loopsForever: project.loop == .forever, frames: frames)
+    return RenderPlan(
+        outputSize: outputSize(of: project, frame: source.pixelSize), loopsForever: project.loop != .none,
+        frames: project.loop == .palindrome ? palindrome(of: frames) : frames
+    )
+}
+
+/// The frames followed by themselves in reverse, leaving out both ends so that neither is shown twice in a row.
+private func palindrome(of frames: [PlannedFrame]) -> [PlannedFrame] {
+    guard frames.count > 2 else { return frames }
+    return frames + frames.dropFirst().dropLast().reversed()
 }
 
 /// One frame every `1 / fps` seconds of edited time.

@@ -1,4 +1,4 @@
-// ABOUTME: The settings panel: the size and frame rate of the output, floating over the preview.
+// ABOUTME: The settings panel: the size, frame rate, loop mode and quality of the output, floating over the preview.
 // ABOUTME: It reads the model and forwards each change as an editor action.
 
 import MutoCore
@@ -37,6 +37,14 @@ struct SettingsPanel: View {
             GridRow {
                 Text("Frame rate")
                 ratePicker
+            }
+            GridRow {
+                Text("Loop")
+                loopPicker
+            }
+            GridRow {
+                Text("Quality")
+                qualitySlider
             }
         }
         .padding(14)
@@ -102,6 +110,38 @@ struct SettingsPanel: View {
         }
         .monospacedDigit()
         .fixedSize()
+    }
+
+    private var loopPicker: some View {
+        let selection = Binding<LoopMode>(
+            get: { model.project?.loop ?? .forever },
+            set: { model.perform(.setLoop($0)) }
+        )
+        return Picker("Loop", selection: selection) {
+            Text("Forever").tag(LoopMode.forever)
+            Text("Once").tag(LoopMode.none)
+            Text("Palindrome").tag(LoopMode.palindrome)
+        }
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    /// One drag of the slider is one undo step.
+    private var qualitySlider: some View {
+        let quality = model.project?.quality ?? 90
+        let value = Binding<Double>(
+            get: { Double(quality) },
+            set: { model.perform(.setQuality(Int($0.rounded()))) }
+        )
+        return HStack(spacing: 8) {
+            Slider(value: value, in: 1...100) { editing in
+                if editing { model.beginGesture() } else { model.endGesture() }
+            }
+            .frame(width: 130)
+            Text("\(quality)")
+                .monospacedDigit()
+                .frame(width: 28, alignment: .trailing)
+        }
     }
 
     /// A share of the source's size with the size it gives, as in "50% \u{00B7} 960 \u{00D7} 480".

@@ -62,7 +62,7 @@ public struct RenderOptions: Equatable, Sendable {
         }
         if let loop {
             guard let mode = LoopMode(rawValue: loop) else {
-                throw OptionError(description: "'\(loop)' is not a loop mode; use none or forever")
+                throw OptionError(description: "'\(loop)' is not a loop mode; use none, forever or palindrome")
             }
             project.loop = mode
         }

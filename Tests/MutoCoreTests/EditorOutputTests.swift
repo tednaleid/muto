@@ -71,6 +71,39 @@ struct EditorOutputTests {
         #expect(editor.project == Project())
     }
 
+    @Test("the loop mode is set, as one undo step")
+    func loop() {
+        let editor = makeEditor()
+        editor.setLoop(.palindrome)
+        #expect(editor.project == Project(loop: .palindrome))
+        editor.undo()
+        #expect(editor.project == Project())
+    }
+
+    @Test("quality is kept between 1 and 100")
+    func quality() {
+        let editor = makeEditor()
+        editor.setQuality(70)
+        #expect(editor.project == Project(quality: 70))
+        editor.setQuality(0)
+        #expect(editor.project.quality == 1)
+        editor.setQuality(250)
+        #expect(editor.project.quality == 100)
+    }
+
+    @Test("loop and quality are named in text as actions")
+    func loopAndQualityActions() {
+        #expect(EditorAction(name: "loop-none", values: []) == .setLoop(.none))
+        #expect(EditorAction(name: "loop-forever", values: []) == .setLoop(.forever))
+        #expect(EditorAction(name: "loop-palindrome", values: []) == .setLoop(.palindrome))
+        #expect(EditorAction(name: "quality", values: [70]) == .setQuality(70))
+        #expect(EditorAction(name: "quality", values: [70.5]) == nil)
+        let editor = makeEditor()
+        editor.perform(.setLoop(.none))
+        editor.perform(.setQuality(60))
+        #expect(editor.project == Project(loop: LoopMode.none, quality: 60))
+    }
+
     @Test("each setting is one undo step, and tells the observer")
     func undo() {
         let editor = makeEditor()

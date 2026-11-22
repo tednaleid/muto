@@ -1,4 +1,4 @@
-// ABOUTME: The editor's output settings: the size and frame rate of what is exported.
+// ABOUTME: The editor's output settings: the size, frame rate, loop mode and quality of what is exported.
 // ABOUTME: A size is set by width, height or scale; setting one replaces the others, so the project stays valid.
 
 extension Editor {
@@ -37,6 +37,15 @@ extension Editor {
     /// Nil puts back the default for the source.
     public func setFrameRate(_ rate: FrameRate?) {
         edit { $0.fps = rate }
+    }
+
+    public func setLoop(_ loop: LoopMode) {
+        edit { $0.loop = loop }
+    }
+
+    /// Sets the quality, from 1 to 100.
+    public func setQuality(_ quality: Int) {
+        edit { $0.quality = min(max(quality, 1), 100) }
     }
 
     private func setSize(_ change: (inout Project) -> Void) {

@@ -23,6 +23,8 @@ public enum EditorAction: Equatable, Sendable {
     case setOutputHeight(Int)
     case setOutputScale(Double)
     case setFrameRate(FrameRate?)
+    case setLoop(LoopMode)
+    case setQuality(Int)
 
     /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
     /// `select` with no value selects nothing. `select-cut` and `join` take an index. `segment-start` and `segment-end` take an index, then seconds.
@@ -66,6 +68,8 @@ public enum EditorAction: Equatable, Sendable {
         case ("scale", let scale?, 1): return .setOutputScale(scale)
         case ("width", let width?, 1): return Int(exactly: width).map(EditorAction.setOutputWidth)
         case ("height", let height?, 1): return Int(exactly: height).map(EditorAction.setOutputHeight)
+        case ("quality", let quality?, 1): return Int(exactly: quality).map(EditorAction.setQuality)
+        case (_, nil, 0) where name.hasPrefix("loop-"): return LoopMode(rawValue: String(name.dropFirst(5))).map(EditorAction.setLoop)
         default: return nil
         }
     }
@@ -119,6 +123,8 @@ extension Editor {
         case .setOutputHeight(let height): setOutputHeight(height)
         case .setOutputScale(let scale): setOutputScale(scale)
         case .setFrameRate(let rate): setFrameRate(rate)
+        case .setLoop(let loop): setLoop(loop)
+        case .setQuality(let quality): setQuality(quality)
         default: break
         }
     }

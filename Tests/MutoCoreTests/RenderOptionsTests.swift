@@ -53,6 +53,11 @@ struct RenderOptionsTests {
         #expect(throws: OptionError.self) { try RenderOptions(fps: "fast").project() }
     }
 
+    @Test("palindrome is a loop mode")
+    func palindrome() throws {
+        #expect(try RenderOptions(loop: "palindrome").project() == Project(loop: .palindrome))
+    }
+
     @Test("an unknown loop mode is rejected")
     func unknownLoop() {
         #expect(throws: OptionError.self) { try RenderOptions(loop: "sideways").project() }
