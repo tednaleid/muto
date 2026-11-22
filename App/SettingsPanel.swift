@@ -12,6 +12,9 @@ struct SettingsPanel: View {
 
     let model: AppModel
     @FocusState private var focused: Field?
+    /// The field being typed in and its text. The output changes when the field gives up the keyboard, not on each key.
+    @State private var draftField: Field?
+    @State private var draft = ""
 
     private static let scales = [1, 0.75, 0.5, 1.0 / 3, 0.25]
     private static let rates: [Double] = [50, 30, 25, 24, 20, 15, 12, 10, 8, 5]
@@ -35,19 +38,21 @@ struct SettingsPanel: View {
         }
         .padding(14)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-        .onChange(of: focused) { model.isTyping = focused != nil }
+        .onChange(of: focused) { old, new in
+            if let old, old == draftField { commitDraft(of: old) }
+            draftField = new
+            draft = new.map { String(size(of: $0)) } ?? ""
+            model.isTyping = new != nil
+        }
         .onDisappear { model.isTyping = false }
     }
 
     private func sizeField(_ field: Field) -> some View {
-        let value = Binding<Int>(
-            get: {
-                let size = model.outputSize ?? PixelSize(width: 0, height: 0)
-                return field == .width ? size.width : size.height
-            },
-            set: { model.perform(field == .width ? .setOutputWidth($0) : .setOutputHeight($0)) }
+        let text = Binding<String>(
+            get: { draftField == field ? draft : String(size(of: field)) },
+            set: { draft = $0.filter(\.isWholeNumber) }
         )
-        return TextField(field == .width ? "Width" : "Height", value: value, format: .number.grouping(.never))
+        return TextField(field == .width ? "Width" : "Height", text: text)
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
@@ -55,6 +60,17 @@ struct SettingsPanel: View {
             .frame(width: 58)
             .focused($focused, equals: field)
             .onSubmit { focused = nil }
+    }
+
+    private func size(of field: Field) -> Int {
+        let size = model.outputSize ?? PixelSize(width: 0, height: 0)
+        return field == .width ? size.width : size.height
+    }
+
+    /// Sets the output's size from what was typed. Text that is unchanged, or not a number, changes nothing.
+    private func commitDraft(of field: Field) {
+        guard let value = Int(draft), value != size(of: field) else { return }
+        model.perform(field == .width ? .setOutputWidth(value) : .setOutputHeight(value))
     }
 
     /// The output's width as a share of the source's, with the common shares to choose from.
