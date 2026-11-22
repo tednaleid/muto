@@ -13,26 +13,37 @@ public struct DevState: Codable, Equatable, Sendable {
     public var segments: [[Double]]
     /// The position of the selected segment in `segments`.
     public var selectedSegment: Int?
+    /// The position of the selected cut among the cuts.
+    public var selectedCut: Int?
+    /// The timeline tool: `select` or `blade`.
+    public var tool: String
     public var canUndo: Bool
     public var canRedo: Bool
     public var isPlaying: Bool
     public var isExporting: Bool
+    /// True while a text field has the keyboard.
+    public var isTyping: Bool
+    public var showsSettings: Bool
     public var lastError: String?
 
     public init(
         sourcePath: String? = nil, source: SourceInfo? = nil, playheadSeconds: Double = 0, segments: [[Double]] = [],
-        selectedSegment: Int? = nil, canUndo: Bool = false, canRedo: Bool = false, isPlaying: Bool = false, isExporting: Bool = false,
-        lastError: String? = nil
+        selectedSegment: Int? = nil, selectedCut: Int? = nil, tool: String = "select", canUndo: Bool = false, canRedo: Bool = false,
+        isPlaying: Bool = false, isExporting: Bool = false, isTyping: Bool = false, showsSettings: Bool = false, lastError: String? = nil
     ) {
         self.sourcePath = sourcePath
         self.source = source
         self.playheadSeconds = playheadSeconds
         self.segments = segments
         self.selectedSegment = selectedSegment
+        self.selectedCut = selectedCut
+        self.tool = tool
         self.canUndo = canUndo
         self.canRedo = canRedo
         self.isPlaying = isPlaying
         self.isExporting = isExporting
+        self.isTyping = isTyping
+        self.showsSettings = showsSettings
         self.lastError = lastError
     }
 }
@@ -51,5 +62,8 @@ public protocol DevHTTPSurface: AnyObject {
     func export(toPath path: String, overwrite: Bool) async throws
     /// A PNG of the window's content, or nil when there is no window.
     func screenshotPNG() -> Data?
+    /// Sends input to the window as if from the keyboard or pointer, and returns once the app has handled it.
+    /// Returns false when the window is not in front of every other app's: input to a window behind is partly dropped.
+    func send(_ input: DevInput) async -> Bool
 }
 #endif

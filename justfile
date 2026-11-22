@@ -100,7 +100,7 @@ run: build-app
 # Launch the debug app in the background, with the dev server on localhost:9876
 [group('run')]
 run-bg: build-app
-    @open {{app}} --args --dev
+    @open -g {{app}} --args --dev
     @echo "Muto running in the background. Use 'just stop' to quit."
 
 # Quit the debug app. An installed copy of Muto is not touched.
@@ -162,6 +162,31 @@ inspect-open FILE:
 [group('inspect')]
 inspect-action NAME VALUE="":
     @curl -s --max-time 300 -X POST {{dev}}/action -d '{{NAME}} {{VALUE}}' | jq .
+
+# Bring the app in front of every other app's windows. Key, type, click and drag need it there; it takes the keyboard from whatever was in front.
+[group('inspect')]
+inspect-front:
+    @open {{app}}
+
+# Press a key in the window: a name (return, tab, space, delete, escape, left, right, up, down) or a character, after any modifiers, as in cmd+shift+z
+[group('inspect')]
+inspect-key KEY:
+    @curl -s --max-time 60 -X POST {{dev}}/key -d '{{KEY}}' | jq .
+
+# Type TEXT into the window, one key for each character
+[group('inspect')]
+inspect-type TEXT:
+    @curl -s --max-time 60 -X POST {{dev}}/type -d '{{TEXT}}' | jq .
+
+# Click in the window at X Y, in points from the top left of its content (half a screenshot's pixels on a Retina display). COUNT=2 is a double-click; MODIFIERS as in cmd+shift.
+[group('inspect')]
+inspect-click X Y COUNT="1" MODIFIERS="":
+    @curl -s --max-time 60 -X POST {{dev}}/click -d '{{X}} {{Y}} {{COUNT}} {{MODIFIERS}}' | jq .
+
+# Drag in the window from X1 Y1 to X2 Y2, holding the pointer down for HOLD seconds before release
+[group('inspect')]
+inspect-drag X1 Y1 X2 Y2 HOLD="0" MODIFIERS="":
+    @curl -s --max-time 60 -X POST {{dev}}/drag -d '{{X1}} {{Y1}} {{X2}} {{Y2}} {{HOLD}} {{MODIFIERS}}' | jq .
 
 # Start playback
 [group('inspect')]

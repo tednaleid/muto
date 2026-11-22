@@ -12,6 +12,7 @@ struct FakeFailure: Error, CustomStringConvertible {
 @MainActor
 final class FakeSurface: DevHTTPSurface {
     var hasSource = true
+    var isInFront = true
     var screenshot: Data?
     var failure: FakeFailure?
 
@@ -19,6 +20,7 @@ final class FakeSurface: DevHTTPSurface {
     private(set) var performed: [EditorAction] = []
     private(set) var playing: [Bool] = []
     private(set) var exported: [String] = []
+    private(set) var sent: [DevInput] = []
 
     func state() -> DevState {
         DevState(sourcePath: hasSource ? "/clips/demo.mp4" : nil, playheadSeconds: 1.5, segments: [[1, 4]], canUndo: true)
@@ -57,5 +59,11 @@ final class FakeSurface: DevHTTPSurface {
 
     func screenshotPNG() -> Data? {
         screenshot
+    }
+
+    func send(_ input: DevInput) async -> Bool {
+        guard isInFront else { return false }
+        sent.append(input)
+        return true
     }
 }

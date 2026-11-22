@@ -79,6 +79,9 @@ Present only in debug builds, and only when the app is launched with `--dev`.
 - It binds to loopback, port 9876.
 - Routes call `DevHTTPSurface`, which the app implements over `Editor`. Tests use a recording fake of the surface.
 - Each route has a `just inspect-*` recipe. Screenshots are written to `.llm/inspect/` and the recipe prints the path.
+- Input routes (`key`, `type`, `click`, `drag`) are the exception to calling `Editor`: they post keyboard and pointer events to the window, so the views, focus and menu shortcuts are what is exercised. Points are measured from the top left of the window's content.
+- Input is refused unless the app is in front of every other app. AppKit drops part of the input to a window behind another app (the first click on a view, and keys meant for a text field), so a result from there would mislead. `just inspect-front` brings it forward; `just run-bg` launches it behind.
+- Input does not reach popup menus, and cannot show the cursor's shape.
 
 ## Sandbox readiness
 

@@ -78,8 +78,32 @@ public final class DevRouter {
             try await surface.export(toPath: request.bodyText, overwrite: request.query["overwrite"] == "1")
             return .ok
         default:
+            return await input(request)
+        }
+    }
+
+    /// Keyboard and pointer input for the window. Text is checked whole before any of it is sent.
+    private func input(_ request: HTTPRequest) async -> HTTPResponse {
+        let text = request.bodyText
+        let inputs: [DevInput]?
+        switch request.path {
+        case "/key":
+            inputs = DevKey(text).map { [.key($0)] }
+        case "/type":
+            let keys = text.compactMap(DevKey.init(typing:))
+            inputs = keys.count == text.count && !keys.isEmpty ? keys.map(DevInput.key) : nil
+        case "/click":
+            inputs = DevInput(click: text).map { [$0] }
+        case "/drag":
+            inputs = DevInput(drag: text).map { [$0] }
+        default:
             return notFound(request)
         }
+        guard let inputs else { return .error(400, "cannot read '\(text)' as input for \(request.path)") }
+        for input in inputs {
+            guard await surface.send(input) else { return .error(409, "the window is not in front, so input would be dropped; run `just inspect-front` first") }
+        }
+        return .json(surface.state())
     }
 
     private func notFound(_ request: HTTPRequest) -> HTTPResponse {

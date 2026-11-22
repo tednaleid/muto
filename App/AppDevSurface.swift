@@ -21,10 +21,14 @@ final class AppDevSurface: DevHTTPSurface {
             playheadSeconds: model.playhead.seconds,
             segments: model.segments.map { [$0.start.seconds, $0.end.seconds] },
             selectedSegment: model.selectedSegment,
+            selectedCut: model.selectedCut,
+            tool: model.tool == .select ? "select" : "blade",
             canUndo: model.canUndo,
             canRedo: model.canRedo,
             isPlaying: model.isPlaying,
             isExporting: model.exportProgress != nil,
+            isTyping: model.isTyping,
+            showsSettings: model.showsSettings,
             lastError: model.errorMessage
         )
     }
@@ -55,8 +59,18 @@ final class AppDevSurface: DevHTTPSurface {
         try await model.export(toPath: path, overwrite: overwrite)
     }
 
+    func send(_ input: DevInput) async -> Bool {
+        guard let window, window.isKeyWindow, NSApp.isActive else { return false }
+        await DevInputSender(window: window).send(input)
+        return true
+    }
+
+    private var window: NSWindow? {
+        NSApp.windows.first(where: \.isVisible)
+    }
+
     func screenshotPNG() -> Data? {
-        guard let view = NSApp.windows.first(where: \.isVisible)?.contentView,
+        guard let view = window?.contentView,
               let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
         view.cacheDisplay(in: view.bounds, to: bitmap)
         return bitmap.representation(using: .png, properties: [:])
