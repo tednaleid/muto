@@ -1,80 +1,202 @@
-// ABOUTME: Tests for the size estimate: which runs of frames are sampled, and how their sizes become a whole file's.
-// ABOUTME: The sampling use case runs against a fake encoder whose files have known sizes.
+// ABOUTME: Tests for the size estimate: which frames are measured, and how a small profile of the plan becomes a file size.
+// ABOUTME: The measuring use case runs against a fake encoder whose files have known sizes.
 
 import Foundation
 import MutoCore
 import Testing
 
-/// Writes files of a known size: 100 bytes, plus 50 for the first frame and 10 for each frame after it.
+/// Writes files of a known size: 40 bytes, plus two bytes a pixel for the first frame and a quarter of a byte a pixel for each frame after it.
+/// A frame filled with `costlyValue` costs a hundred times as much.
 private struct SizedEncoder: Encoder {
+    var costlyValue: UInt8?
+
+    static func bytes(frameCount: Int, size: PixelSize) -> Int {
+        40 + size.pixelCount * 2 + (frameCount - 1) * size.pixelCount / 4
+    }
+
     func makeSession(settings: EncodeSettings, output: URL) throws -> any EncodeSession {
-        Session(output: output)
+        Session(output: output, size: settings.size, costlyValue: costlyValue)
     }
 
     struct Session: EncodeSession {
         let output: URL
-        var frames = 0
+        let size: PixelSize
+        let costlyValue: UInt8?
+        var bytesWritten = 40
 
         mutating func append(_ frame: PixelBuffer, delay: Time) throws {
-            frames += 1
+            let cost = bytesWritten == 40 ? size.pixelCount * 2 : size.pixelCount / 4
+            bytesWritten += frame.bytes[0] == costlyValue ? cost * 100 : cost
         }
 
         mutating func finish() throws {
-            try Data(count: 100 + 50 + 10 * (frames - 1)).write(to: output)
+            try Data(count: bytesWritten).write(to: output)
         }
     }
 }
 
 @Suite("Size estimate")
 struct SizeEstimateTests {
-    @Test("runs are spread evenly across the plan, each in the middle of its share")
-    func runs() {
-        #expect(sampleRuns(frameCount: 100, sampling: SizeSampling(runs: 3, runLength: 5)) == [14..<19, 47..<52, 80..<85])
-        #expect(sampleRuns(frameCount: 90, sampling: SizeSampling(runs: 2, runLength: 10)) == [17..<27, 62..<72])
-    }
+    private let sampling = SizeSampling(runs: 5, warmUp: 2, measured: 3, profileDivisor: 4, profileFloor: 8)
+    private let source = SourceInfo(duration: Time(seconds: 10), pixelSize: PixelSize(width: 64, height: 32), nominalFrameRate: 25)
 
-    @Test("a plan no longer than the frames that would be sampled is one run of every frame")
-    func shortPlan() {
-        #expect(sampleRuns(frameCount: 15, sampling: SizeSampling(runs: 3, runLength: 5)) == [0..<15])
-        #expect(sampleRuns(frameCount: 1, sampling: SizeSampling(runs: 3, runLength: 5)) == [0..<1])
-        #expect(sampleRuns(frameCount: 0, sampling: SizeSampling(runs: 3, runLength: 5)).isEmpty)
-    }
-
-    @Test("the estimate is one first frame and the mean of the later frames for every frame after it")
-    func extrapolated() {
-        let samples = [
-            SizeSample(frameCount: 5, bytes: 1400, firstFrameBytes: 1000),
-            SizeSample(frameCount: 5, bytes: 2800, firstFrameBytes: 2000)
-        ]
-        // First frames average 1500; later frames average (400 + 800) / 8 = 150.
-        #expect(estimatedBytes(from: samples, frameCount: 101) == 1500 + 150 * 100)
-    }
-
-    @Test("a run of every frame gives the file's own size")
-    func exact() {
-        #expect(estimatedBytes(from: [SizeSample(frameCount: 12, bytes: 5000, firstFrameBytes: 900)], frameCount: 12) == 5000)
-        #expect(estimatedBytes(from: [SizeSample(frameCount: 1, bytes: 900, firstFrameBytes: 900)], frameCount: 1) == 900)
-        #expect(estimatedBytes(from: [], frameCount: 10) == 0)
-    }
-
-    @Test("sampling encodes each run and its first frame, and leaves no files behind")
-    func sampled() async throws {
+    private func estimate(_ plan: RenderPlan, renderer: RecordingRenderer, encoder: SizedEncoder = SizedEncoder()) async throws -> Int {
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let source = SourceInfo(duration: Time(seconds: 10), pixelSize: PixelSize(width: 4, height: 2), nominalFrameRate: 25)
+        let bytes = try await estimateSize(
+            of: plan, quality: 90, renderer: renderer, encoder: encoder, scratch: scratch, sampling: sampling
+        )
+        #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty)
+        return bytes
+    }
+
+    private let evenRuns = [7..<12, 27..<32, 47..<52, 67..<72, 87..<92]
+
+    private func runs(_ frames: [Range<Int>], shares: [Int]) -> [SampleRun] {
+        zip(frames, shares).map { SampleRun(frames: $0, shares: $1) }
+    }
+
+    @Test("frames that cost the same, or whose cost is not known, get runs spread evenly, each in the middle of its share")
+    func spreadRuns() {
+        #expect(sampleRuns(frameCosts: Array(repeating: 30, count: 100), sampling: sampling) == runs(evenRuns, shares: [1, 1, 1, 1, 1]))
+        #expect(sampleRuns(frameCosts: Array(repeating: 0, count: 100), sampling: sampling) == runs(evenRuns, shares: [1, 1, 1, 1, 1]))
+    }
+
+    @Test("runs go where the bytes are: each has its measured frames around the middle of an equal share of the later frames' cost")
+    func placedRuns() {
+        // The first frame is measured on its own, so its cost places nothing.
+        var costs = [9000] + Array(repeating: 0, count: 99)
+        costs[40] = 100
+        costs[41] = 100
+        costs[80] = 800
+        // The shares' middles fall at 100, 300, 500, 700 and 900 of 1000: frame 40, then frame 80 four times.
+        // One run stands for every share whose middle it holds.
+        #expect(sampleRuns(frameCosts: costs, sampling: sampling) == runs([37..<42, 77..<82], shares: [1, 4]))
+    }
+
+    @Test("runs may overlap, so that each has its own frame among its measured frames")
+    func crowdedRuns() {
+        var costs = Array(repeating: 0, count: 100)
+        costs[40] = 100
+        costs[43] = 400
+        // Frame 40 holds the first share's middle and frame 43 the other four; the first run measures frames 39 to 41.
+        #expect(sampleRuns(frameCosts: costs, sampling: sampling) == runs([37..<42, 40..<45], shares: [1, 4]))
+    }
+
+    @Test("a run never reaches past the last frame")
+    func runsAtTheEnd() {
+        var costs = Array(repeating: 0, count: 100)
+        costs[99] = 500
+        #expect(sampleRuns(frameCosts: costs, sampling: sampling) == runs([95..<100], shares: [5]))
+    }
+
+    @Test("frames no more than twice those the runs would hold are not sampled")
+    func shortPlan() {
+        #expect(!isSampled(frameCount: 50, sampling: sampling))
+        #expect(isSampled(frameCount: 51, sampling: sampling))
+    }
+
+    @Test("the forward frames of a plan end where its source time first goes back")
+    func forwardFrames() throws {
+        let forever = try plan(Project(fps: 10), source: source, timing: .gif)
+        let palindrome = try plan(Project(fps: 10, loop: .palindrome), source: source, timing: .gif)
+        #expect(forwardFrameCount(of: forever) == 100)
+        #expect(palindrome.frames.count == 198)
+        #expect(forwardFrameCount(of: palindrome) == 100)
+    }
+
+    @Test("the profile is the output divided on each side")
+    func profile() {
+        #expect(profileSize(of: PixelSize(width: 960, height: 480), sampling: sampling) == PixelSize(width: 240, height: 120))
+        #expect(profileSize(of: PixelSize(width: 480, height: 960), sampling: sampling) == PixelSize(width: 120, height: 240))
+    }
+
+    @Test("the profile's longer side is not divided to less than the floor, and an output smaller than that is its own profile")
+    func profileFloor() {
+        var sampling = sampling
+        sampling.profileFloor = 240
+        #expect(profileSize(of: PixelSize(width: 414, height: 315), sampling: sampling) == PixelSize(width: 240, height: 183))
+        #expect(profileSize(of: PixelSize(width: 200, height: 100), sampling: sampling) == PixelSize(width: 200, height: 100))
+    }
+
+    @Test("the later frames of the profile are scaled by what the measured frames cost at full size, and the first frame is added")
+    func scaled() {
+        var measurement = SizeMeasurement()
+        measurement.firstFrameBytes = 9000
+        measurement.profileBytes = 2500
+        measurement.profileFirstFrameBytes = 500
+        measurement.profileFrameCount = 101
+        measurement.runs = [
+            RunMeasurement(frameCount: 3, bytes: 2000, profileBytes: 100, shares: 1),
+            RunMeasurement(frameCount: 3, bytes: 6000, profileBytes: 600, shares: 4)
+        ]
+        // The profile's later frames come to 2000 bytes. A full-size frame costs 20 times its profile in one share
+        // and 10 times in the other four, which is 12 times over all five.
+        #expect(estimatedBytes(from: measurement, frameCount: 101) == 9000 + 2000 * 12)
+        // A plan with twice as many frames after the first has twice the later bytes.
+        #expect(estimatedBytes(from: measurement, frameCount: 201) == 9000 + 4000 * 12)
+    }
+
+    @Test("when the profile's measured frames came to nothing, each later frame costs the mean measured frame")
+    func emptyProfile() {
+        var measurement = SizeMeasurement()
+        measurement.firstFrameBytes = 9000
+        measurement.profileFrameCount = 101
+        measurement.runs = [
+            RunMeasurement(frameCount: 3, bytes: 90, profileBytes: 0, shares: 1),
+            RunMeasurement(frameCount: 3, bytes: 30, profileBytes: 0, shares: 1)
+        ]
+        #expect(estimatedBytes(from: measurement, frameCount: 101) == 9000 + 20 * 100)
+    }
+
+    @Test("a long plan is read once at the profile's size, and at full size only for its first frame and the runs")
+    func sampled() async throws {
         let plan = try MutoCore.plan(Project(fps: 10), source: source, timing: .gif)
         let renderer = RecordingRenderer(info: source)
+        let bytes = try await estimate(plan, renderer: renderer)
 
-        let bytes = try await estimateSize(
-            of: plan, quality: 90, renderer: renderer, encoder: SizedEncoder(), scratch: scratch,
-            sampling: SizeSampling(runs: 3, runLength: 5)
-        )
+        #expect(bytes == SizedEncoder.bytes(frameCount: 100, size: plan.outputSize))
+        let profile = renderer.readerRequests.first { $0.first?.size == PixelSize(width: 16, height: 8) }
+        let full = renderer.readerRequests.first { $0.first?.size == plan.outputSize }
+        let runFrames = evenRuns.flatMap { Array($0) }.map { plan.frames[$0].sourceTime }
+        #expect(renderer.readerRequests.count == 2)
+        // The profile's reader reads every frame, then the runs' frames again to measure them at its size.
+        #expect(profile?.map(\.time) == plan.frames.map(\.sourceTime) + runFrames)
+        #expect(full?.map(\.time) == [plan.frames[0].sourceTime] + runFrames)
+    }
 
-        #expect(plan.frames.count == 100)
-        #expect(bytes == 150 + 10 * 99)
-        #expect(renderer.requests.count == 15)
-        #expect(renderer.requests.first?.time == plan.frames[14].sourceTime)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty)
+    @Test("the runs are placed by what each frame added to the profile's file")
+    func placedByProfile() async throws {
+        let plan = try MutoCore.plan(Project(fps: 10), source: source, timing: .gif)
+        let renderer = RecordingRenderer(info: source)
+        // The recording renderer fills each frame with its number, so the profile's 61st frame is the costly one.
+        _ = try await estimate(plan, renderer: renderer, encoder: SizedEncoder(costlyValue: 61))
+        let full = renderer.readerRequests.first { $0.first?.size == plan.outputSize }
+        #expect(full?.filter { $0.time == plan.frames[60].sourceTime }.count == 1)
+        // Three of the five shares have their middle in the costly frame, so three runs are read.
+        #expect(full?.count == 16)
+    }
+
+    @Test("a palindrome is measured on its forward frames, and its backward frames cost the same")
+    func palindrome() async throws {
+        let plan = try MutoCore.plan(Project(fps: 10, loop: .palindrome), source: source, timing: .gif)
+        let renderer = RecordingRenderer(info: source)
+        let bytes = try await estimate(plan, renderer: renderer)
+
+        #expect(bytes == SizedEncoder.bytes(frameCount: 198, size: plan.outputSize))
+        #expect(renderer.readerRequests.map(\.count).sorted() == [26, 125])
+    }
+
+    @Test("a short plan is encoded whole, so the estimate is the file's own size")
+    func exact() async throws {
+        let plan = try MutoCore.plan(Project(segments: [TimeRange(start: .zero, end: Time(seconds: 3))], fps: 10), source: source, timing: .gif)
+        let renderer = RecordingRenderer(info: source)
+        let bytes = try await estimate(plan, renderer: renderer)
+
+        #expect(bytes == SizedEncoder.bytes(frameCount: 30, size: plan.outputSize))
+        #expect(renderer.readerRequests.count == 1)
+        #expect(renderer.readerRequests.first?.map(\.time) == plan.frames.map(\.sourceTime))
+        #expect(renderer.readerRequests.first?.allSatisfy { $0.size == plan.outputSize } == true)
     }
 }

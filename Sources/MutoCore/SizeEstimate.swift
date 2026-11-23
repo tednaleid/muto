@@ -1,59 +1,142 @@
-// ABOUTME: The size estimate: encodes a few runs of planned frames and scales their sizes up to the whole plan.
-// ABOUTME: Choosing the runs and the arithmetic are pure functions; the sampling goes through the renderer and encoder ports.
+// ABOUTME: The size estimate: encodes the whole plan small as a profile, and a few runs of frames at full size to scale it up.
+// ABOUTME: Choosing the frames and the arithmetic are pure functions; the measuring goes through the renderer and encoder ports.
 
 import Foundation
 
 /// How much of a plan is encoded to estimate its size.
 public struct SizeSampling: Equatable, Sendable {
+    /// Runs of consecutive frames encoded at full size.
     public var runs: Int
-    /// Frames in each run. They are consecutive, so every frame after the first costs what it does in the real file.
-    public var runLength: Int
+    /// Frames at the start of each run that are encoded and not measured. The first frames of a file cost less than they do later in it.
+    public var warmUp: Int
+    /// Frames measured in each run, after the warm-up.
+    public var measured: Int
+    /// Each side of the output is divided by this for the profile.
+    public var profileDivisor: Int
+    /// The profile's longer side is not divided to less than this many pixels. A smaller profile loses the small changes of text.
+    public var profileFloor: Int
 
-    public init(runs: Int, runLength: Int) {
+    public init(runs: Int, warmUp: Int, measured: Int, profileDivisor: Int, profileFloor: Int) {
         self.runs = runs
-        self.runLength = runLength
+        self.warmUp = warmUp
+        self.measured = measured
+        self.profileDivisor = profileDivisor
+        self.profileFloor = profileFloor
     }
 
-    public static let standard = SizeSampling(runs: 3, runLength: 5)
+    public var runLength: Int { warmUp + measured }
+
+    public static let standard = SizeSampling(runs: 5, warmUp: 2, measured: 3, profileDivisor: 4, profileFloor: 240)
 }
 
-/// What one run of frames came to when encoded.
-public struct SizeSample: Equatable, Sendable {
-    public var frameCount: Int
-    /// The run as a file of its own.
-    public var bytes: Int
-    /// The run's first frame as a file of its own. An encoder stores a first frame whole and later frames as changes.
-    public var firstFrameBytes: Int
+/// What the encoded files came to, in bytes.
+public struct SizeMeasurement: Equatable, Sendable {
+    /// The plan's first frame at full size, as a file of its own. An encoder stores a first frame whole and later frames as changes.
+    public var firstFrameBytes = 0
+    /// The profile: the plan's forward frames, encoded small as one file.
+    public var profileBytes = 0
+    /// The first frame at the profile's size, as a file of its own.
+    public var profileFirstFrameBytes = 0
+    public var profileFrameCount = 0
+    public var runs: [RunMeasurement] = []
 
-    public init(frameCount: Int, bytes: Int, firstFrameBytes: Int) {
+    public init() {}
+}
+
+/// A run of frames to encode at full size, and the number of equal shares of the profile's cost it stands for.
+public struct SampleRun: Equatable, Sendable {
+    public var frames: Range<Int>
+    public var shares: Int
+
+    public init(frames: Range<Int>, shares: Int) {
+        self.frames = frames
+        self.shares = shares
+    }
+}
+
+/// What the measured frames of one run came to, at full size and at the profile's size.
+public struct RunMeasurement: Equatable, Sendable {
+    public var frameCount: Int
+    public var bytes: Int
+    public var profileBytes: Int
+    public var shares: Int
+
+    public init(frameCount: Int, bytes: Int, profileBytes: Int, shares: Int) {
         self.frameCount = frameCount
         self.bytes = bytes
-        self.firstFrameBytes = firstFrameBytes
+        self.profileBytes = profileBytes
+        self.shares = shares
     }
 }
 
-/// The frames to encode, as ranges of positions in a plan of `frameCount` frames.
-public func sampleRuns(frameCount: Int, sampling: SizeSampling) -> [Range<Int>] {
-    guard frameCount > 0 else { return [] }
-    guard sampling.runs > 0, sampling.runLength > 0, frameCount > sampling.runs * sampling.runLength else { return [0..<frameCount] }
-    return (0..<sampling.runs).map { run in
-        let middle = (Double(run) + 0.5) * Double(frameCount) / Double(sampling.runs)
-        let start = Int(middle - Double(sampling.runLength) / 2)
-        return start..<start + sampling.runLength
-    }
+/// False when the frames are so few that encoding them all costs little more than sampling them.
+public func isSampled(frameCount: Int, sampling: SizeSampling) -> Bool {
+    sampling.runs > 0 && sampling.runLength > 0 && frameCount > 2 * sampling.runs * sampling.runLength
 }
 
-/// The size of a file of `frameCount` frames: one first frame, and the mean later frame for each frame after it.
-public func estimatedBytes(from samples: [SizeSample], frameCount: Int) -> Int {
-    guard !samples.isEmpty, frameCount > 0 else { return 0 }
-    let firstFrame = Double(samples.reduce(0) { $0 + $1.firstFrameBytes }) / Double(samples.count)
-    let laterFrames = samples.reduce(0) { $0 + $1.frameCount - 1 }
-    let laterBytes = samples.reduce(0) { $0 + $1.bytes - $1.firstFrameBytes }
-    let perLaterFrame = laterFrames > 0 ? Double(laterBytes) / Double(laterFrames) : 0
-    return Int((firstFrame + perLaterFrame * Double(frameCount - 1)).rounded())
+/// The runs to encode at full size, as ranges of positions among the frames whose costs in the profile are given.
+/// The cost of the frames after the first is cut into equal shares, one for each run, and a run has its measured frames
+/// around the frame at the middle of its share. Costs of zero throughout spread the runs evenly.
+/// One run stands for every share whose middle is among its measured frames, and runs may overlap.
+public func sampleRuns(frameCosts: [Int], sampling: SizeSampling) -> [SampleRun] {
+    let count = frameCosts.count
+    guard count >= sampling.runLength else { return [] }
+    let total = frameCosts.dropFirst().reduce(0, +)
+    var runs: [SampleRun] = []
+    var index = 1
+    var costBefore = 0
+    for run in 0..<sampling.runs {
+        let share = (Double(run) + 0.5) / Double(sampling.runs)
+        if total > 0 {
+            while index < count - 1, Double(costBefore + frameCosts[index]) < share * Double(total) {
+                costBefore += frameCosts[index]
+                index += 1
+            }
+        } else {
+            index = Int(share * Double(count))
+        }
+        if let last = runs.last, last.frames.dropFirst(sampling.warmUp).contains(index) {
+            runs[runs.count - 1].shares += 1
+        } else {
+            let start = min(max(index - sampling.warmUp - sampling.measured / 2, 0), count - sampling.runLength)
+            runs.append(SampleRun(frames: start..<start + sampling.runLength, shares: 1))
+        }
+    }
+    return runs
+}
+
+/// The number of frames before the plan's source time first goes back. A palindrome's frames after these show the same pictures again.
+public func forwardFrameCount(of plan: RenderPlan) -> Int {
+    let turn = plan.frames.indices.dropFirst().first { plan.frames[$0].sourceTime < plan.frames[$0 - 1].sourceTime }
+    return turn ?? plan.frames.count
+}
+
+public func profileSize(of outputSize: PixelSize, sampling: SizeSampling) -> PixelSize {
+    let longest = max(outputSize.width, outputSize.height)
+    return outputSize.scaled(toFit: max(longest / max(sampling.profileDivisor, 1), sampling.profileFloor))
+}
+
+/// The size of a file of `frameCount` frames: the first frame as measured, and the profile's later frames
+/// scaled by what a frame costs at full size for each byte it costs in the profile. Each run gives that scale
+/// for the shares of the profile it stands for.
+public func estimatedBytes(from measurement: SizeMeasurement, frameCount: Int) -> Int {
+    guard frameCount > 1 else { return measurement.firstFrameBytes }
+    let laterFrames = Double(frameCount - 1)
+    let scaled = measurement.runs.filter { $0.profileBytes > 0 }
+    guard !scaled.isEmpty, measurement.profileFrameCount > 1 else {
+        let frames = measurement.runs.reduce(0) { $0 + $1.frameCount }
+        let perFrame = frames > 0 ? Double(measurement.runs.reduce(0) { $0 + $1.bytes }) / Double(frames) : 0
+        return measurement.firstFrameBytes + Int((perFrame * laterFrames).rounded())
+    }
+    let profileLater = Double(measurement.profileBytes - measurement.profileFirstFrameBytes)
+    let perProfileFrame = profileLater / Double(measurement.profileFrameCount - 1)
+    let scale = scaled.reduce(0) { $0 + Double($1.shares) * Double($1.bytes) / Double($1.profileBytes) }
+        / Double(scaled.reduce(0) { $0 + $1.shares })
+    return measurement.firstFrameBytes + Int((perProfileFrame * laterFrames * scale).rounded())
 }
 
 /// Estimates the size of the file `plan` would export to. Files are written to `scratch` and removed again.
+/// A plan with few frames is encoded whole, so its estimate is the file's own size.
 public func estimateSize(
     of plan: RenderPlan,
     quality: Int,
@@ -62,34 +145,85 @@ public func estimateSize(
     scratch: URL,
     sampling: SizeSampling = .standard
 ) async throws -> Int {
-    var samples: [SizeSample] = []
-    for run in sampleRuns(frameCount: plan.frames.count, sampling: sampling) {
-        let files = (run: scratch.appendingPathComponent(UUID().uuidString), first: scratch.appendingPathComponent(UUID().uuidString))
-        defer {
-            try? FileManager.default.removeItem(at: files.run)
-            try? FileManager.default.removeItem(at: files.first)
-        }
-        func settings(frameCount: Int) -> EncodeSettings {
-            EncodeSettings(size: plan.outputSize, frameCount: frameCount, loopsForever: plan.loopsForever, quality: quality)
-        }
-        var whole = try encoder.makeSession(settings: settings(frameCount: run.count), output: files.run)
-        for index in run {
-            try Task.checkCancellation()
-            let planned = plan.frames[index]
-            let frame = try await renderer.frame(at: planned.sourceTime, size: plan.outputSize)
-            try whole.append(frame, delay: planned.delay)
-            if index == run.lowerBound {
-                var alone = try encoder.makeSession(settings: settings(frameCount: 1), output: files.first)
-                try alone.append(frame, delay: planned.delay)
-                try alone.finish()
-            }
-        }
-        try whole.finish()
-        samples.append(SizeSample(frameCount: run.count, bytes: try byteCount(of: files.run), firstFrameBytes: try byteCount(of: files.first)))
+    let measurer = Measurer(plan: plan, quality: quality, encoder: encoder, scratch: scratch)
+    let forward = forwardFrameCount(of: plan)
+    let fullSize = renderer.makeSequentialReader()
+    guard isSampled(frameCount: forward, sampling: sampling) else {
+        return try await measurer.encode(plan.frames.indices, size: plan.outputSize) { index in
+            try await fullSize.frame(at: plan.frames[index].sourceTime, size: plan.outputSize)
+        }.bytes
     }
-    return estimatedBytes(from: samples, frameCount: plan.frames.count)
+
+    // The profile: every forward frame, small.
+    let small = profileSize(of: plan.outputSize, sampling: sampling)
+    let profileReader = renderer.makeSequentialReader()
+    var firstSmall: PixelBuffer?
+    let profile = try await measurer.encode(0..<forward, size: small) { index in
+        let frame = try await profileReader.frame(at: plan.frames[index].sourceTime, size: small)
+        if index == 0 { firstSmall = frame }
+        return frame
+    }
+    var measurement = SizeMeasurement()
+    measurement.profileFrameCount = forward
+    measurement.profileBytes = profile.bytes
+
+    let first = try await fullSize.frame(at: plan.frames[0].sourceTime, size: plan.outputSize)
+    measurement.firstFrameBytes = try await measurer.encode(0..<1, size: plan.outputSize) { _ in first }.bytes
+    measurement.profileFirstFrameBytes = try await measurer.encode(0..<1, size: small) { _ in firstSmall }.bytes
+    for run in sampleRuns(frameCosts: profile.frameCosts, sampling: sampling) {
+        measurement.runs.append(RunMeasurement(
+            frameCount: run.frames.count - sampling.warmUp,
+            bytes: try await measurer.measuredBytes(of: run.frames, warmUp: sampling.warmUp, size: plan.outputSize, reader: fullSize),
+            profileBytes: try await measurer.measuredBytes(of: run.frames, warmUp: sampling.warmUp, size: small, reader: profileReader),
+            shares: run.shares
+        ))
+    }
+    return estimatedBytes(from: measurement, frameCount: plan.frames.count)
 }
 
-private func byteCount(of file: URL) throws -> Int {
-    try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+private struct MissingFrame: Error {}
+
+/// Encodes frames of a plan to files in a scratch directory and reports their sizes.
+private struct Measurer {
+    let plan: RenderPlan
+    let quality: Int
+    let encoder: any Encoder
+    let scratch: URL
+
+    struct Encoded {
+        /// The size of the file.
+        var bytes: Int
+        /// What the file grew by as each frame was given to the encoder. All zero for an encoder that cannot tell.
+        var frameCosts: [Int]
+    }
+
+    /// Encodes the frames at `indices` as one file, each with its planned delay.
+    func encode(_ indices: Range<Int>, size: PixelSize, frame: (Int) async throws -> PixelBuffer?) async throws -> Encoded {
+        let file = scratch.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let settings = EncodeSettings(size: size, frameCount: indices.count, loopsForever: plan.loopsForever, quality: quality)
+        var session = try encoder.makeSession(settings: settings, output: file)
+        var frameCosts: [Int] = []
+        for index in indices {
+            try Task.checkCancellation()
+            guard let pixels = try await frame(index) else { throw MissingFrame() }
+            let before = session.bytesWritten
+            try session.append(pixels, delay: plan.frames[index].delay)
+            frameCosts.append(session.bytesWritten - before)
+        }
+        try session.finish()
+        return Encoded(bytes: try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0, frameCosts: frameCosts)
+    }
+
+    /// What the frames of a run after its warm-up add to a file: the run's size less the size of its warm-up alone.
+    func measuredBytes(of run: Range<Int>, warmUp: Int, size: PixelSize, reader: any SequentialFrameReader) async throws -> Int {
+        var frames: [Int: PixelBuffer] = [:]
+        for index in run {
+            try Task.checkCancellation()
+            frames[index] = try await reader.frame(at: plan.frames[index].sourceTime, size: size)
+        }
+        let whole = try await encode(run, size: size) { frames[$0] }
+        let warmUpOnly = try await encode(run.lowerBound..<run.lowerBound + warmUp, size: size) { frames[$0] }
+        return whole.bytes - warmUpOnly.bytes
+    }
 }

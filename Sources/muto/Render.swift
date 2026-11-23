@@ -45,14 +45,8 @@ struct Render: AsyncParsableCommand {
     @Flag(help: "Replace the output file if it exists.")
     var overwrite = false
 
-    @Flag(help: "Print an estimate of the output's size in bytes, from a sample of its frames, and write no output.")
+    @Flag(help: "Print an estimate of the output's size in bytes and write no output.")
     var estimate = false
-
-    @Option(help: .hidden)
-    var estimateRuns: Int = SizeSampling.standard.runs
-
-    @Option(help: .hidden)
-    var estimateRunLength: Int = SizeSampling.standard.runLength
 
     func run() async throws {
         let sourceURL = URL(fileURLWithPath: source)
@@ -85,10 +79,7 @@ struct Render: AsyncParsableCommand {
             let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("muto-estimate-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: scratch) }
-            print(try await estimateSize(
-                of: plan, quality: project.quality, renderer: renderer, encoder: encoder.encoder, scratch: scratch,
-                sampling: SizeSampling(runs: estimateRuns, runLength: estimateRunLength)
-            ))
+            print(try await estimateSize(of: plan, quality: project.quality, renderer: renderer, encoder: encoder.encoder, scratch: scratch))
             return
         }
 

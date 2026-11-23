@@ -18,6 +18,8 @@ private struct LineEncoder: Encoder {
         }
 
         mutating func finish() throws {}
+
+        var bytesWritten: Int { lines.utf8.count }
     }
 
     func makeSession(settings: EncodeSettings, output: URL) throws -> any EncodeSession {
@@ -43,6 +45,16 @@ struct WholeFileEncoderTests {
 
     private func fileNames() -> [String] {
         (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+    }
+
+    @Test("the bytes written are those of the wrapped session")
+    func bytesWritten() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var session = try makeSession()
+        try session.append(frame, delay: Time(seconds: 0.1))
+        #expect(session.bytesWritten == 6)
+        try session.append(frame, delay: Time(seconds: 0.1))
+        #expect(session.bytesWritten == 12)
     }
 
     @Test("the output appears only when the session finishes, and nothing else is left beside it")

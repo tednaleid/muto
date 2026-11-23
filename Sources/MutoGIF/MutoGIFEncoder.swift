@@ -45,14 +45,16 @@ public struct MutoGIFEncoder: Encoder {
               let handle = try? FileHandle(forWritingTo: output) else {
             throw GIFEncodeError.cannotCreate(output)
         }
-        try handle.write(contentsOf: Data(GIFFormat.header(size: settings.size, loopsForever: settings.loopsForever)))
-        return Session(size: settings.size, tuning: Tuning(quality: settings.quality), handle: handle)
+        let header = Data(GIFFormat.header(size: settings.size, loopsForever: settings.loopsForever))
+        try handle.write(contentsOf: header)
+        return Session(size: settings.size, tuning: Tuning(quality: settings.quality), handle: handle, bytesWritten: header.count)
     }
 
     struct Session: EncodeSession {
         let size: PixelSize
         let tuning: Tuning
         let handle: FileHandle
+        private(set) var bytesWritten: Int
         var compressor = LZWCompressor()
         /// For each pixel, the source colour it had when it was last drawn, as RGBA.
         var reference: [UInt8]?
@@ -75,12 +77,15 @@ public struct MutoGIFEncoder: Encoder {
             guard held != nil else { throw GIFEncodeError.noFrames }
             try writeHeld()
             try handle.write(contentsOf: Data(GIFFormat.trailer))
+            bytesWritten += GIFFormat.trailer.count
             try handle.close()
         }
 
         private mutating func writeHeld() throws {
             guard let frame = held else { return }
-            try handle.write(contentsOf: Data(GIFFormat.frame(frame, compressor: &compressor)))
+            let data = Data(GIFFormat.frame(frame, compressor: &compressor))
+            try handle.write(contentsOf: data)
+            bytesWritten += data.count
             held = nil
         }
 

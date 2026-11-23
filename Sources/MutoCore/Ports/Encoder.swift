@@ -30,4 +30,12 @@ public protocol EncodeSession {
 
     /// Completes the file at the session's output location.
     mutating func finish() throws
+
+    /// The bytes written to the output so far. A session may hold its newest frame back,
+    /// and one that cannot tell until it finishes gives 0.
+    var bytesWritten: Int { get }
+}
+
+extension EncodeSession {
+    public var bytesWritten: Int { 0 }
 }

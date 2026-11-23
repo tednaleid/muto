@@ -39,6 +39,8 @@ public struct WholeFileEncoder: Encoder {
             try session.append(frame, delay: delay)
         }
 
+        var bytesWritten: Int { session.bytesWritten }
+
         func finish() throws {
             try session.finish()
             if FileManager.default.fileExists(atPath: output.path) {

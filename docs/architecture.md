@@ -28,7 +28,7 @@ All are protocols. All except `DevHTTPSurface` are declared in Core.
 
 ### The encoder boundary
 
-Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-bit sRGB RGBA bytes) and a `Time` delay that the planner has already quantised for the target format. A session writes to a file location it is given, so a large result is never held in memory. The app and the CLI wrap their encoder in `WholeFileEncoder`, which has it write beside the output and moves the result into place when the session finishes, so the output never holds part of a file. An encoder declares its formats and the advanced options it supports. Nothing outside an encoder's adapter knows which library or program it uses. See `docs/adr/0002-core-pixel-buffer-at-the-encoder-port.md`.
+A session also reports the bytes it has written so far, which the size estimate uses to find the costly frames; an encoder that cannot tell reports 0 and the estimate spreads its runs evenly. Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-bit sRGB RGBA bytes) and a `Time` delay that the planner has already quantised for the target format. A session writes to a file location it is given, so a large result is never held in memory. The app and the CLI wrap their encoder in `WholeFileEncoder`, which has it write beside the output and moves the result into place when the session finishes, so the output never holds part of a file. An encoder declares its formats and the advanced options it supports. Nothing outside an encoder's adapter knows which library or program it uses. See `docs/adr/0002-core-pixel-buffer-at-the-encoder-port.md`.
 
 ## The planner
 

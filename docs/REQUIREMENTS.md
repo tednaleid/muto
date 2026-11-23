@@ -118,11 +118,13 @@ For long or very large outputs where a full background encode is too slow or mem
 
 ## 6. Size estimate
 
-Encoded size is content-dependent and non-linear, so estimate by sampling:
+Encoded size is content-dependent and non-linear, and a few runs of frames taken at even spacing miss by 20% to 40% on clips whose bytes sit in a few frames. So the estimate measures the whole plan small and a few runs of it at the real settings:
 
-- On each settings change (debounced), encode a few short **contiguous** runs of planned frames spread across the plan at the real settings, measure bytes per frame, extrapolate to the full frame count, and add fixed overhead.
+- On each settings change (debounced), encode every forward frame of the plan at a quarter of each side as a **profile**, which shows where the bytes are. Cut the profile's cost into equal shares and encode a short **contiguous** run of frames at the real settings around the frame in the middle of each share. Each run gives what a frame costs at full size for each byte it costs in the profile; the profile's bytes scaled by that, plus the first frame measured on its own, is the estimate.
+- A palindrome is measured on its forward frames; its backward frames show the same pictures and are counted at the same cost.
+- A plan of few frames is encoded whole, and its estimate is exact.
 - Present it as approximate ("≈ 2.0 MB"). Replace it with the exact size when the background encode completes.
-- The extrapolation maths is a pure function in Core with unit tests; the sampling encode runs through the `Encoder` port.
+- Choosing the runs and the arithmetic are pure functions in Core with unit tests; the encodes run through the `Encoder` port.
 - When a size limit is set, show whether the estimate fits, using text and an icon, not colour alone.
 
 ## 7. CLI
