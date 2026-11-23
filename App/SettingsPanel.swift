@@ -67,7 +67,7 @@ struct SettingsPanel: View {
     private func sizeField(_ field: Field) -> some View {
         VStack(alignment: .trailing, spacing: 3) {
             sizeTextField(field)
-            if let source = model.sourceSize {
+            if let source = model.frameSize {
                 Text(String(field == .width ? source.width : source.height))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -106,7 +106,7 @@ struct SettingsPanel: View {
     /// The output's width as a share of the source's, with the common shares to choose from.
     private var scaleMenu: some View {
         let percent = (model.outputSize?.width).flatMap { width in
-            model.sourceSize.map { Int((Double(width) / Double(max($0.width, 1)) * 100).rounded()) }
+            model.frameSize.map { Int((Double(width) / Double(max($0.width, 1)) * 100).rounded()) }
         } ?? 100
         return Menu("\(percent)%") {
             ForEach(Self.scales, id: \.self) { scale in
@@ -173,7 +173,7 @@ struct SettingsPanel: View {
     /// A share of the source's size with the size it gives, as in "50% \u{00B7} 960 \u{00D7} 480".
     private func scaleLabel(_ scale: Double) -> String {
         let percent = "\(Int((scale * 100).rounded()))%"
-        guard let source = model.sourceSize else { return percent }
+        guard let source = model.frameSize else { return percent }
         func scaled(_ length: Int) -> Int { max(1, Int((Double(length) * scale).rounded())) }
         return "\(percent) \u{00B7} \(Self.dimensions(PixelSize(width: scaled(source.width), height: scaled(source.height))))"
     }

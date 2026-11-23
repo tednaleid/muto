@@ -53,7 +53,8 @@ final class AppModel {
     let outputMeasure = OutputMeasure()
 
     /// The size of a source frame in pixels.
-    var sourceSize: PixelSize? { source?.renderer.info.pixelSize }
+    /// The size of the frame the output is made from: the crop, or the whole source frame.
+    var frameSize: PixelSize? { editor?.frameSize }
 
     /// Screen pixels per output pixel in the preview; 1 is full size.
     var previewScale: Double {
@@ -181,12 +182,13 @@ final class AppModel {
         let shown = Int((Double(max(full.width, full.height)) * previewScale).rounded(.up))
         let size = full.scaled(toFit: shown)
         let reader = playbackReader
+        let crop = source.editor.project.crop
         Task {
             // Playback reads its frames in order; anything else asks the renderer for the one frame.
             let frame = if let reader {
                 try? await reader.frame(at: time, size: size)
             } else {
-                try? await source.renderer.frame(at: time, size: size)
+                try? await source.renderer.cropped(to: crop).frame(at: time, size: size)
             }
             let image = try? frame?.makeCGImage()
             if let image, self.source?.url == source.url {
@@ -215,7 +217,7 @@ final class AppModel {
         }
         isPlaying = true
         playingProject = editor.project
-        playbackReader = source?.renderer.makeSequentialReader()
+        playbackReader = source?.renderer.cropped(to: editor.project.crop).makeSequentialReader()
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
         playback = Task {

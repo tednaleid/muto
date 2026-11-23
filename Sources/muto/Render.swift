@@ -24,6 +24,9 @@ struct Render: AsyncParsableCommand {
     @Option(help: "How many times faster than the source the output plays, 0.25 to 4.")
     var speed: Double?
 
+    @Option(help: "The part of the frame to keep, as x,y,width,height in source pixels from the top left.")
+    var crop: String?
+
     @Option(help: "Output frames per second, or source to keep a GIF's own frames. Defaults to source for a GIF, and for a video to its rate divided by a whole number.")
     var fps: String?
 
@@ -61,7 +64,7 @@ struct Render: AsyncParsableCommand {
         let project: Project
         do {
             project = try RenderOptions(
-                trim: trim, segments: segment, speed: speed, fps: fps, loop: loopMode, quality: quality, width: width, height: height, scale: scale
+                trim: trim, segments: segment, speed: speed, crop: crop, fps: fps, loop: loopMode, quality: quality, width: width, height: height, scale: scale
             ).project()
         } catch {
             throw ValidationError(error.description)

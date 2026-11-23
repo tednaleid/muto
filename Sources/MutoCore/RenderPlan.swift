@@ -15,11 +15,14 @@ public struct PlannedFrame: Equatable, Codable, Sendable {
 
 public struct RenderPlan: Equatable, Codable, Sendable {
     public var outputSize: PixelSize
+    /// The part of the source frame that is scaled to the output size. Nil is the whole frame.
+    public var crop: PixelRect?
     public var loopsForever: Bool
     public var frames: [PlannedFrame]
 
-    public init(outputSize: PixelSize, loopsForever: Bool, frames: [PlannedFrame]) {
+    public init(outputSize: PixelSize, crop: PixelRect? = nil, loopsForever: Bool, frames: [PlannedFrame]) {
         self.outputSize = outputSize
+        self.crop = crop
         self.loopsForever = loopsForever
         self.frames = frames
     }

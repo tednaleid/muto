@@ -54,7 +54,21 @@ public func validate(_ project: Project, source: SourceInfo, timing: TimingModel
     if !(1...100).contains(project.quality) {
         problems.append(Problem(severity: .error, keyPath: "export.quality", message: "must be from 1 to 100"))
     }
-    return problems + frameRateProblems(project.fps, source: source, timing: timing) + outputSizeProblems(project, frame: source.pixelSize)
+    let crop = cropProblems(project.crop, frame: source.pixelSize)
+    // A crop that cannot be used gives no shape to hold a width and height to.
+    let frame = crop.isEmpty ? frameSize(of: project, in: source) : source.pixelSize
+    return problems + frameRateProblems(project.fps, source: source, timing: timing) + crop + outputSizeProblems(project, frame: frame)
+}
+
+private func cropProblems(_ crop: PixelRect?, frame: PixelSize) -> [Problem] {
+    guard let crop else { return [] }
+    if crop.width <= 0 || crop.height <= 0 {
+        return [Problem(severity: .error, keyPath: "frame.crop", message: "must have a width and height greater than zero")]
+    }
+    if crop.x < 0 || crop.y < 0 || crop.x + crop.width > frame.width || crop.y + crop.height > frame.height {
+        return [Problem(severity: .error, keyPath: "frame.crop", message: "must lie inside the frame, \(frame.width) by \(frame.height)")]
+    }
+    return []
 }
 
 private func frameRateProblems(_ rate: FrameRate?, source: SourceInfo, timing: TimingModel) -> [Problem] {

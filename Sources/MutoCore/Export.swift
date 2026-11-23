@@ -1,4 +1,4 @@
-// ABOUTME: The export use case: reads each planned frame, in the plan's order, and passes it to an encoder.
+// ABOUTME: The export use case: reads each planned frame, in the plan's order and inside its crop, and passes it to an encoder.
 // ABOUTME: One frame is held at a time, so memory does not grow with the length of the plan.
 
 import Foundation
@@ -16,7 +16,7 @@ public func export(
     )
     var session = try encoder.makeSession(settings: settings, output: output)
     // A plan's frames are mostly in increasing source time, which a sequential reader decodes without seeking.
-    let reader = renderer.makeSequentialReader()
+    let reader = renderer.cropped(to: plan.crop).makeSequentialReader()
     for (index, planned) in plan.frames.enumerated() {
         try Task.checkCancellation()
         let frame = try await reader.frame(at: planned.sourceTime, size: plan.outputSize)

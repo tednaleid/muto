@@ -67,6 +67,16 @@ struct RenderOptionsTests {
         #expect(try RenderOptions(speed: 2).project() == Project(speed: 2))
     }
 
+    @Test("a crop is written x,y,width,height in source pixels")
+    func crop() throws {
+        #expect(try RenderOptions(crop: "100,50,320,180").project() == Project(crop: PixelRect(x: 100, y: 50, width: 320, height: 180)))
+    }
+
+    @Test("text that is not four whole numbers is not a crop", arguments: ["", "1,2,3", "1,2,3,4,5", "a,b,c,d", "1.5,2,3,4"])
+    func badCrop(text: String) {
+        #expect(throws: OptionError.self) { try RenderOptions(crop: text).project() }
+    }
+
     @Test("the frame rate may be the word source")
     func sourceFrameRate() throws {
         #expect(try RenderOptions(fps: "source").project() == Project(fps: .source))

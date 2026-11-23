@@ -26,13 +26,15 @@ public enum EditorAction: Equatable, Sendable {
     case setLoop(LoopMode)
     case setQuality(Int)
     case setSpeed(Double)
+    case setCrop(PixelRect?)
 
     /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
     /// `select` with no value selects nothing. `select-cut` and `join` take an index. `segment-start` and `segment-end` take an index, then seconds.
     /// `width` and `height` take pixels, `scale` a multiple of the source's size, `speed` a multiple of the source's speed, and `fps` a rate or no value for the default.
+    /// `crop` takes x, y, width and height in source pixels, or no values to remove the crop.
     public init?(name: String, values: [Double]) {
         if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values)
-            ?? Self.outputAction(name: name, values: values) {
+            ?? Self.outputAction(name: name, values: values) ?? Self.cropAction(name: name, values: values) {
             self = action
             return
         }
@@ -74,6 +76,14 @@ public enum EditorAction: Equatable, Sendable {
         case (_, nil, 0) where name.hasPrefix("loop-"): return LoopMode(rawValue: String(name.dropFirst(5))).map(EditorAction.setLoop)
         default: return nil
         }
+    }
+
+    private static func cropAction(name: String, values: [Double]) -> EditorAction? {
+        guard name == "crop" else { return nil }
+        if values.isEmpty { return .setCrop(nil) }
+        let whole = values.compactMap { Int(exactly: $0) }
+        guard values.count == 4, whole.count == 4 else { return nil }
+        return .setCrop(PixelRect(x: whole[0], y: whole[1], width: whole[2], height: whole[3]))
     }
 
     private static func segmentAction(name: String, values: [Double]) -> EditorAction? {
@@ -128,6 +138,7 @@ extension Editor {
         case .setLoop(let loop): setLoop(loop)
         case .setQuality(let quality): setQuality(quality)
         case .setSpeed(let speed): setSpeed(speed)
+        case .setCrop(let crop): setCrop(crop)
         default: break
         }
     }
