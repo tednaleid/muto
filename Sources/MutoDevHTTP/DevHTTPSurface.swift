@@ -24,6 +24,8 @@ public struct DevState: Codable, Equatable, Sendable {
     /// True while a text field has the keyboard.
     public var isTyping: Bool
     public var showsSettings: Bool
+    /// The rectangle being drawn with the crop tool, in source pixels.
+    public var cropDraft: PixelRect?
     /// The estimated size of the export in bytes, and whether it is for the project as it is now.
     public var sizeBytes: Int?
     public var sizeIsExact = false

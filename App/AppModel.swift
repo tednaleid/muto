@@ -29,7 +29,12 @@ final class AppModel {
     /// 0 to 1 while an export runs.
     private(set) var exportProgress: Double?
     var errorMessage: String?
-    var tool: TimelineTool = .select
+    var tool: EditTool = .select {
+        didSet { if tool != oldValue { toolChanged(from: oldValue) } }
+    }
+    /// The rectangle being drawn with the crop tool, in source pixels. Nil when another tool is in use.
+    var cropDraft: PixelRect?
+    var cropAspect = CropAspect.free
 
     /// Bumped on every editor change, so views that read editor state are redrawn.
     private var revision = 0
@@ -56,9 +61,13 @@ final class AppModel {
     /// The size of the frame the output is made from: the crop, or the whole source frame.
     var frameSize: PixelSize? { editor?.frameSize }
 
-    /// Screen pixels per output pixel in the preview; 1 is full size.
+    /// What the preview shows: the output, or the whole source frame while the crop tool is in use.
+    var previewedSize: PixelSize? { tool == .crop ? source?.renderer.info.pixelSize : outputSize }
+    private var previewedCrop: PixelRect? { tool == .crop ? nil : source?.editor.project.crop }
+
+    /// Screen pixels per pixel of what the preview shows; 1 is full size.
     var previewScale: Double {
-        outputSize.map { PreviewFit.scale(of: $0, shownIn: previewArea, displayScale: displayScale) } ?? 0
+        previewedSize.map { PreviewFit.scale(of: $0, shownIn: previewArea, displayScale: displayScale) } ?? 0
     }
 
     var hasSource: Bool { source != nil }
@@ -103,6 +112,7 @@ final class AppModel {
 
     func open(_ url: URL) async throws {
         setPlaying(false)
+        tool = .select
         let renderer = try await openSource(at: url)
         let editor = Editor(source: renderer.info)
         editor.onChange = { [weak self] in self?.editorChanged() }
@@ -169,20 +179,19 @@ final class AppModel {
     // MARK: Preview
 
     /// Renders the frame at the playhead. While one render runs, later requests collapse into one more.
-    private func refreshPreview() {
+    func refreshPreview() {
         guard !isRenderingPreview else {
             previewIsStale = true
             return
         }
-        guard let source else { return }
+        guard let source, let full = previewedSize else { return }
         isRenderingPreview = true
         let time = source.editor.playhead
         // As many pixels as the preview shows, and never more than the output has.
-        let full = source.editor.outputSize
         let shown = Int((Double(max(full.width, full.height)) * previewScale).rounded(.up))
         let size = full.scaled(toFit: shown)
         let reader = playbackReader
-        let crop = source.editor.project.crop
+        let crop = previewedCrop
         Task {
             // Playback reads its frames in order; anything else asks the renderer for the one frame.
             let frame = if let reader {
@@ -217,7 +226,7 @@ final class AppModel {
         }
         isPlaying = true
         playingProject = editor.project
-        playbackReader = source?.renderer.cropped(to: editor.project.crop).makeSequentialReader()
+        playbackReader = source?.renderer.cropped(to: previewedCrop).makeSequentialReader()
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
         playback = Task {

@@ -5,11 +5,13 @@ import AppKit
 import MutoCore
 import SwiftUI
 
-enum TimelineTool: Equatable {
+enum EditTool: Equatable {
     /// Selects segments, drags their edges and moves the playhead.
     case select
     /// Splits the segment that is clicked.
     case blade
+    /// Draws the crop rectangle over the preview. The timeline behaves as it does for select.
+    case crop
 }
 
 struct TimelineBar: NSViewRepresentable {
@@ -52,7 +54,7 @@ final class TimelineBarView: NSView {
     var selectedSegment: Int?
     var selectedCut: Int?
     var playhead: Time = .zero
-    var tool: TimelineTool = .select
+    var tool: EditTool = .select
     var thumbnails: ThumbnailStore?
     /// Width over height of a source frame.
     var aspectRatio = 1.0
@@ -199,7 +201,7 @@ final class TimelineBarView: NSView {
     }
 
     override func resetCursorRects() {
-        guard tool == .select else {
+        guard tool != .blade else {
             addCursorRect(track, cursor: .crosshair)
             return
         }

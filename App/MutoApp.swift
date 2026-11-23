@@ -87,6 +87,9 @@ struct MutoApp: App {
                 Button("Blade Tool") { model.tool = .blade }
                     .keyboardShortcut("b", modifiers: [])
                     .disabled(model.isTyping)
+                Button("Crop Tool") { model.tool = .crop }
+                    .keyboardShortcut("c", modifiers: [])
+                    .disabled(model.isTyping || !model.hasSource)
                 Divider()
                 Button("Split at Playhead") { model.perform(.splitAtPlayhead) }
                     .keyboardShortcut("b")

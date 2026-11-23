@@ -50,8 +50,12 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .overlay {
+            if model.tool == .crop { CropOverlay(model: model) }
+        }
         .overlay(alignment: .topTrailing) {
-            if model.showsSettings, model.hasSource {
+            // The panel would cover part of the frame being cropped.
+            if model.showsSettings, model.hasSource, model.tool != .crop {
                 SettingsPanel(model: model)
                     .padding(12)
             }
@@ -60,7 +64,7 @@ struct ContentView: View {
         .onTapGesture {
             // A click on the preview also takes the keyboard back from a text field.
             NSApp.keyWindow?.makeFirstResponder(nil)
-            if model.hasSource { model.setPlaying(!model.isPlaying) }
+            if model.hasSource, model.tool != .crop { model.setPlaying(!model.isPlaying) }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             model.previewArea = PointSize(width: size.width, height: size.height)
@@ -84,8 +88,9 @@ struct ContentView: View {
             Text("\(timecode(model.playhead)) / \(timecode(model.duration))")
                 .monospacedDigit()
             Picker("Tool", selection: Binding(get: { model.tool }, set: { model.tool = $0 })) {
-                Text("Select").tag(TimelineTool.select)
-                Text("Blade").tag(TimelineTool.blade)
+                Text("Select").tag(EditTool.select)
+                Text("Blade").tag(EditTool.blade)
+                Text("Crop").tag(EditTool.crop)
             }
             .pickerStyle(.segmented)
             .tint(selectionTint)
@@ -140,6 +145,7 @@ struct ContentView: View {
     /// Describes the selected segment, or how to split when nothing is selected.
     private var selectionHint: String {
         guard model.hasSource else { return "" }
+        if model.tool == .crop { return "Drag the rectangle, an edge or a corner \u{00B7} Return applies \u{00B7} Escape cancels" }
         let segments = model.segments
         if let cut = model.selectedCut, model.cuts.indices.contains(cut) {
             return String(format: "Cut selected \u{00B7} %.2f s \u{00B7} \u{232B} or double-click to restore", model.cuts[cut].duration.seconds)

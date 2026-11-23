@@ -22,7 +22,7 @@ final class AppDevSurface: DevHTTPSurface {
             segments: model.segments.map { [$0.start.seconds, $0.end.seconds] },
             selectedSegment: model.selectedSegment,
             selectedCut: model.selectedCut,
-            tool: model.tool == .select ? "select" : "blade",
+            tool: String(describing: model.tool),
             canUndo: model.canUndo,
             canRedo: model.canRedo,
             isPlaying: model.isPlaying,
@@ -31,6 +31,7 @@ final class AppDevSurface: DevHTTPSurface {
             showsSettings: model.showsSettings,
             lastError: model.errorMessage
         )
+        state.cropDraft = model.cropDraft
         state.sizeBytes = model.outputMeasure.bytes
         state.sizeIsExact = model.outputMeasure.isExact
         state.sizeIsCurrent = model.outputMeasure.isCurrent
