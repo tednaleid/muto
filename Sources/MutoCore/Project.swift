@@ -12,6 +12,8 @@ public enum LoopMode: String, Codable, Sendable {
 public struct Project: Equatable, Codable, Sendable {
     /// The kept ranges of source time. Nil keeps the whole source.
     public var segments: [TimeRange]?
+    /// How many times faster than the source the output plays, 0.25 to 4.
+    public var speed: Double
     /// Nil applies the default rule for the source.
     public var fps: FrameRate?
     public var loop: LoopMode
@@ -24,10 +26,11 @@ public struct Project: Equatable, Codable, Sendable {
     public var scale: Double?
 
     public init(
-        segments: [TimeRange]? = nil, fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90,
+        segments: [TimeRange]? = nil, speed: Double = 1, fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90,
         width: Int? = nil, height: Int? = nil, scale: Double? = nil
     ) {
         self.segments = segments
+        self.speed = speed
         self.fps = fps
         self.loop = loop
         self.quality = quality

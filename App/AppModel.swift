@@ -84,6 +84,8 @@ final class AppModel {
     var canRedo: Bool { editor?.canRedo ?? false }
     var project: Project? { editor?.project }
     var outputSize: PixelSize? { editor?.outputSize }
+    /// How long the output plays for, one time through.
+    var outputDuration: Time? { (try? plan())?.duration }
 
     /// How the frame rate picker names the default for the source.
     var defaultFrameRateLabel: String {

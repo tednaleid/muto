@@ -23,6 +23,9 @@ public struct ValidationFailure: Error, Equatable {
     public var problems: [Problem]
 }
 
+/// The speeds a project may have.
+public let speedRange = 0.25...4.0
+
 func describe(_ number: Double) -> String {
     number == number.rounded() ? String(Int(number)) : String(number)
 }
@@ -44,6 +47,9 @@ public func validate(_ project: Project, source: SourceInfo, timing: TimingModel
             problems.append(Problem(severity: .warning, keyPath: keyPath, message: "lies outside the source and is ignored"))
         }
         previousEnd = max(previousEnd ?? segment.end, segment.end)
+    }
+    if !speedRange.contains(project.speed) {
+        problems.append(Problem(severity: .error, keyPath: "timeline.speed", message: "must be from 0.25 to 4"))
     }
     if !(1...100).contains(project.quality) {
         problems.append(Problem(severity: .error, keyPath: "export.quality", message: "must be from 1 to 100"))

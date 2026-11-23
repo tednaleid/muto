@@ -1,4 +1,4 @@
-// ABOUTME: The editor's output settings: the size, frame rate, loop mode and quality of what is exported.
+// ABOUTME: The editor's output settings: the size, speed, frame rate, loop mode and quality of what is exported.
 // ABOUTME: A size is set by width, height or scale; setting one replaces the others, so the project stays valid.
 
 extension Editor {
@@ -32,6 +32,11 @@ extension Editor {
     public func setOutputScale(_ scale: Double) {
         guard scale > 0 else { return }
         setSize { $0.scale = scale >= 1 ? nil : scale }
+    }
+
+    /// Sets the speed, from 0.25 to 4.
+    public func setSpeed(_ speed: Double) {
+        edit { $0.speed = min(max(speed, speedRange.lowerBound), speedRange.upperBound) }
     }
 
     /// Nil puts back the default for the source.

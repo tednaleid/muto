@@ -91,6 +91,21 @@ struct EditorOutputTests {
         #expect(editor.project.quality == 100)
     }
 
+    @Test("speed is kept between 0.25 and 4, and is named in text as an action")
+    func speed() {
+        let editor = makeEditor()
+        editor.setSpeed(2)
+        #expect(editor.project == Project(speed: 2))
+        editor.setSpeed(0.1)
+        #expect(editor.project.speed == 0.25)
+        editor.setSpeed(9)
+        #expect(editor.project.speed == 4)
+        #expect(EditorAction(name: "speed", values: [1.5]) == .setSpeed(1.5))
+        #expect(EditorAction(name: "speed", values: []) == nil)
+        editor.perform(.setSpeed(0.5))
+        #expect(editor.project == Project(speed: 0.5))
+    }
+
     @Test("loop and quality are named in text as actions")
     func loopAndQualityActions() {
         #expect(EditorAction(name: "loop-none", values: []) == .setLoop(.none))

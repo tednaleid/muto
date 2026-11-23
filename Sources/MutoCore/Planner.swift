@@ -56,12 +56,12 @@ public func plan(_ project: Project, source: SourceInfo, timing: TimingModel) th
     let frames: [PlannedFrame]
     switch (project.fps, source.frameDurations) {
     case (.source, let durations?), (nil, let durations?):
-        frames = sourceFrames(in: segments, frameDurations: durations, timing: timing)
+        frames = sourceFrames(in: segments, frameDurations: durations, speed: project.speed, timing: timing)
     case (.fixed(let fps), _):
-        frames = sampledFrames(in: segments, fps: fps, timing: timing)
+        frames = sampledFrames(in: segments, speed: project.speed, fps: fps, timing: timing)
     default:
         let fps = min(defaultFrameRate(forNominalRate: source.nominalFrameRate), timing.maximumFrameRate ?? .infinity)
-        frames = sampledFrames(in: segments, fps: fps, timing: timing)
+        frames = sampledFrames(in: segments, speed: project.speed, fps: fps, timing: timing)
     }
     return RenderPlan(
         outputSize: outputSize(of: project, frame: source.pixelSize), loopsForever: project.loop != .none,
@@ -75,24 +75,24 @@ private func palindrome(of frames: [PlannedFrame]) -> [PlannedFrame] {
     return frames + frames.dropFirst().dropLast().reversed()
 }
 
-/// One frame every `1 / fps` seconds of edited time.
-private func sampledFrames(in segments: [TimeRange], fps: Double, timing: TimingModel) -> [PlannedFrame] {
+/// One frame every `1 / fps` seconds of output, which is `speed / fps` seconds of edited time.
+private func sampledFrames(in segments: [TimeRange], speed: Double, fps: Double, timing: TimingModel) -> [PlannedFrame] {
     let editedDuration = segments.reduce(0) { $0 + $1.duration.seconds }
-    let frameCount = max(1, Int((editedDuration * fps - frameCountTolerance).rounded(.up)))
+    let frameCount = max(1, Int((editedDuration / speed * fps - frameCountTolerance).rounded(.up)))
     let delays = quantisedDelays(frameCount: frameCount, fps: fps, timing: timing)
     return (0..<frameCount).map { index in
         PlannedFrame(
-            sourceTime: sourceTime(atEditedTime: Time(seconds: Double(index) / fps), in: segments),
+            sourceTime: sourceTime(atEditedTime: Time(seconds: Double(index) / fps * speed), in: segments),
             delay: Time(seconds: Double(delays[index]) / Double(timing.unitsPerSecond))
         )
     }
 }
 
-/// One frame for each source frame displayed during a segment, for as long as it is displayed inside that segment.
+/// One frame for each source frame displayed during a segment, for as long as it is displayed inside that segment, divided by the speed.
 /// Delays are the differences of rounded running totals, so rounding error never accumulates.
-private func sourceFrames(in segments: [TimeRange], frameDurations: [Time], timing: TimingModel) -> [PlannedFrame] {
+private func sourceFrames(in segments: [TimeRange], frameDurations: [Time], speed: Double, timing: TimingModel) -> [PlannedFrame] {
     var frames: [PlannedFrame] = []
-    var editedSeconds = 0.0
+    var outputSeconds = 0.0
     var unitsSoFar = 0
     for segment in mergingTouching(segments) {
         var frameStart = 0.0
@@ -103,8 +103,8 @@ private func sourceFrames(in segments: [TimeRange], frameDurations: [Time], timi
             )
             frameStart += duration.seconds
             guard shown.duration.seconds > frameCountTolerance else { continue }
-            editedSeconds += shown.duration.seconds
-            let unitsAtEnd = Int((editedSeconds * Double(timing.unitsPerSecond)).rounded())
+            outputSeconds += shown.duration.seconds / speed
+            let unitsAtEnd = Int((outputSeconds * Double(timing.unitsPerSecond)).rounded())
             let units = max(unitsAtEnd - unitsSoFar, timing.minimumDelayUnits)
             unitsSoFar = unitsAtEnd
             frames.append(PlannedFrame(sourceTime: shown.start, delay: Time(seconds: Double(units) / Double(timing.unitsPerSecond))))

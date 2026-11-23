@@ -118,14 +118,14 @@ struct ContentView: View {
         .padding(12)
     }
 
-    /// The length of the kept footage, the output's size in pixels and its size in bytes,
+    /// The output's length, its size in pixels and its size in bytes,
     /// with the scale it is shown at when that is not full size.
     private var editSummary: String {
         guard let size = model.outputSize else { return "" }
-        let kept = model.segments.reduce(0) { $0 + $1.duration.seconds }
+        let length = model.outputDuration?.seconds ?? 0
         let percent = Int((model.previewScale * 100).rounded())
         let shown = percent == 100 ? "" : String(format: " \u{00B7} shown at %d%%", percent)
-        return String(format: "%.2fs @ %d\u{00D7}%d", kept, size.width, size.height) + outputBytes + shown
+        return String(format: "%.2fs @ %d\u{00D7}%d", length, size.width, size.height) + outputBytes + shown
     }
 
     /// The size as in "5.3 MB", or "\u{2248} 5.3 MB" for an estimate, followed by an ellipsis while a newer one is being worked out.

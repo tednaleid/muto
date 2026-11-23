@@ -62,6 +62,11 @@ struct RenderOptionsTests {
         #expect(try RenderOptions(scale: 0.5).project() == Project(scale: 0.5))
     }
 
+    @Test("a speed is carried over to the project")
+    func speed() throws {
+        #expect(try RenderOptions(speed: 2).project() == Project(speed: 2))
+    }
+
     @Test("the frame rate may be the word source")
     func sourceFrameRate() throws {
         #expect(try RenderOptions(fps: "source").project() == Project(fps: .source))

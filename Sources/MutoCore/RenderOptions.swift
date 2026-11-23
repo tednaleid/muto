@@ -30,6 +30,7 @@ public struct RenderOptions: Equatable, Sendable {
     public var trim: String?
     /// The parts to keep, each written start:end. Not given together with a trim.
     public var segments: [String]
+    public var speed: Double?
     /// A number of frames per second, or `source`.
     public var fps: String?
     public var loop: String?
@@ -39,11 +40,12 @@ public struct RenderOptions: Equatable, Sendable {
     public var scale: Double?
 
     public init(
-        trim: String? = nil, segments: [String] = [], fps: String? = nil, loop: String? = nil, quality: Int? = nil,
+        trim: String? = nil, segments: [String] = [], speed: Double? = nil, fps: String? = nil, loop: String? = nil, quality: Int? = nil,
         width: Int? = nil, height: Int? = nil, scale: Double? = nil
     ) {
         self.trim = trim
         self.segments = segments
+        self.speed = speed
         self.fps = fps
         self.loop = loop
         self.quality = quality
@@ -74,6 +76,9 @@ public struct RenderOptions: Equatable, Sendable {
                 throw OptionError(description: "'\(loop)' is not a loop mode; use none, forever or palindrome")
             }
             project.loop = mode
+        }
+        if let speed {
+            project.speed = speed
         }
         if let quality {
             project.quality = quality

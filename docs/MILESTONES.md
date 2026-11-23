@@ -67,7 +67,7 @@ Built, and checked in the running app through `just inspect-*`. After the owner 
 
 ## M7 · Frame and output settings
 
-Built so far: output size (width, height or scale), frame rate, loop mode with the palindrome of rule 10, and quality, in the planner, on the CLI (`--width`, `--height`, `--scale`, `--fps`, `--loop`, `--quality`, and `--segment` for several kept parts) and in the app's settings panel. The panel is toggled by the sliders button or Command-I. A typed size is applied when its field gives up the keyboard, and the window resizes to show the output at full size. The preview shows the output's pixels, so a smaller output looks softer. Remaining: speed and crop. The label beside Export gives the length of the kept footage, which is half the output's length for a palindrome.
+Built so far: output size (width, height or scale), speed, frame rate, loop mode with the palindrome of rule 10, and quality, in the planner, on the CLI (`--width`, `--height`, `--scale`, `--speed`, `--fps`, `--loop`, `--quality`, and `--segment` for several kept parts) and in the app's settings panel. The panel is toggled by the sliders button or Command-I. A typed size is applied when its field gives up the keyboard, and the window resizes to show the output at full size. The preview shows the output's pixels, so a smaller output looks softer. Remaining: crop. The label beside Export gives the output's length, as does the panel beside the speed.
 
 - Crop with an aspect-ratio lock (F8), output size (F10), speed (F5), frame rate (F6), loop mode (F7), quality (F11).
 - Settings panel as a plain toggle. Space rules 12 to 14, time rules 4 and 10.

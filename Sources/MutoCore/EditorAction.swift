@@ -25,10 +25,11 @@ public enum EditorAction: Equatable, Sendable {
     case setFrameRate(FrameRate?)
     case setLoop(LoopMode)
     case setQuality(Int)
+    case setSpeed(Double)
 
     /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
     /// `select` with no value selects nothing. `select-cut` and `join` take an index. `segment-start` and `segment-end` take an index, then seconds.
-    /// `width` and `height` take pixels, `scale` a multiple of the source's size, and `fps` a rate or no value for the default.
+    /// `width` and `height` take pixels, `scale` a multiple of the source's size, `speed` a multiple of the source's speed, and `fps` a rate or no value for the default.
     public init?(name: String, values: [Double]) {
         if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values)
             ?? Self.outputAction(name: name, values: values) {
@@ -66,6 +67,7 @@ public enum EditorAction: Equatable, Sendable {
         case ("fps", nil, 0): return .setFrameRate(nil)
         case ("fps", let rate?, 1): return .setFrameRate(.fixed(rate))
         case ("scale", let scale?, 1): return .setOutputScale(scale)
+        case ("speed", let speed?, 1): return .setSpeed(speed)
         case ("width", let width?, 1): return Int(exactly: width).map(EditorAction.setOutputWidth)
         case ("height", let height?, 1): return Int(exactly: height).map(EditorAction.setOutputHeight)
         case ("quality", let quality?, 1): return Int(exactly: quality).map(EditorAction.setQuality)
@@ -125,6 +127,7 @@ extension Editor {
         case .setFrameRate(let rate): setFrameRate(rate)
         case .setLoop(let loop): setLoop(loop)
         case .setQuality(let quality): setQuality(quality)
+        case .setSpeed(let speed): setSpeed(speed)
         default: break
         }
     }

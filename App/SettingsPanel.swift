@@ -1,4 +1,4 @@
-// ABOUTME: The settings panel: the size, frame rate, loop mode and quality of the output, floating over the preview.
+// ABOUTME: The settings panel: the size, frame rate, speed, loop mode and quality of the output, floating over the preview.
 // ABOUTME: It reads the model and forwards each change as an editor action.
 
 import MutoCore
@@ -20,6 +20,7 @@ struct SettingsPanel: View {
     private static let fieldTextInset = 6.0
     private static let scales = [1, 0.75, 0.5, 1.0 / 3, 0.25]
     private static let rates: [Double] = [50, 30, 25, 24, 20, 15, 12, 10, 8, 5]
+    private static let speeds: [Double] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
@@ -37,6 +38,10 @@ struct SettingsPanel: View {
             GridRow {
                 Text("Frame rate")
                 ratePicker
+            }
+            GridRow {
+                Text("Speed")
+                speedPicker
             }
             GridRow {
                 Text("Loop")
@@ -110,6 +115,27 @@ struct SettingsPanel: View {
         }
         .monospacedDigit()
         .fixedSize()
+    }
+
+    /// The speed, with the length of the output it gives.
+    private var speedPicker: some View {
+        let chosen = model.project?.speed ?? 1
+        let selection = Binding<Double>(get: { chosen }, set: { model.perform(.setSpeed($0)) })
+        let speeds = (Self.speeds + (Self.speeds.contains(chosen) ? [] : [chosen])).sorted()
+        return HStack(spacing: 8) {
+            Picker("Speed", selection: selection) {
+                ForEach(speeds, id: \.self) { speed in
+                    Text("\(speed.formatted(.number.precision(.fractionLength(0...2))))\u{00D7}").tag(speed)
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+            if let duration = model.outputDuration {
+                Text(String(format: "%.2fs", duration.seconds))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
     }
 
     private var loopPicker: some View {
