@@ -1,5 +1,5 @@
 // ABOUTME: Reads a video's frames in order by decoding it as a stream, which is much faster than seeking for each one.
-// ABOUTME: Used for playback. It applies the source's rotation and converts to SDR colour, like the frame renderer.
+// ABOUTME: Used for playback and export. It applies the source's rotation and scales while decoding, like the frame renderer.
 
 import AVFoundation
 import CoreGraphics
@@ -21,11 +21,16 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
     /// The frame on show at the time last asked for, and the frame after it.
     private var current: Sample?
     private var next: Sample?
+    /// The size the frames being read are scaled to.
+    private var readingSize: PixelSize?
 
     /// A time this far past the frames in hand is reached sooner by starting again there than by decoding up to it.
     private static let longestReadAhead = 1.0
     /// A new start begins this long before the time asked for, so that the frame on show at that time is read.
-    private static let leadIn = 0.5
+    /// When that frame turns out to begin earlier still, the start is made again with each longer lead-in in turn.
+    private static let leadIns = [0.05, 0.5, 5]
+    /// The frame renderer rounds a time to this fraction of a second, so a time this close to a frame's start shows that frame.
+    private static let timeTolerance = 1.0 / 120_000
 
     init(asset: AVURLAsset, latestTime: Double) {
         self.asset = asset
@@ -34,10 +39,10 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
 
     func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
         let time = min(max(sourceTime.seconds, 0), latestTime)
-        if needsNewStart(for: time) {
-            try await start(at: time)
+        if size != readingSize || needsNewStart(for: time) {
+            try await start(at: time, size: size)
         }
-        while let following = next, following.time <= time {
+        while let following = next, following.time <= time + Self.timeTolerance {
             current = following
             next = readSample()
         }
@@ -53,28 +58,36 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
         return time < current.time || time > (next ?? current).time + Self.longestReadAhead
     }
 
-    private func start(at time: Double) async throws {
+    private func start(at time: Double, size: PixelSize) async throws {
+        for leadIn in Self.leadIns {
+            let from = max(0, time - leadIn)
+            try await start(from: from, size: size)
+            // A first frame that begins after the time means the frame on show then was not read.
+            if from == 0 || (next.map { $0.time <= time + Self.timeTolerance } ?? false) { return }
+        }
+        try await start(from: 0, size: size)
+    }
+
+    private func start(from: Double, size: PixelSize) async throws {
         reader?.cancelReading()
         current = nil
         next = nil
         let tracks = try await asset.loadTracks(withMediaType: .video)
-        var configuration = try await AVVideoComposition.Configuration(for: asset)
-        configuration.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
-        configuration.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
-        configuration.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
-        let composition = AVVideoComposition(configuration: configuration)
+        let composition = AVVideoComposition(configuration: try await AVVideoComposition.Configuration(for: asset))
         let output = AVAssetReaderVideoCompositionOutput(videoTracks: tracks, videoSettings: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: size.width,
+            kCVPixelBufferHeightKey as String: size.height
         ])
         output.videoComposition = composition
         output.alwaysCopiesSampleData = false
         let reader = try AVAssetReader(asset: asset)
-        let from = CMTime(seconds: max(0, time - Self.leadIn), preferredTimescale: 60000)
-        reader.timeRange = CMTimeRange(start: from, duration: .positiveInfinity)
+        reader.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 60000), duration: .positiveInfinity)
         reader.add(output)
         guard reader.startReading() else { throw reader.error ?? SourceError.cannotDecodeFrame(0) }
         self.reader = reader
         self.output = output
+        readingSize = size
         next = readSample()
     }
 

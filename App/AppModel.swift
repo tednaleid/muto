@@ -221,7 +221,7 @@ final class AppModel {
         playbackReader = nil
         isPlaying = false
         guard playing, let editor = source?.editor, let plan = try? editor.plan(timing: .gif) else {
-            // Playback may have skipped the frame at the playhead, and its reader converts colour more roughly.
+            // Playback may have skipped the frame at the playhead.
             if wasPlaying { refreshPreview() }
             return
         }

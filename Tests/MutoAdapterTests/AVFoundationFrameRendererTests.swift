@@ -126,14 +126,16 @@ struct AVFoundationFrameRendererTests {
         #expect(try await channel(0.1) == "green")
     }
 
-    @Test("a sequential reader scales to the requested size")
+    @Test("a sequential reader scales to the requested size, and its pixels are the renderer's")
     func sequentialReaderScales() async throws {
         let url = try await writeVideo(colors: [red, green])
         defer { try? FileManager.default.removeItem(at: url) }
-        let reader = try await AVFoundationFrameRenderer(url: url).makeSequentialReader()
-        let frame = try await reader.frame(at: Time(seconds: 0.1), size: PixelSize(width: 32, height: 24))
-        #expect(frame.size == PixelSize(width: 32, height: 24))
+        let renderer = try await AVFoundationFrameRenderer(url: url)
+        let size = PixelSize(width: 32, height: 24)
+        let frame = try await renderer.makeSequentialReader().frame(at: Time(seconds: 0.1), size: size)
+        #expect(frame.size == size)
         #expect(dominantChannel(frame) == "green")
+        #expect(try await renderer.frame(at: Time(seconds: 0.1), size: size) == frame)
     }
 
     @Test("a file that is not a video is rejected")

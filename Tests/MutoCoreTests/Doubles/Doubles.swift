@@ -4,10 +4,13 @@
 import Foundation
 import MutoCore
 
-/// Returns a one-pixel-value frame and records every request.
+/// Returns a one-pixel-value frame and records every request, apart from those made through a sequential reader.
 final class RecordingRenderer: FrameRenderer, @unchecked Sendable {
     let info: SourceInfo
     private(set) var requests: [(time: Time, size: PixelSize)] = []
+    /// The requests made through each sequential reader, in the order the readers were made.
+    private(set) var readerRequests: [[(time: Time, size: PixelSize)]] = []
+    private var framesMade = 0
 
     init(info: SourceInfo) {
         self.info = info
@@ -15,7 +18,28 @@ final class RecordingRenderer: FrameRenderer, @unchecked Sendable {
 
     func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
         requests.append((sourceTime, size))
-        return PixelBuffer(size: size, bytes: Array(repeating: UInt8(requests.count), count: size.pixelCount * 4))!
+        return nextFrame(size: size)
+    }
+
+    func makeSequentialReader() -> any SequentialFrameReader {
+        readerRequests.append([])
+        return Reader(renderer: self, index: readerRequests.count - 1)
+    }
+
+    /// Each frame made is filled with its number, counting from 1.
+    private func nextFrame(size: PixelSize) -> PixelBuffer {
+        framesMade += 1
+        return PixelBuffer(size: size, bytes: Array(repeating: UInt8(framesMade), count: size.pixelCount * 4))!
+    }
+
+    private struct Reader: SequentialFrameReader {
+        let renderer: RecordingRenderer
+        let index: Int
+
+        func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
+            renderer.readerRequests[index].append((sourceTime, size))
+            return renderer.nextFrame(size: size)
+        }
     }
 }
 

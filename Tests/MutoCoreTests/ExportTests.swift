@@ -22,12 +22,14 @@ struct ExportTests {
         RecordingRenderer(info: SourceInfo(duration: Time(seconds: 10), pixelSize: size, nominalFrameRate: 25))
     }
 
-    @Test("every planned frame is rendered at the output size, in order")
-    func rendersInOrder() async throws {
+    @Test("every planned frame is read at the output size, in order, through one sequential reader")
+    func readsInOrder() async throws {
         let renderer = renderer()
         try await export(plan(), quality: 90, renderer: renderer, encoder: RecordingEncoder(), to: output)
-        #expect(renderer.requests.map(\.time.seconds) == [1, 1.5, 6])
-        #expect(renderer.requests.allSatisfy { $0.size == size })
+        #expect(renderer.readerRequests.count == 1)
+        #expect(renderer.readerRequests.first?.map(\.time.seconds) == [1, 1.5, 6])
+        #expect(renderer.readerRequests.first?.allSatisfy { $0.size == size } == true)
+        #expect(renderer.requests.isEmpty)
     }
 
     @Test("each rendered frame reaches the encoder with its planned delay, then the session finishes")
