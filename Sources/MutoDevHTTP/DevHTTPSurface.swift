@@ -24,6 +24,9 @@ public struct DevState: Codable, Equatable, Sendable {
     /// True while a text field has the keyboard.
     public var isTyping: Bool
     public var showsSettings: Bool
+    /// The estimated size of the export in bytes, and whether it is for the project as it is now.
+    public var sizeEstimate: Int?
+    public var sizeEstimateIsCurrent = false
     public var lastError: String?
 
     public init(

@@ -15,7 +15,7 @@ final class AppDevSurface: DevHTTPSurface {
     }
 
     func state() -> DevState {
-        DevState(
+        var state = DevState(
             sourcePath: model.source?.url.path,
             source: model.source?.renderer.info,
             playheadSeconds: model.playhead.seconds,
@@ -31,6 +31,9 @@ final class AppDevSurface: DevHTTPSurface {
             showsSettings: model.showsSettings,
             lastError: model.errorMessage
         )
+        state.sizeEstimate = model.sizeEstimate
+        state.sizeEstimateIsCurrent = model.sizeEstimateIsCurrent
+        return state
     }
 
     func project() -> Project? {

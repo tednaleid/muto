@@ -118,13 +118,22 @@ struct ContentView: View {
         .padding(12)
     }
 
-    /// The length of the kept footage and the output's size in pixels, with the scale it is shown at when that is not full size.
+    /// The length of the kept footage, the output's size in pixels and its estimated size in bytes,
+    /// with the scale it is shown at when that is not full size.
     private var editSummary: String {
         guard let size = model.outputSize else { return "" }
         let kept = model.segments.reduce(0) { $0 + $1.duration.seconds }
         let percent = Int((model.previewScale * 100).rounded())
         let shown = percent == 100 ? "" : String(format: " \u{00B7} shown at %d%%", percent)
-        return String(format: "%.2fs @ %d\u{00D7}%d", kept, size.width, size.height) + shown
+        return String(format: "%.2fs @ %d\u{00D7}%d", kept, size.width, size.height) + sizeEstimate + shown
+    }
+
+    /// The estimate as in "\u{2248} 5.3 MB", followed by an ellipsis while a newer one is being worked out.
+    private var sizeEstimate: String {
+        guard let bytes = model.sizeEstimate else { return "" }
+        // No-break spaces, so the estimate stays on one line when the summary wraps.
+        let size = Int64(bytes).formatted(.byteCount(style: .file)).replacingOccurrences(of: " ", with: "\u{00A0}")
+        return " \u{00B7} \u{2248}\u{00A0}\(size)" + (model.sizeEstimateIsCurrent ? "" : "\u{2026}")
     }
 
     /// Describes the selected segment, or how to split when nothing is selected.

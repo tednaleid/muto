@@ -97,7 +97,7 @@ cli *ARGS: build-cli
 run: build-app
     open -W {{app}} --args --dev
 
-# Launch the debug app in the background, with the dev server on localhost:9876
+# Launch the debug app in the background, with the dev server on localhost:9876. An app that is already running is left as it is; `just stop` first to run a newer build.
 [group('run')]
 run-bg: build-app
     @open -g {{app}} --args --dev
