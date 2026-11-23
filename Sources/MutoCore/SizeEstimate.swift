@@ -135,6 +135,14 @@ public func estimatedBytes(from measurement: SizeMeasurement, frameCount: Int) -
     return measurement.firstFrameBytes + Int((perProfileFrame * laterFrames * scale).rounded())
 }
 
+/// The largest estimated output, in bytes, that is encoded in full without being asked.
+/// Encoding takes about a second for each 5 MB, and the encoded output is held in memory.
+public let backgroundEncodeLimit = 50_000_000
+
+public func encodesInBackground(estimatedBytes: Int) -> Bool {
+    estimatedBytes <= backgroundEncodeLimit
+}
+
 /// Estimates the size of the file `plan` would export to. Files are written to `scratch` and removed again.
 /// A plan with few frames is encoded whole, so its estimate is the file's own size.
 public func estimateSize(

@@ -49,14 +49,8 @@ final class AppModel {
     /// The output size the window was last fitted to.
     private var fittedSize: PixelSize?
 
-    /// The estimated size of the export in bytes. It stays on show while a newer one is worked out.
-    private(set) var sizeEstimate: Int?
-    /// Whether the estimate is for the project as it is now.
-    private(set) var sizeEstimateIsCurrent = false
-    private var estimatedProject: Project?
-    private var estimation: Task<Void, Never>?
-    /// How long the project must stay unchanged before its size is estimated.
-    private static let estimateDelay = Duration.milliseconds(400)
+    /// The size of the export, and the encoded output when there is one.
+    let outputMeasure = OutputMeasure()
 
     /// The size of a source frame in pixels.
     var sourceSize: PixelSize? { source?.renderer.info.pixelSize }
@@ -113,8 +107,7 @@ final class AppModel {
         errorMessage = nil
         previewImage = nil
         fittedSize = nil
-        sizeEstimate = nil
-        estimatedProject = nil
+        outputMeasure.reset()
         editorChanged()
     }
 
@@ -164,39 +157,10 @@ final class AppModel {
             fittedSize = outputSize
             fitWindow(to: outputSize)
         }
-        if let project = source?.editor.project, project != estimatedProject {
-            estimateSizeSoon(of: project)
+        if let source, source.editor.project != outputMeasure.project {
+            outputMeasure.measure(source.editor.project, plan: try? source.editor.plan(timing: .gif), renderer: source.renderer)
         }
         refreshPreview()
-    }
-
-    // MARK: Size estimate
-
-    /// Estimates the export's size once the project has stopped changing for a moment.
-    private func estimateSizeSoon(of project: Project) {
-        estimatedProject = project
-        sizeEstimateIsCurrent = false
-        estimation?.cancel()
-        guard let source, let plan = try? source.editor.plan(timing: .gif) else { return }
-        let renderer = source.renderer
-        estimation = Task.detached(priority: .utility) { [weak self] in
-            try? await Task.sleep(for: Self.estimateDelay)
-            guard !Task.isCancelled else { return }
-            let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("muto-estimate-\(UUID().uuidString)")
-            try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-            defer { try? FileManager.default.removeItem(at: scratch) }
-            let bytes = try? await estimateSize(
-                of: plan, quality: project.quality, renderer: renderer, encoder: MutoGIFEncoder(), scratch: scratch
-            )
-            await self?.showEstimate(bytes, of: project)
-        }
-    }
-
-    /// An estimate that finishes after the project has changed again is dropped.
-    private func showEstimate(_ bytes: Int?, of project: Project) {
-        guard project == estimatedProject, let bytes else { return }
-        sizeEstimate = bytes
-        sizeEstimateIsCurrent = true
     }
 
     // MARK: Preview
@@ -305,6 +269,10 @@ final class AppModel {
     /// Writes the current edit to `url`, replacing any file there. The caller has confirmed the destination.
     func export(to url: URL) async throws {
         guard let source, let plan = try plan() else { return }
+        if let encoded = outputMeasure.encodedOutput(of: source.editor.project) {
+            try encoded.write(to: url)
+            return
+        }
         setPlaying(false)
         exportProgress = 0
         defer { exportProgress = nil }

@@ -31,8 +31,9 @@ final class AppDevSurface: DevHTTPSurface {
             showsSettings: model.showsSettings,
             lastError: model.errorMessage
         )
-        state.sizeEstimate = model.sizeEstimate
-        state.sizeEstimateIsCurrent = model.sizeEstimateIsCurrent
+        state.sizeBytes = model.outputMeasure.bytes
+        state.sizeIsExact = model.outputMeasure.isExact
+        state.sizeIsCurrent = model.outputMeasure.isCurrent
         return state
     }
 

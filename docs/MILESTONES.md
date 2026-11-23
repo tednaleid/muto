@@ -88,9 +88,11 @@ Built so far: output size (width, height or scale), frame rate, loop mode with t
   - Export read each frame by seeking; it now reads them in order. The in-order reader's larger files came from its scaler, not its colour: it decoded at full size and scaled with Core Graphics, which keeps more detail. It now scales while decoding, as the seeking renderer does, and on the SDR samples its pixels are the renderer's. Ten exports timed before and after: 4.9 s to 2.5 s, 5.1 s to 1.0 s, 5.1 s to 2.6 s, 7.1 s to 1.2 s, 4.4 s to 1.1 s, 6.2 s to 3.9 s, 3.9 s to 1.3 s, 2.8 s to 2.4 s for a palindrome, 11.2 s to 7.5 s, and a GIF source unchanged. Sizes are unchanged except for the HDR iPhone sample, 6.7% larger, and a size that does not keep the frame's shape exactly (414 by 315 from 1656 by 1258), 2.4% smaller.
   - The GIF encoder's output is not the same bytes on every run for some clips, though the size is. Not looked into.
 - Background full encode, cancelled by any edit; exact preview playback; exact size; status pill (F14).
-- Export, Copy and drag-out reuse the encoded bytes (F15).
+  - Built ahead of its turn: the encode, the exact size in the readout (shown without the ≈), and Export writing the encoded bytes when they are ready. The encode starts with the estimate and is stopped when the estimate comes to more than 50 MB. Across the sixteen cases an export took 1 s to 22 s and close to a second for each 5 MB, with one exception, a palindrome whose backward half is read slowly; pixels and frames did not predict the time, since two clips of the same size and near the same length took 1.4 s and 6.0 s. In the debug app the exact size arrived 1.9 s after an edit for the 3.7 MB screen recording and the 2.8 MB talking head, and for a 26.5 MB output the estimate arrived at 4.4 s and the exact size at 7.6 s; Export then wrote the file in 0.04 s. A 105 MB output kept its estimate, which arrived at 7.1 s with the encode running beside it until then.
+  - Not built: playing the encoded output in the viewer, the status pill, the button for an exact preview above the limit, and Export waiting on an encode that is still running (it encodes again).
+- Export reuses the encoded bytes (done); Copy and drag-out (F15).
 - A byte limit that searches scale, frame rate and quality to fit (F16).
-- Measure encode times on the samples and set the threshold for on-demand exact preview.
+- Measure encode times on the samples and set the threshold for on-demand exact preview. Done: 50 MB estimated, about 10 s of encoding.
 
 ## M10 · Project file
 

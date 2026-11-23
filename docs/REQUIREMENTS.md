@@ -114,7 +114,7 @@ The viewer converges on the real output, so there is no separate export preview.
 4. **Export…** If an exact result exists, open the save panel at once and write those bytes. If not, the Export button becomes a progress indicator until the encode finishes, then the save panel opens. The save panel suggests the source's folder and the name `<source name>-edited.<ext>`, with a number appended if that exists. Never overwrite without the save panel's own confirmation.
 5. **Copy** and **drag-out** use the same bytes and wait in the same way.
 
-For long or very large outputs where a full background encode is too slow or memory-hungry, fall back to exact-preview on demand (a button) and keep the estimate; decide the threshold from measurements in the relevant milestone.
+The background encode and the estimate of section 6 start together. Whichever ends first is shown: an encode that ends first stops the estimate, and an estimate of more than 50 MB stops the encode. Above that size a full background encode is too slow and memory-hungry, so the estimate is kept and the exact preview is made on demand (a button). Encoding takes about a second for each 5 MB of output, whatever the output's length and size in pixels, so the estimate is the measure of how long the encode would take.
 
 ## 6. Size estimate
 

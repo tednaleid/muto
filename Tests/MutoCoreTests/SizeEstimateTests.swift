@@ -97,6 +97,13 @@ struct SizeEstimateTests {
         #expect(isSampled(frameCount: 51, sampling: sampling))
     }
 
+    @Test("an output estimated at no more than the limit is encoded in full without being asked")
+    func backgroundEncode() {
+        #expect(encodesInBackground(estimatedBytes: 3_000_000))
+        #expect(encodesInBackground(estimatedBytes: backgroundEncodeLimit))
+        #expect(!encodesInBackground(estimatedBytes: backgroundEncodeLimit + 1))
+    }
+
     @Test("the forward frames of a plan end where its source time first goes back")
     func forwardFrames() throws {
         let forever = try plan(Project(fps: 10), source: source, timing: .gif)

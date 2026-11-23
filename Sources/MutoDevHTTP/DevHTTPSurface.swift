@@ -25,8 +25,9 @@ public struct DevState: Codable, Equatable, Sendable {
     public var isTyping: Bool
     public var showsSettings: Bool
     /// The estimated size of the export in bytes, and whether it is for the project as it is now.
-    public var sizeEstimate: Int?
-    public var sizeEstimateIsCurrent = false
+    public var sizeBytes: Int?
+    public var sizeIsExact = false
+    public var sizeIsCurrent = false
     public var lastError: String?
 
     public init(
