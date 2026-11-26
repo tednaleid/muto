@@ -32,6 +32,7 @@ final class AppDevSurface: DevHTTPSurface {
             lastError: model.errorMessage
         )
         state.cropDraft = model.cropDraft
+        state.selectedCaption = model.selectedCaption
         state.sizeBytes = model.outputMeasure.bytes
         state.sizeIsExact = model.outputMeasure.isExact
         state.sizeIsCurrent = model.outputMeasure.isCurrent

@@ -32,37 +32,60 @@ public func drawCaptions(_ captions: [PlannedCaption], on frame: PixelBuffer) th
     return buffer
 }
 
-private func draw(_ caption: PlannedCaption, in context: CGContext, size: PixelSize) {
-    let width = Double(size.width)
-    let height = Double(size.height)
-    let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, caption.size * height, nil)
-        ?? CTFontCreateWithName("Helvetica-Bold" as CFString, caption.size * height, nil)
-    let fill = CGColor(
-        srgbRed: Double(caption.color.red) / 255, green: Double(caption.color.green) / 255, blue: Double(caption.color.blue) / 255, alpha: 1
+/// The rectangle a caption's text and outline are drawn within, in pixels from the top left of a frame of `size`.
+public func captionBox(of caption: PlannedCaption, in size: PixelSize) -> PixelRect {
+    let layout = CaptionLayout(caption, in: size)
+    let outer = layout.rect.insetBy(dx: -layout.margin, dy: -layout.margin)
+    return PixelRect(
+        x: Int(outer.minX), y: Int(Double(size.height) - outer.maxY), width: Int(outer.width), height: Int(outer.height)
     )
-    let outline = text(caption.text, font: font, extra: [
-        kCTStrokeWidthAttributeName: outlinePercent as NSNumber, kCTStrokeColorAttributeName: CGColor(gray: 0, alpha: 1)
-    ])
-    let letters = text(caption.text, font: font, extra: [kCTForegroundColorAttributeName: fill])
+}
 
-    let fitted = CTFramesetterSuggestFrameSizeWithConstraints(
-        letters, CFRange(), nil, CGSize(width: width * widestLine, height: .greatestFiniteMagnitude), nil
-    )
-    let box = CGSize(width: fitted.width.rounded(.up), height: fitted.height.rounded(.up))
-    // The outline reaches this far outside the letters, and stays inside the frame with them.
-    let margin = (caption.size * height * outlinePercent / 200).rounded(.up)
-    /// The box's origin along one side of the frame: centred on `centre`, moved inside the frame, on a whole pixel.
-    func origin(centre: Double, length: Double, within side: Double) -> Double {
-        min(max(centre - length / 2, margin), max(margin, side - length - margin)).rounded()
+private func draw(_ caption: PlannedCaption, in context: CGContext, size: PixelSize) {
+    let layout = CaptionLayout(caption, in: size)
+    for framesetter in [layout.outline, layout.letters] {
+        CTFrameDraw(CTFramesetterCreateFrame(framesetter, CFRange(), CGPath(rect: layout.rect, transform: nil), nil), context)
     }
-    // Core Graphics counts rows from the bottom; a caption's position counts from the top.
-    let rect = CGRect(
-        x: origin(centre: caption.x * width, length: box.width, within: width),
-        y: origin(centre: (1 - caption.y) * height, length: box.height, within: height),
-        width: box.width, height: box.height
-    )
-    for framesetter in [outline, letters] {
-        CTFrameDraw(CTFramesetterCreateFrame(framesetter, CFRange(), CGPath(rect: rect, transform: nil), nil), context)
+}
+
+/// Where a caption's text goes in a frame, and the text itself, set once for its outline and once for its letters.
+private struct CaptionLayout {
+    /// The text's box, in Core Graphics coordinates, which count rows from the bottom.
+    let rect: CGRect
+    /// How far the outline reaches outside the letters. It stays inside the frame with them.
+    let margin: Double
+    let outline: CTFramesetter
+    let letters: CTFramesetter
+
+    init(_ caption: PlannedCaption, in size: PixelSize) {
+        let width = Double(size.width)
+        let height = Double(size.height)
+        let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, caption.size * height, nil)
+            ?? CTFontCreateWithName("Helvetica-Bold" as CFString, caption.size * height, nil)
+        let fill = CGColor(
+            srgbRed: Double(caption.color.red) / 255, green: Double(caption.color.green) / 255, blue: Double(caption.color.blue) / 255, alpha: 1
+        )
+        outline = text(caption.text, font: font, extra: [
+            kCTStrokeWidthAttributeName: outlinePercent as NSNumber, kCTStrokeColorAttributeName: CGColor(gray: 0, alpha: 1)
+        ])
+        letters = text(caption.text, font: font, extra: [kCTForegroundColorAttributeName: fill])
+
+        let fitted = CTFramesetterSuggestFrameSizeWithConstraints(
+            letters, CFRange(), nil, CGSize(width: width * widestLine, height: .greatestFiniteMagnitude), nil
+        )
+        let box = CGSize(width: fitted.width.rounded(.up), height: fitted.height.rounded(.up))
+        let margin = (caption.size * height * outlinePercent / 200).rounded(.up)
+        /// The box's origin along one side of the frame: centred on `centre`, moved inside the frame, on a whole pixel.
+        func origin(centre: Double, length: Double, within side: Double) -> Double {
+            min(max(centre - length / 2, margin), max(margin, side - length - margin)).rounded()
+        }
+        // A caption's position counts rows from the top.
+        rect = CGRect(
+            x: origin(centre: caption.x * width, length: box.width, within: width),
+            y: origin(centre: (1 - caption.y) * height, length: box.height, within: height),
+            width: box.width, height: box.height
+        )
+        self.margin = margin
     }
 }
 

@@ -84,4 +84,14 @@ struct CaptionDrawingTests {
         #expect(area.count == whole.count)
         #expect(area.columns.upperBound <= 199 && area.rows.upperBound <= 99)
     }
+
+    @Test("a caption's box holds everything drawn for it, and little more")
+    func box() throws {
+        let one = caption("Wide words here", x: 0.4, y: 0.3)
+        let area = try #require(lit(try drawCaptions([one], on: black())))
+        let box = captionBox(of: one, in: size)
+        #expect(box.x <= area.columns.lowerBound && box.x + box.width > area.columns.upperBound)
+        #expect(box.y <= area.rows.lowerBound && box.y + box.height > area.rows.upperBound)
+        #expect(box.width < area.columns.count + 16 && box.height < area.rows.count + 24)
+    }
 }

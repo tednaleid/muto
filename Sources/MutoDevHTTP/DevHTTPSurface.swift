@@ -26,6 +26,8 @@ public struct DevState: Codable, Equatable, Sendable {
     public var showsSettings: Bool
     /// The rectangle being drawn with the crop tool, in source pixels.
     public var cropDraft: PixelRect?
+    /// The position of the selected caption in the project's captions.
+    public var selectedCaption: Int?
     /// The estimated size of the export in bytes, and whether it is for the project as it is now.
     public var sizeBytes: Int?
     public var sizeIsExact = false

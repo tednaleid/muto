@@ -99,7 +99,7 @@ func captionProblems(of project: Project, source: SourceInfo) -> [Problem] {
     for (index, caption) in project.captions.enumerated() {
         let keyPath = "captions[\(index)]"
         if caption.text.allSatisfy(\.isWhitespace) {
-            problems.append(Problem(severity: .error, keyPath: keyPath + ".text", message: "must not be empty"))
+            problems.append(Problem(severity: .warning, keyPath: keyPath + ".text", message: "is empty, so nothing is drawn"))
         }
         if caption.range.isEmpty {
             problems.append(Problem(severity: .error, keyPath: keyPath, message: "the end must be after the start"))

@@ -8,9 +8,11 @@ public final class Editor {
     /// A source time. Session state: undo and redo do not move it.
     public private(set) var playhead: Time = .zero
     /// The position of the selected segment in `segments`. Session state, like the playhead.
-    public private(set) var selectedSegment: Int?
-    /// The position of the selected cut in `cuts`. A segment and a cut are never both selected.
-    public private(set) var selectedCut: Int?
+    public internal(set) var selectedSegment: Int?
+    /// The position of the selected cut in `cuts`.
+    public internal(set) var selectedCut: Int?
+    /// The position of the selected caption in the project's captions. Only one of a segment, a cut and a caption is selected.
+    public internal(set) var selectedCaption: Int?
     public var onChange: (() -> Void)?
 
     private var undoStack: [Project] = []
@@ -54,7 +56,9 @@ public final class Editor {
     // MARK: Undo and redo
 
     /// Edits made until `endGesture` undo as one step. Used while a handle is dragged.
+    /// A gesture still open is ended first, so its edits keep their own step.
     public func beginGesture() {
+        endGesture()
         projectAtGestureStart = project
     }
 
@@ -71,8 +75,7 @@ public final class Editor {
         guard let previous = undoStack.popLast() else { return }
         redoStack.append(project)
         project = previous
-        selectedSegment = nil
-        selectedCut = nil
+        clearSelection()
         onChange?()
     }
 
@@ -80,8 +83,7 @@ public final class Editor {
         guard let next = redoStack.popLast() else { return }
         undoStack.append(project)
         project = next
-        selectedSegment = nil
-        selectedCut = nil
+        clearSelection()
         onChange?()
     }
 
@@ -110,21 +112,27 @@ public final class Editor {
 
     // MARK: Selection
 
+    private func clearSelection() {
+        selectedSegment = nil
+        selectedCut = nil
+        selectedCaption = nil
+    }
+
     /// Selects the segment at `index` in `segments`, or nothing when there is no such segment.
     public func selectSegment(_ index: Int?) {
         let valid = index.flatMap { segments.indices.contains($0) ? $0 : nil }
-        guard valid != selectedSegment || selectedCut != nil else { return }
+        guard valid != selectedSegment || selectedCut != nil || selectedCaption != nil else { return }
+        clearSelection()
         selectedSegment = valid
-        selectedCut = nil
         onChange?()
     }
 
     /// Selects the cut at `index` in `cuts`, or nothing when there is no such cut.
     public func selectCut(_ index: Int?) {
         let valid = index.flatMap { cuts.indices.contains($0) ? $0 : nil }
-        guard valid != selectedCut || selectedSegment != nil else { return }
+        guard valid != selectedCut || selectedSegment != nil || selectedCaption != nil else { return }
+        clearSelection()
         selectedCut = valid
-        selectedSegment = nil
         onChange?()
     }
 
@@ -139,8 +147,8 @@ public final class Editor {
         let whole = [TimeRange(start: .zero, end: source.duration)]
         let kept = segments == whole ? nil : segments
         guard kept != project.segments else { return }
+        clearSelection()
         selectedSegment = selection
-        selectedCut = nil
         edit { $0.segments = kept }
     }
 

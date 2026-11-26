@@ -90,12 +90,15 @@ struct MutoApp: App {
                 Button("Crop Tool") { model.tool = .crop }
                     .keyboardShortcut("c", modifiers: [])
                     .disabled(model.isTyping || !model.hasSource)
+                Button("Text Tool") { model.tool = .text }
+                    .keyboardShortcut("t", modifiers: [])
+                    .disabled(model.isTyping || !model.hasSource)
                 Divider()
                 Button("Split at Playhead") { model.perform(.splitAtPlayhead) }
                     .keyboardShortcut("b")
-                Button(model.selectedCut == nil ? "Delete Segment" : "Restore Cut") { model.perform(.deleteSelection) }
+                Button(model.deleteLabel) { model.perform(.deleteSelection) }
                     .keyboardShortcut(.delete, modifiers: [])
-                    .disabled(model.isTyping || (model.selectedCut == nil && (model.selectedSegment == nil || model.segments.count < 2)))
+                    .disabled(model.isTyping || !model.canDeleteSelection)
             }
         }
     }

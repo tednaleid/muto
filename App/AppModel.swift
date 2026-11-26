@@ -35,6 +35,10 @@ final class AppModel {
     /// The rectangle being drawn with the crop tool, in source pixels. Nil when another tool is in use.
     var cropDraft: PixelRect?
     var cropAspect = CropAspect.free
+    /// Whether a place, size or colour chosen with the text tool is set for every caption, not only the selected one.
+    var captionsShareEdits = false
+    /// Set when a caption is added, so that its text field takes the keyboard.
+    var focusesCaptionText = false
 
     /// Bumped on every editor change, so views that read editor state are redrawn.
     private var revision = 0
@@ -64,6 +68,8 @@ final class AppModel {
     /// What the preview shows: the output, or the whole source frame while the crop tool is in use.
     var previewedSize: PixelSize? { tool == .crop ? source?.renderer.info.pixelSize : outputSize }
     private var previewedCrop: PixelRect? { tool == .crop ? nil : source?.editor.project.crop }
+    /// Captions belong to the output, so they are left off the whole frame the crop tool shows.
+    private var previewedCaptions: [PlannedCaption] { tool == .crop ? [] : (source?.editor.project).map { plannedCaptions(of: $0) } ?? [] }
 
     /// Screen pixels per pixel of what the preview shows; 1 is full size.
     var previewScale: Double {
@@ -88,6 +94,7 @@ final class AppModel {
     var segments: [TimeRange] { editor?.segments ?? [] }
     var selectedSegment: Int? { editor?.selectedSegment }
     var selectedCut: Int? { editor?.selectedCut }
+    var selectedCaption: Int? { editor?.selectedCaption }
     var cuts: [TimeRange] { editor?.cuts ?? [] }
     var duration: Time { editor?.source.duration ?? .zero }
     var canUndo: Bool { editor?.canUndo ?? false }
@@ -192,12 +199,13 @@ final class AppModel {
         let size = full.scaled(toFit: shown)
         let reader = playbackReader
         let crop = previewedCrop
+        let captions = previewedCaptions
         Task {
             // Playback reads its frames in order; anything else asks the renderer for the one frame.
             let frame = if let reader {
                 try? await reader.frame(at: time, size: size)
             } else {
-                try? await source.renderer.cropped(to: crop).frame(at: time, size: size)
+                try? await source.renderer.cropped(to: crop).captioned(captions).frame(at: time, size: size)
             }
             let image = try? frame?.makeCGImage()
             if let image, self.source?.url == source.url {
@@ -226,7 +234,7 @@ final class AppModel {
         }
         isPlaying = true
         playingProject = editor.project
-        playbackReader = source?.renderer.cropped(to: previewedCrop).makeSequentialReader()
+        playbackReader = source?.renderer.cropped(to: previewedCrop).captioned(previewedCaptions).makeSequentialReader()
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
         playback = Task {

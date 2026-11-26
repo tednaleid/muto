@@ -12,7 +12,14 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             preview
+            if model.tool == .text { CaptionBar(model: model) }
             transport
+            if model.showsCaptionTrack {
+                CaptionTrack(model: model)
+                    .frame(height: 22)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 3)
+            }
             TimelineBar(model: model)
                 .frame(height: 68)
                 .padding(.horizontal, 12)
@@ -52,6 +59,7 @@ struct ContentView: View {
         }
         .overlay {
             if model.tool == .crop { CropOverlay(model: model) }
+            if model.tool == .text { CaptionOverlay(model: model) }
         }
         .overlay(alignment: .topTrailing) {
             // The panel would cover part of the frame being cropped.
@@ -64,7 +72,7 @@ struct ContentView: View {
         .onTapGesture {
             // A click on the preview also takes the keyboard back from a text field.
             NSApp.keyWindow?.makeFirstResponder(nil)
-            if model.hasSource, model.tool != .crop { model.setPlaying(!model.isPlaying) }
+            if model.hasSource, model.tool == .select || model.tool == .blade { model.setPlaying(!model.isPlaying) }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             model.previewArea = PointSize(width: size.width, height: size.height)
@@ -91,6 +99,7 @@ struct ContentView: View {
                 Text("Select").tag(EditTool.select)
                 Text("Blade").tag(EditTool.blade)
                 Text("Crop").tag(EditTool.crop)
+                Text("Text").tag(EditTool.text)
             }
             .pickerStyle(.segmented)
             .tint(selectionTint)
@@ -146,6 +155,11 @@ struct ContentView: View {
     private var selectionHint: String {
         guard model.hasSource else { return "" }
         if model.tool == .crop { return "Drag the rectangle, an edge or a corner \u{00B7} Return applies \u{00B7} Escape cancels" }
+        if let caption = model.selectedCaption, model.captions.indices.contains(caption) {
+            let length = String(format: "%.2f s", model.captions[caption].range.duration.seconds)
+            return "Caption \(caption + 1) of \(model.captions.count) selected \u{00B7} \(length) \u{00B7} drag it on the preview or on its track \u{00B7} \u{232B} to delete"
+        }
+        if model.tool == .text { return "Click the preview to add a caption at the playhead, or double-click the caption track" }
         let segments = model.segments
         if let cut = model.selectedCut, model.cuts.indices.contains(cut) {
             return String(format: "Cut selected \u{00B7} %.2f s \u{00B7} \u{232B} or double-click to restore", model.cuts[cut].duration.seconds)

@@ -17,7 +17,7 @@ struct CropOverlay: View {
     var body: some View {
         GeometryReader { geometry in
             if let frame = model.sourceFrameSize, let crop = model.cropDraft {
-                let shown = Self.fitted(frame, in: geometry.size)
+                let shown = fittedRect(of: frame, in: geometry.size)
                 let scale = shown.width / Double(max(frame.width, 1))
                 let rect = CGRect(
                     x: shown.minX + Double(crop.x) * scale, y: shown.minY + Double(crop.y) * scale,
@@ -55,13 +55,6 @@ struct CropOverlay: View {
             }
         }
         .overlay(alignment: .bottom) { bar.padding(12) }
-    }
-
-    /// The frame's rectangle when it is fitted into `area`, keeping its shape, as the preview image is.
-    private static func fitted(_ frame: PixelSize, in area: CGSize) -> CGRect {
-        let scale = min(area.width / Double(max(frame.width, 1)), area.height / Double(max(frame.height, 1)))
-        let size = CGSize(width: Double(frame.width) * scale, height: Double(frame.height) * scale)
-        return CGRect(x: (area.width - size.width) / 2, y: (area.height - size.height) / 2, width: size.width, height: size.height)
     }
 
     /// The corners and the middles of the edges.

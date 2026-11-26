@@ -34,10 +34,10 @@ struct CaptionTests {
         #expect(errors(project).isEmpty)
     }
 
-    @Test("a caption needs text, and an end after its start")
+    @Test("a caption without text is a warning, and one whose end is not after its start is an error")
     func textAndRange() {
-        #expect(errors(Project(captions: [caption("  \n", 1, 2)])) == [
-            Problem(severity: .error, keyPath: "captions[0].text", message: "must not be empty")
+        #expect(validate(Project(captions: [caption("  \n", 1, 2)]), source: video, timing: .gif) == [
+            Problem(severity: .warning, keyPath: "captions[0].text", message: "is empty, so nothing is drawn")
         ])
         #expect(errors(Project(captions: [caption("ok", 1, 2), caption("late", 3, 3)])) == [
             Problem(severity: .error, keyPath: "captions[1]", message: "the end must be after the start")

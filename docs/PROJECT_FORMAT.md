@@ -94,7 +94,7 @@ The position, size and colour of every caption that does not set its own.
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
-| `text` | string | required | May hold line breaks. Not empty. |
+| `text` | string | required | May hold line breaks. |
 | `start`, `end` | float | required | Source seconds. |
 | `x`, `y`, `size`, `color` | as in `[caption_style]` | the caption style | Each, when given, replaces the caption style for this caption. |
 
@@ -154,7 +154,7 @@ These rules define the planner. Each needs unit tests.
 23. **Style.** A caption's `x`, `y`, `size` and `color` are its own where given and the caption style's otherwise.
 24. **Position and size are fractions of the output frame**, measured after the crop and the scale to the output size, so a caption keeps its place and its share of the frame when either changes.
 25. **Drawing.** The text is centred on its position, with its lines centred. A line wider than 0.9 of the frame's width is wrapped. Text that would reach past an edge of the frame is moved the least distance that brings it, and its outline, inside. Captions shown together are drawn in the project's order, later ones over earlier.
-26. Captions may overlap in time. `start < end`. A caption wholly outside the source is a warning.
+26. Captions may overlap in time. `start < end`. A caption wholly outside the source, or with no text, is a warning and draws nothing.
 
 ### Validation
 

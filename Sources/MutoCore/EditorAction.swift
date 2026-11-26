@@ -27,6 +27,15 @@ public enum EditorAction: Equatable, Sendable {
     case setQuality(Int)
     case setSpeed(Double)
     case setCrop(PixelRect?)
+    case addCaption
+    case selectCaption(Int?)
+    case setCaptionText(index: Int, String)
+    case moveCaption(index: Int, Time)
+    case setCaptionStart(index: Int, Time)
+    case setCaptionEnd(index: Int, Time)
+    case setCaptionPosition(CaptionScope, x: Double, y: Double)
+    case setCaptionSize(CaptionScope, Double)
+    case setCaptionColor(CaptionScope, String)
 
     /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
     /// `select` with no value selects nothing. `select-cut` and `join` take an index. `segment-start` and `segment-end` take an index, then seconds.
@@ -34,7 +43,8 @@ public enum EditorAction: Equatable, Sendable {
     /// `crop` takes x, y, width and height in source pixels, or no values to remove the crop.
     public init?(name: String, values: [Double]) {
         if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values)
-            ?? Self.outputAction(name: name, values: values) ?? Self.cropAction(name: name, values: values) {
+            ?? Self.outputAction(name: name, values: values) ?? Self.cropAction(name: name, values: values)
+            ?? Self.captionAction(name: name, values: values) {
             self = action
             return
         }
@@ -139,7 +149,7 @@ extension Editor {
         case .setQuality(let quality): setQuality(quality)
         case .setSpeed(let speed): setSpeed(speed)
         case .setCrop(let crop): setCrop(crop)
-        default: break
+        default: performCaptionEdit(action)
         }
     }
 }
