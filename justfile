@@ -110,9 +110,10 @@ bump VERSION="":
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" Resources/Info.plist
     sed -i '' -E "s/version: \"[0-9.]+\"/version: \"$version\"/" Sources/muto/Muto.swift
     git add Resources/Info.plist Sources/muto/Muto.swift
-    git commit -m "release Bump version to $version"
+    # The files may already hold this version, as they do before the first tag.
+    git diff --cached --quiet || git commit -m "release Bump version to $version"
 
-    prev_tag=$(git describe --tags --abbrev=0 HEAD~1 2>/dev/null || echo "")
+    prev_tag=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
     if [ -n "$prev_tag" ]; then
         commit_log=$(git log "${prev_tag}..HEAD" --oneline --no-merges)
     else
