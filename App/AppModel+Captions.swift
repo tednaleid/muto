@@ -3,6 +3,14 @@
 
 import MutoCore
 
+/// How a caption's text field takes the keyboard.
+enum CaptionTextFocus {
+    /// With the insertion point at the end of the text.
+    case atEnd
+    /// With the whole text selected, so that typing replaces it.
+    case selectingAll
+}
+
 extension AppModel {
     var captions: [Caption] { project?.captions ?? [] }
 
@@ -11,6 +19,17 @@ extension AppModel {
 
     /// The caption track is shown once there is a caption, and while the text tool could add one.
     var showsCaptionTrack: Bool { hasSource && (tool == .text || !captions.isEmpty) }
+
+    /// The row with a caption's text, size and colour is shown while the text tool has a caption selected.
+    var showsCaptionRow: Bool { tool == .text && selectedCaption != nil }
+
+    /// When a row under the preview is about to come or go, remembers the preview's height so the window can make up for it.
+    func noteRowsUnderPreview() {
+        let rows = [showsCaptionRow, showsCaptionTrack]
+        guard rows != rowsUnderPreview else { return }
+        rowsUnderPreview = rows
+        if previewHeightToKeep == nil { previewHeightToKeep = previewArea.height }
+    }
 
     /// What a place, size or colour chosen now is set for.
     var captionScope: CaptionScope? {
@@ -36,14 +55,22 @@ extension AppModel {
         if let added = editor.project.captions.last, !added.range.contains(playhead) {
             perform(.setPlayhead(added.range.start))
         }
-        focusesCaptionText = true
+        captionTextFocus = .selectingAll
+    }
+
+    /// Selects a caption and gives its text the keyboard.
+    func editCaptionText(_ index: Int, _ focus: CaptionTextFocus) {
+        selectCaption(index)
+        captionTextFocus = focus
     }
 
     /// Leaving the text tool leaves its caption.
     func textToolChanged(from old: EditTool) {
-        guard old == .text, tool != .text else { return }
-        perform(.selectCaption(nil))
-        captionsShareEdits = false
+        if old == .text, tool != .text {
+            perform(.selectCaption(nil))
+            captionsShareEdits = false
+        }
+        noteRowsUnderPreview()
     }
 
     /// What the delete key does to the selection, as the menu names it.

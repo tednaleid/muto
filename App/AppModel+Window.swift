@@ -25,4 +25,19 @@ extension AppModel {
         origin.y = max(visible.minY, min(origin.y, visible.maxY - size.height))
         window.setFrame(NSRect(origin: origin, size: size), display: true, animate: true)
     }
+
+    /// Makes the window taller or shorter by what rows under the preview took from it or gave back,
+    /// so the preview keeps the size it had.
+    func keepPreviewHeight() {
+        guard let kept = previewHeightToKeep else { return }
+        previewHeightToKeep = nil
+        guard let window = NSApp.windows.first(where: { $0.isVisible && !($0 is NSPanel) }), let screen = window.screen else { return }
+        let change = kept - previewArea.height
+        guard abs(change) >= 1 else { return }
+        let visible = screen.visibleFrame
+        let height = min(max(window.frame.height + change, window.minSize.height), visible.height)
+        // The top left corner stays where it is, unless that would put part of the window off the screen.
+        let y = max(visible.minY, min(window.frame.maxY - height, visible.maxY - height))
+        window.setFrame(NSRect(x: window.frame.minX, y: y, width: window.frame.width, height: height), display: true)
+    }
 }

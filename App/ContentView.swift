@@ -12,7 +12,7 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             preview
-            if model.tool == .text { CaptionBar(model: model) }
+            if model.showsCaptionRow { CaptionBar(model: model) }
             transport
             if model.showsCaptionTrack {
                 CaptionTrack(model: model)
@@ -159,7 +159,7 @@ struct ContentView: View {
             let length = String(format: "%.2f s", model.captions[caption].range.duration.seconds)
             return "Caption \(caption + 1) of \(model.captions.count) selected \u{00B7} \(length) \u{00B7} drag it on the preview or on its track \u{00B7} \u{232B} to delete"
         }
-        if model.tool == .text { return "Click the preview to add a caption at the playhead, or double-click the caption track" }
+        if model.tool == .text { return "Click the preview to add a caption at the playhead, or double-click the caption track \u{00B7} click a caption to type in it" }
         let segments = model.segments
         if let cut = model.selectedCut, model.cuts.indices.contains(cut) {
             return String(format: "Cut selected \u{00B7} %.2f s \u{00B7} \u{232B} or double-click to restore", model.cuts[cut].duration.seconds)

@@ -130,6 +130,11 @@ final class CaptionTrackView: NSView {
             }
             return
         }
+        // A double click on a bar is for typing its text.
+        if event.clickCount == 2 {
+            model?.editCaptionText(index, .selectingAll)
+            return
+        }
         let part = part(of: bar(of: captions[index], layout), atX: x)
         model?.selectCaption(index)
         model?.beginGesture()

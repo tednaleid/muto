@@ -37,8 +37,12 @@ final class AppModel {
     var cropAspect = CropAspect.free
     /// Whether a place, size or colour chosen with the text tool is set for every caption, not only the selected one.
     var captionsShareEdits = false
-    /// Set when a caption is added, so that its text field takes the keyboard.
-    var focusesCaptionText = false
+    /// Set when a caption's text is to be typed, so that its text field takes the keyboard.
+    var captionTextFocus: CaptionTextFocus?
+    /// The preview's height before rows were added to or taken from the window, until the window has made up for them.
+    var previewHeightToKeep: Double?
+    /// Which rows were under the preview when last looked at: the caption row and the caption track.
+    var rowsUnderPreview: [Bool] = [false, false]
 
     /// Bumped on every editor change, so views that read editor state are redrawn.
     private var revision = 0
@@ -52,7 +56,11 @@ final class AppModel {
 
     /// The preview's area in the window, in points, and the screen pixels per point. Set by the view.
     var previewArea = PointSize(width: 0, height: 0) {
-        didSet { if previewArea != oldValue { refreshPreview() } }
+        didSet {
+            guard previewArea != oldValue else { return }
+            keepPreviewHeight()
+            refreshPreview()
+        }
     }
     var displayScale = 2.0
     /// The output size the window was last fitted to.
@@ -168,6 +176,7 @@ final class AppModel {
 
     private func editorChanged() {
         revision += 1
+        noteRowsUnderPreview()
         // Playback follows one plan; an edit made while playing needs a plan of its own.
         if isPlaying, let project = source?.editor.project, project != playingProject {
             setPlaying(true)

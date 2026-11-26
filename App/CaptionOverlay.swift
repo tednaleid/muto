@@ -1,4 +1,4 @@
-// ABOUTME: The text tool over the preview: an outline around each caption on show, dragged to move it, and a click elsewhere adds one.
+// ABOUTME: The text tool over the preview: a frame around the selected caption, a drag to move one, a click to type in one or add one.
 // ABOUTME: Where a caption is drawn comes from the adapter that draws it; the edits are the editor's.
 
 import MutoAdapters
@@ -24,6 +24,8 @@ struct CaptionOverlay: View {
     @State private var move: Move?
     /// The drag in progress began outside every caption.
     @State private var missed = false
+    /// Where the pointer is, which chooses its shape.
+    @State private var pointer: CGPoint?
 
     /// Shorter than this, a drag is a click.
     private static let clickDistance = 3.0
@@ -34,13 +36,10 @@ struct CaptionOverlay: View {
                 let shown = fittedRect(of: output, in: geometry.size)
                 let boxes = boxes(in: output, shown: shown)
                 ZStack {
-                    ForEach(boxes) { box in
-                        let selected = box.id == model.selectedCaption
+                    // Only the selected caption is framed, so the others look as they will in the output.
+                    ForEach(boxes.filter { $0.id == model.selectedCaption }) { box in
                         Rectangle()
-                            .strokeBorder(
-                                selected ? Color(nsColor: TimelineBarView.selectionColor) : Color.white.opacity(0.6),
-                                style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: selected ? [] : [4, 3])
-                            )
+                            .strokeBorder(Color(nsColor: TimelineBarView.selectionColor), lineWidth: 2)
                             .frame(width: box.rect.width, height: box.rect.height)
                             .position(x: box.rect.midX, y: box.rect.midY)
                     }
@@ -48,10 +47,26 @@ struct CaptionOverlay: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .gesture(drag(over: boxes, shown: shown))
-                .pointerStyle(.default)
+                .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { tap in
+                    if let hit = boxes.last(where: { $0.rect.contains(tap.location) }) {
+                        model.editCaptionText(hit.id, .selectingAll)
+                    }
+                })
+                .onContinuousHover { phase in
+                    if case .active(let point) = phase { pointer = point } else { pointer = nil }
+                }
+                .pointerStyle(pointerStyle(over: boxes, shown: shown))
                 .accessibilityLabel("Captions on this frame: \(boxes.count)")
             }
         }
+    }
+
+    /// A hand over a caption, which a drag moves, and a text pointer over the rest of the frame, where a click adds a caption.
+    private func pointerStyle(over boxes: [Box], shown: CGRect) -> PointerStyle? {
+        guard let pointer else { return nil }
+        if move != nil { return .grabActive }
+        if boxes.contains(where: { $0.rect.contains(pointer) }) { return .grabIdle }
+        return shown.contains(pointer) ? .horizontalText : nil
     }
 
     /// The captions drawn at the playhead, each with its box in the preview's points.
@@ -87,8 +102,12 @@ struct CaptionOverlay: View {
                 ))
             }
             .onEnded { value in
-                if move != nil {
+                if let move {
                     model.endGesture()
+                    // A click on a caption, without a drag, is for typing in it.
+                    if hypot(value.translation.width, value.translation.height) < Self.clickDistance {
+                        model.editCaptionText(move.index, .atEnd)
+                    }
                 } else if hypot(value.translation.width, value.translation.height) < Self.clickDistance, shown.contains(value.location) {
                     model.addCaption(x: (value.location.x - shown.minX) / shown.width, y: (value.location.y - shown.minY) / shown.height)
                 }
@@ -107,6 +126,8 @@ struct CaptionBar: View {
         ("White", "#FFFFFF"), ("Yellow", "#FFE000"), ("Cyan", "#40E0FF"), ("Green", "#50E060"), ("Pink", "#FF70B0"), ("Red", "#FF4040")
     ]
     private static let sizes = 0.03...0.3
+    /// How long the row is given to be laid out in the window.
+    private static let settleTime = Duration.milliseconds(60)
 
     var body: some View {
         HStack(spacing: 10) {
@@ -139,13 +160,9 @@ struct CaptionBar: View {
                     Image(systemName: "trash")
                 }
                 .accessibilityLabel("Delete Caption")
-            } else {
-                Text("Click the preview to add a caption at the playhead")
-                    .foregroundStyle(.secondary)
-                Spacer()
+                Button("Done") { model.tool = .select }
+                    .keyboardShortcut(.cancelAction)
             }
-            Button("Done") { model.tool = .select }
-                .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, 12)
         .padding(.top, 10)
@@ -154,12 +171,18 @@ struct CaptionBar: View {
             // Everything typed until the field gives up the keyboard is one undo step.
             if isTyping { model.beginGesture() } else { model.endGesture() }
         }
-        .onChange(of: model.focusesCaptionText, initial: true) { _, focuses in
-            guard focuses else { return }
-            model.focusesCaptionText = false
-            typing = true
-            // The new caption's placeholder text is selected, so that typing replaces it.
-            DispatchQueue.main.async { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
+        .onChange(of: model.captionTextFocus, initial: true) { _, focus in
+            guard let focus else { return }
+            model.captionTextFocus = nil
+            // The row may have only now been put in the window. A field asked to take the keyboard before it is there
+            // reports that it has it and receives nothing, so the asking waits; the field's editor is in place a moment later again.
+            Task {
+                try? await Task.sleep(for: Self.settleTime)
+                typing = true
+                try? await Task.sleep(for: Self.settleTime)
+                let action = focus == .selectingAll ? #selector(NSText.selectAll(_:)) : #selector(NSResponder.moveToEndOfDocument(_:))
+                NSApp.sendAction(action, to: nil, from: nil)
+            }
         }
         .onDisappear { model.isTyping = false }
     }
