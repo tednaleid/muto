@@ -1,6 +1,7 @@
 // ABOUTME: The speaker button in the transport row: a click turns the source's sound off or on, and an upright volume slider shows above it on hover.
 // ABOUTME: The slider is drawn over whatever is above the button, so the transport row keeps its layout.
 
+import AppKit
 import SwiftUI
 
 struct SoundControl: View {
@@ -32,11 +33,7 @@ struct SoundControl: View {
         }
         .overlay(alignment: .top) {
             if showsSlider {
-                // A slider drawn on its side, so that it runs up from the button: louder is higher.
-                Slider(value: Binding(get: { model.soundIsOn ? model.soundVolume : 0 }, set: setVolume), in: 0...1)
-                    .controlSize(.small)
-                    .frame(width: Self.sliderLength)
-                    .rotationEffect(.degrees(-90))
+                UprightSlider(value: Binding(get: { model.soundIsOn ? model.soundVolume : 0 }, set: setVolume))
                     .frame(width: 20, height: Self.sliderLength)
                     .padding(.horizontal, 4)
                     .padding(.vertical, Self.sliderPadding)
@@ -70,9 +67,47 @@ struct SoundControl: View {
             return
         }
         hides = Task {
-            try? await Task.sleep(for: Self.linger)
+            // A drag of the slider may take the pointer off it; it stays until the button is let go.
+            repeat {
+                try? await Task.sleep(for: Self.linger)
+            } while !Task.isCancelled && NSEvent.pressedMouseButtons != 0
             guard !Task.isCancelled else { return }
             showsSlider = false
+        }
+    }
+}
+
+/// A slider from 0 to 1 that runs upward. AppKit's, since SwiftUI's runs only sideways and does not follow the pointer when turned.
+private struct UprightSlider: NSViewRepresentable {
+    @Binding var value: Double
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(value: $value)
+    }
+
+    func makeNSView(context: Context) -> NSSlider {
+        let slider = NSSlider(value: value, minValue: 0, maxValue: 1, target: context.coordinator, action: #selector(Coordinator.changed))
+        slider.isVertical = true
+        slider.controlSize = .small
+        slider.isContinuous = true
+        return slider
+    }
+
+    func updateNSView(_ slider: NSSlider, context: Context) {
+        context.coordinator.value = $value
+        if slider.doubleValue != value { slider.doubleValue = value }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var value: Binding<Double>
+
+        init(value: Binding<Double>) {
+            self.value = value
+        }
+
+        @objc func changed(_ slider: NSSlider) {
+            value.wrappedValue = slider.doubleValue
         }
     }
 }
