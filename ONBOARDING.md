@@ -20,6 +20,7 @@
 | `just cli ARGS` | Build and run the `muto` CLI. |
 | `just generate` | Regenerate the Xcode project from `project.yml`. |
 | `just run [FILE]` / `just run-bg [FILE]` / `just stop` | Launch the debug app with `--dev`, in the foreground or background, opening FILE if one is given, and quit it. |
+| `just bump [VERSION]` / `just retag VERSION` | Set the version, tag and push, which runs `.github/workflows/release.yml` to sign, notarize and attach a DMG to a GitHub release; or run that again for an existing version. `scripts/push-apple-secrets.sh` gives the repo the signing secrets, once. |
 | `just inspect-*` | Read state from, and send actions to, the running debug app. `just --list` shows them all. |
 | `just bakeoff` | Render the sample clips with every installed encoder. See `docs/bakeoff.md`. |
 | `just bakeoff-only PREFIX` | Run again only the encoders whose name starts with PREFIX, such as `'gif muto'`, keeping the other results. |
