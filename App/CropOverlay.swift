@@ -7,6 +7,8 @@ import SwiftUI
 struct CropOverlay: View {
     let model: AppModel
     @State private var drag: CropDrag?
+    /// The handle under the pointer, which chooses the pointer's shape.
+    @State private var hovered: CropHandle?
 
     /// How near the pointer must be to an edge to take hold of it, in points.
     private static let reach = 10.0
@@ -39,6 +41,16 @@ struct CropOverlay: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(dragGesture(of: crop, in: frame, origin: shown.origin, scale: scale))
+                .onContinuousHover { phase in
+                    if case .active(let point) = phase {
+                        hovered = cropHandle(
+                            atX: (point.x - shown.minX) / scale, y: (point.y - shown.minY) / scale, of: crop, reach: Self.reach / scale
+                        )
+                    } else {
+                        hovered = nil
+                    }
+                }
+                .pointerStyle((drag?.handle ?? hovered).map { Self.pointerStyle(for: $0, dragging: drag != nil) })
                 .accessibilityLabel("Crop rectangle, \(crop.width) by \(crop.height) pixels")
             }
         }
@@ -59,6 +71,21 @@ struct CropOverlay: View {
             [rect.minX, rect.midX, rect.maxX].map { CGPoint(x: $0, y: row) }
         }
         .filter { $0 != middle }
+    }
+
+    /// A resize arrow for an edge or a corner, and a hand for the inside of the rectangle, closed while it is dragged.
+    private static func pointerStyle(for handle: CropHandle, dragging: Bool) -> PointerStyle {
+        switch handle {
+        case .topLeft: .frameResize(position: .topLeading)
+        case .top: .frameResize(position: .top)
+        case .topRight: .frameResize(position: .topTrailing)
+        case .left: .frameResize(position: .leading)
+        case .right: .frameResize(position: .trailing)
+        case .bottomLeft: .frameResize(position: .bottomLeading)
+        case .bottom: .frameResize(position: .bottom)
+        case .bottomRight: .frameResize(position: .bottomTrailing)
+        case .body: dragging ? .grabActive : .grabIdle
+        }
     }
 
     private func dragGesture(of crop: PixelRect, in frame: PixelSize, origin: CGPoint, scale: Double) -> some Gesture {
