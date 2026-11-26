@@ -33,7 +33,7 @@ struct SoundControl: View {
         }
         .overlay(alignment: .top) {
             if showsSlider {
-                UprightSlider(value: Binding(get: { model.soundIsOn ? model.soundVolume : 0 }, set: setVolume))
+                UprightSlider(value: Binding(get: { model.soundIsOn ? model.soundVolume : 0 }, set: { setVolume($0) }))
                     .frame(width: 20, height: Self.sliderLength)
                     .padding(.horizontal, 4)
                     .padding(.vertical, Self.sliderPadding)
