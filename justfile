@@ -92,16 +92,34 @@ check: test test-contract lint build
 cli *ARGS: build-cli
     @{{build_dir}}/spm/debug/muto {{ARGS}}
 
-# Launch the debug app in the foreground, with the dev server on localhost:9876
+# Launch the debug app in the foreground, with the dev server on localhost:9876, and open FILE in it if one is given
 [group('run')]
-run: build-app
+run FILE="": build-app
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n '{{FILE}}' ]; then just _open-when-ready '{{FILE}}' & fi
     open -W {{app}} --args --dev
 
-# Launch the debug app in the background, with the dev server on localhost:9876. An app that is already running is left as it is; `just stop` first to run a newer build.
+# Launch the debug app in the background, with the dev server on localhost:9876, and open FILE in it if one is given. An app that is already running is left as it is; `just stop` first to run a newer build.
 [group('run')]
-run-bg: build-app
+run-bg FILE="": build-app
     @open -g {{app}} --args --dev
+    @if [ -n '{{FILE}}' ]; then just _open-when-ready '{{FILE}}'; fi
     @echo "Muto running in the background. Use 'just stop' to quit."
+
+# Open FILE in the debug app once its dev server answers, which is a moment after launch
+_open-when-ready FILE:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for _ in $(seq 1 50); do
+        if curl -sf --max-time 1 {{dev}}/state > /dev/null; then
+            curl -sf --max-time 300 -X POST {{dev}}/open -d "$(realpath '{{FILE}}')" > /dev/null
+            exit 0
+        fi
+        sleep 0.2
+    done
+    echo "Muto's dev server did not answer, so '{{FILE}}' was not opened" >&2
+    exit 1
 
 # Quit the debug app. An installed copy of Muto is not touched.
 [group('run')]
