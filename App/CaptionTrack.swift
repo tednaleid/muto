@@ -17,6 +17,7 @@ struct CaptionTrack: NSViewRepresentable {
     func updateNSView(_ view: CaptionTrackView, context: Context) {
         view.captions = model.captions
         view.selected = model.selectedCaption
+        view.allSelected = model.selectedCaptions
         view.segments = model.segments
         view.duration = model.duration
         view.playhead = model.playhead
@@ -43,6 +44,7 @@ final class CaptionTrackView: NSView {
     weak var model: AppModel?
     var captions: [Caption] = []
     var selected: Int?
+    var allSelected: Set<Int> = []
     var segments: [TimeRange] = []
     var duration: Time = .zero
     var playhead: Time = .zero
@@ -74,9 +76,9 @@ final class CaptionTrackView: NSView {
         for (index, caption) in captions.enumerated() {
             let bar = bar(of: caption, layout)
             let path = NSBezierPath(roundedRect: bar, xRadius: 4, yRadius: 4)
-            NSColor.systemBlue.withAlphaComponent(index == selected ? 0.9 : 0.6).setFill()
+            NSColor.systemBlue.withAlphaComponent(allSelected.contains(index) ? 0.9 : 0.6).setFill()
             path.fill()
-            if index == selected {
+            if allSelected.contains(index) {
                 TimelineBarView.selectionColor.setStroke()
                 path.lineWidth = 2
                 path.stroke()
@@ -128,6 +130,10 @@ final class CaptionTrackView: NSView {
             } else {
                 model?.perform(.selectCaption(nil))
             }
+            return
+        }
+        if event.modifierFlags.contains(.command) {
+            model?.toggleCaptionSelection(index)
             return
         }
         // A double click on a bar is for typing its text.

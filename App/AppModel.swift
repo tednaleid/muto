@@ -35,8 +35,6 @@ final class AppModel {
     /// The rectangle being drawn with the crop tool, in source pixels. Nil when another tool is in use.
     var cropDraft: PixelRect?
     var cropAspect = CropAspect.free
-    /// Whether a place, size or colour chosen with the text tool is set for every caption, not only the selected one.
-    var captionsShareEdits = false
     /// Set when a caption's text is to be typed, so that its text field takes the keyboard.
     var captionTextFocus: CaptionTextFocus?
     /// The preview's height before rows were added to or taken from the window, until the window has made up for them.
@@ -103,6 +101,7 @@ final class AppModel {
     var selectedSegment: Int? { editor?.selectedSegment }
     var selectedCut: Int? { editor?.selectedCut }
     var selectedCaption: Int? { editor?.selectedCaption }
+    var selectedCaptions: Set<Int> { editor?.selectedCaptions ?? [] }
     var cuts: [TimeRange] { editor?.cuts ?? [] }
     var duration: Time { editor?.source.duration ?? .zero }
     var canUndo: Bool { editor?.canUndo ?? false }

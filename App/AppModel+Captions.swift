@@ -31,9 +31,10 @@ extension AppModel {
         if previewHeightToKeep == nil { previewHeightToKeep = previewArea.height }
     }
 
-    /// What a place, size or colour chosen now is set for.
-    var captionScope: CaptionScope? {
-        captionsShareEdits ? .all : selectedCaption.map(CaptionScope.caption)
+    /// Selects a caption along with those already selected, or takes it out of the selection, with the text tool.
+    func toggleCaptionSelection(_ index: Int) {
+        tool = .text
+        perform(.toggleCaptionSelection(index))
     }
 
     /// Selects a caption with the text tool, and shows a frame it is drawn on.
@@ -66,16 +67,13 @@ extension AppModel {
 
     /// Leaving the text tool leaves its caption.
     func textToolChanged(from old: EditTool) {
-        if old == .text, tool != .text {
-            perform(.selectCaption(nil))
-            captionsShareEdits = false
-        }
+        if old == .text, tool != .text { perform(.selectCaption(nil)) }
         noteRowsUnderPreview()
     }
 
     /// What the delete key does to the selection, as the menu names it.
     var deleteLabel: String {
-        if selectedCaption != nil { return "Delete Caption" }
+        if selectedCaption != nil { return selectedCaptions.count > 1 ? "Delete Captions" : "Delete Caption" }
         return selectedCut == nil ? "Delete Segment" : "Restore Cut"
     }
 

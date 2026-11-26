@@ -11,8 +11,21 @@ public final class Editor {
     public internal(set) var selectedSegment: Int?
     /// The position of the selected cut in `cuts`.
     public internal(set) var selectedCut: Int?
-    /// The position of the selected caption in the project's captions. Only one of a segment, a cut and a caption is selected.
-    public internal(set) var selectedCaption: Int?
+    /// The position in the project's captions of the caption selected last. A segment or a cut is never selected with a caption.
+    public internal(set) var selectedCaption: Int? {
+        didSet {
+            guard let selectedCaption else {
+                selectedCaptions = []
+                return
+            }
+            lastSelectedCaption = selectedCaption
+            if !selectedCaptions.contains(selectedCaption) { selectedCaptions = [selectedCaption] }
+        }
+    }
+    /// Every selected caption, `selectedCaption` among them.
+    public internal(set) var selectedCaptions: Set<Int> = []
+    /// The caption selected most recently, whether or not it still is. A new caption takes its size and colour.
+    var lastSelectedCaption: Int?
     public var onChange: (() -> Void)?
 
     private var undoStack: [Project] = []

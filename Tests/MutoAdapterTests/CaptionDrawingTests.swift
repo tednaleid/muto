@@ -69,6 +69,11 @@ struct CaptionDrawingTests {
         #expect(onWhite.bytes.contains(0))
     }
 
+    @Test("dark letters have a white outline")
+    func darkLetters() throws {
+        #expect(lit(try drawCaptions([caption("H", size: 0.4, color: .black)], on: black())) != nil)
+    }
+
     @Test("text too wide for the frame is wrapped onto more lines")
     func wrapped() throws {
         let one = try #require(lit(try drawCaptions([caption("WORD", size: 0.15)], on: black())))

@@ -72,8 +72,8 @@ extension Editor {
 
     /// Acts on whatever is selected: a caption or a segment is removed, a cut is restored.
     public func deleteSelection() {
-        if let selectedCaption {
-            deleteCaption(selectedCaption)
+        if selectedCaption != nil {
+            deleteSelectedCaptions()
         } else if selectedCut != nil {
             restoreSelectedCut()
         } else {

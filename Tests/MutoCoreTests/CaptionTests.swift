@@ -152,4 +152,15 @@ struct CaptionTests {
         try await export(planned, quality: 90, renderer: renderer, encoder: encoder, to: URL(fileURLWithPath: "/tmp/unused.gif"))
         #expect(encoder.appended.map(\.firstByte) == [1, 2, 3, 4, 5] + Array(repeating: RecordingRenderer.drawnValue, count: 5))
     }
+
+    @Test("the outline is black or white, whichever stands out more from the letters")
+    func outline() {
+        let black = CaptionColor(red: 0, green: 0, blue: 0)
+        #expect(CaptionColor.white.outline == black)
+        #expect(black.outline == .white)
+        #expect(CaptionColor(hex: "#FFE000")?.outline == black)
+        #expect(CaptionColor(hex: "#FF0000")?.outline == black)
+        #expect(CaptionColor(hex: "#0000C0")?.outline == .white)
+        #expect(CaptionColor(hex: "#802020")?.outline == .white)
+    }
 }

@@ -5,6 +5,8 @@
 public enum CaptionScope: Equatable, Sendable {
     /// The caption at this position in the project's captions, which keeps the value as its own.
     case caption(Int)
+    /// Each selected caption, which keeps the value as its own.
+    case selected
     /// Every caption: the value becomes the caption style, and no caption keeps one of its own.
     case all
 }
@@ -17,21 +19,38 @@ extension Editor {
     /// Selects the caption at `index` in the project's captions, or nothing when there is no such caption.
     public func selectCaption(_ index: Int?) {
         let valid = index.flatMap { project.captions.indices.contains($0) ? $0 : nil }
-        guard valid != selectedCaption || selectedSegment != nil || selectedCut != nil else { return }
+        guard valid != selectedCaption || selectedCaptions.count > 1 || selectedSegment != nil || selectedCut != nil else { return }
+        selectedCaptions = valid.map { [$0] } ?? []
         selectedCaption = valid
         selectedSegment = nil
         selectedCut = nil
         onChange?()
     }
 
+    /// Selects the caption at `index` along with those already selected, or takes it out of the selection if it is in it.
+    public func toggleCaptionSelection(_ index: Int) {
+        guard project.captions.indices.contains(index) else { return }
+        selectedSegment = nil
+        selectedCut = nil
+        if selectedCaptions.contains(index) {
+            selectedCaptions.remove(index)
+            if selectedCaption == index { selectedCaption = selectedCaptions.max() }
+        } else {
+            selectedCaptions.insert(index)
+            selectedCaption = index
+        }
+        onChange?()
+    }
+
     /// Adds a caption starting at `time`, or at the playhead, moved back if it would run past the end of the source,
-    /// and selects it. A place given is the caption's own.
+    /// and selects it. A place given is the caption's own, and so are the size and colour of the caption selected last.
     public func addCaption(at time: Time? = nil, x: Double? = nil, y: Double? = nil) {
         let length = min(Self.newCaptionLength, source.duration.seconds)
         let start = min(max((time ?? playhead).seconds, 0), source.duration.seconds - length)
+        let last = lastSelectedCaption.flatMap { project.captions.indices.contains($0) ? project.captions[$0] : nil }
         let caption = Caption(
             text: Self.newCaptionText, range: TimeRange(start: Time(seconds: start), end: Time(seconds: start + length)),
-            x: x.map(fraction), y: y.map(fraction)
+            x: x.map(fraction), y: y.map(fraction), size: last?.size, color: last?.color
         )
         selectedCaption = project.captions.count
         selectedSegment = nil
@@ -84,9 +103,25 @@ extension Editor {
     }
 
     public func deleteCaption(_ index: Int) {
-        guard project.captions.indices.contains(index) else { return }
+        deleteCaptions([index])
+    }
+
+    /// Removes every selected caption as one undo step.
+    public func deleteSelectedCaptions() {
+        deleteCaptions(selectedCaptions)
+    }
+
+    private func deleteCaptions(_ indexes: Set<Int>) {
+        let removed = indexes.filter { project.captions.indices.contains($0) }
+        guard !removed.isEmpty else { return }
         selectedCaption = nil
-        edit { $0.captions.remove(at: index) }
+        // The positions of the captions that are left change, so none of them is remembered as the last selected.
+        lastSelectedCaption = nil
+        edit { project in
+            for index in removed.sorted(by: >) {
+                project.captions.remove(at: index)
+            }
+        }
     }
 
     private func fraction(_ value: Double) -> Double {
@@ -105,6 +140,13 @@ extension Editor {
         switch scope {
         case .caption(let index):
             change(index, own)
+        case .selected:
+            let selected = selectedCaptions.filter { project.captions.indices.contains($0) }
+            edit { project in
+                for index in selected {
+                    own(&project.captions[index])
+                }
+            }
         case .all:
             edit { project in
                 shared(&project.captionStyle)
@@ -123,6 +165,13 @@ extension Editor {
         case .moveCaption(let index, let start): moveCaption(index, toStart: start)
         case .setCaptionStart(let index, let time): setCaptionStart(index, to: time)
         case .setCaptionEnd(let index, let time): setCaptionEnd(index, to: time)
+        default: performCaptionStyleEdit(action)
+        }
+    }
+
+    private func performCaptionStyleEdit(_ action: EditorAction) {
+        switch action {
+        case .toggleCaptionSelection(let index): toggleCaptionSelection(index)
         case .setCaptionPosition(let scope, let x, let y): setCaptionPosition(x: x, y: y, for: scope)
         case .setCaptionSize(let scope, let size): setCaptionSize(size, for: scope)
         case .setCaptionColor(let scope, let color): setCaptionColor(color, for: scope)
@@ -149,6 +198,7 @@ extension EditorAction {
         guard let first = values.first, let index = Int(exactly: first) else { return nil }
         switch (name, values.count) {
         case ("select-caption", 1): return .selectCaption(index)
+        case ("caption-toggle", 1): return .toggleCaptionSelection(index)
         case ("caption-move", 2): return .moveCaption(index: index, Time(seconds: values[1]))
         case ("caption-start", 2): return .setCaptionStart(index: index, Time(seconds: values[1]))
         case ("caption-end", 2): return .setCaptionEnd(index: index, Time(seconds: values[1]))

@@ -1,6 +1,8 @@
 // ABOUTME: Captions: text drawn over the output for a range of source time, and the style captions share.
 // ABOUTME: Positions and sizes are fractions of the output frame, so a caption keeps its place at any output size.
 
+import Foundation
+
 public struct CaptionColor: Hashable, Codable, Sendable {
     public var red: UInt8
     public var green: UInt8
@@ -13,6 +15,23 @@ public struct CaptionColor: Hashable, Codable, Sendable {
     }
 
     public static let white = CaptionColor(red: 255, green: 255, blue: 255)
+    public static let black = CaptionColor(red: 0, green: 0, blue: 0)
+
+    /// How bright the colour looks, from 0 for black to 1 for white: the relative luminance of sRGB.
+    var luminance: Double {
+        func linear(_ channel: UInt8) -> Double {
+            let value = Double(channel) / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    /// The colour of the outline around letters of this colour: black or white, whichever has the higher contrast ratio with it.
+    public var outline: CaptionColor {
+        let againstWhite = 1.05 / (luminance + 0.05)
+        let againstBlack = (luminance + 0.05) / 0.05
+        return againstBlack >= againstWhite ? .black : .white
+    }
 
     /// Reads `#RRGGBB`. Anything else is nil.
     public init?(hex: String) {

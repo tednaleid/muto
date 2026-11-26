@@ -29,6 +29,7 @@ public enum EditorAction: Equatable, Sendable {
     case setCrop(PixelRect?)
     case addCaption
     case selectCaption(Int?)
+    case toggleCaptionSelection(Int)
     case setCaptionText(index: Int, String)
     case moveCaption(index: Int, Time)
     case setCaptionStart(index: Int, Time)

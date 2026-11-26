@@ -36,8 +36,8 @@ struct CaptionOverlay: View {
                 let shown = fittedRect(of: output, in: geometry.size)
                 let boxes = boxes(in: output, shown: shown)
                 ZStack {
-                    // Only the selected caption is framed, so the others look as they will in the output.
-                    ForEach(boxes.filter { $0.id == model.selectedCaption }) { box in
+                    // Only selected captions are framed, so the others look as they will in the output.
+                    ForEach(boxes.filter { model.selectedCaptions.contains($0.id) }) { box in
                         Rectangle()
                             .strokeBorder(Color(nsColor: TimelineBarView.selectionColor), lineWidth: 2)
                             .frame(width: box.rect.width, height: box.rect.height)
@@ -97,7 +97,7 @@ struct CaptionOverlay: View {
                 }
                 guard let move, hypot(value.translation.width, value.translation.height) >= Self.clickDistance else { return }
                 model.perform(.setCaptionPosition(
-                    model.captionsShareEdits ? .all : .caption(move.index),
+                    .caption(move.index),
                     x: move.x + value.translation.width / shown.width, y: move.y + value.translation.height / shown.height
                 ))
             }
@@ -121,17 +121,22 @@ struct CaptionOverlay: View {
 struct CaptionBar: View {
     let model: AppModel
     @FocusState private var typing: Bool
+    /// Runs while colours are being tried in the colour panel, and ends their undo step when the trying pauses.
+    @State private var choosing: Task<Void, Never>?
 
     private static let colors = [
-        ("White", "#FFFFFF"), ("Yellow", "#FFE000"), ("Cyan", "#40E0FF"), ("Green", "#50E060"), ("Pink", "#FF70B0"), ("Red", "#FF4040")
+        ("White", "#FFFFFF"), ("Black", "#000000"), ("Yellow", "#FFE000"), ("Cyan", "#40E0FF"), ("Green", "#50E060"),
+        ("Pink", "#FF70B0"), ("Red", "#FF4040")
     ]
+    /// How long the colour panel is left alone before the colours tried in it become one undo step.
+    private static let choosingPause = Duration.milliseconds(600)
     private static let sizes = 0.03...0.3
     /// How long the row is given to be laid out in the window.
     private static let settleTime = Duration.milliseconds(60)
 
     var body: some View {
         HStack(spacing: 10) {
-            if let index = model.selectedCaption, model.captions.indices.contains(index), let scope = model.captionScope {
+            if let index = model.selectedCaption, model.captions.indices.contains(index) {
                 // The binding can be read once more after its caption has been deleted.
                 let text = Binding(
                     get: { model.captions.indices.contains(index) ? model.captions[index].text : "" },
@@ -146,20 +151,15 @@ struct CaptionBar: View {
                         NSApp.keyWindow?.makeFirstResponder(nil)
                     }
                     .frame(minWidth: 140)
-                sizeSlider(of: model.drawnCaptions[index], scope)
-                colorPicker(of: model.captions[index], scope)
-                Picker("Applies to", selection: Binding(get: { model.captionsShareEdits }, set: { model.captionsShareEdits = $0 })) {
-                    Text("This caption").tag(false)
-                    Text("All captions").tag(true)
-                }
-                .labelsHidden()
-                .fixedSize()
+                sizeSlider(of: model.drawnCaptions[index])
+                colorMenu(of: model.drawnCaptions[index])
+                colorWell(of: model.drawnCaptions[index])
                 Button {
                     model.perform(.deleteSelection)
                 } label: {
                     Image(systemName: "trash")
                 }
-                .accessibilityLabel("Delete Caption")
+                .accessibilityLabel(model.deleteLabel)
                 Button("Done") { model.tool = .select }
                     .keyboardShortcut(.cancelAction)
             }
@@ -187,9 +187,10 @@ struct CaptionBar: View {
         .onDisappear { model.isTyping = false }
     }
 
-    private func sizeSlider(of caption: PlannedCaption, _ scope: CaptionScope) -> some View {
+    /// The size and colour are set for every selected caption; they are shown for the one selected last.
+    private func sizeSlider(of caption: PlannedCaption) -> some View {
         Slider(
-            value: Binding(get: { caption.size }, set: { model.perform(.setCaptionSize(scope, $0)) }), in: Self.sizes
+            value: Binding(get: { caption.size }, set: { model.perform(.setCaptionSize(.selected, $0)) }), in: Self.sizes
         ) { editing in
             if editing { model.beginGesture() } else { model.endGesture() }
         }
@@ -197,14 +198,46 @@ struct CaptionBar: View {
         .accessibilityLabel("Text size")
     }
 
-    private func colorPicker(of caption: Caption, _ scope: CaptionScope) -> some View {
-        let current = caption.color ?? model.project?.captionStyle.color ?? "#FFFFFF"
-        return Picker("Colour", selection: Binding(get: { current.uppercased() }, set: { model.perform(.setCaptionColor(scope, $0)) })) {
+    private func colorMenu(of caption: PlannedCaption) -> some View {
+        let current = hex(caption.color)
+        return Picker("Colour", selection: Binding(get: { current }, set: { model.perform(.setCaptionColor(.selected, $0)) })) {
             ForEach(Self.colors, id: \.1) { name, hex in
                 Text(name).tag(hex)
+            }
+            if !Self.colors.contains(where: { $0.1 == current }) {
+                Text("Custom").tag(current)
             }
         }
         .labelsHidden()
         .fixedSize()
+    }
+
+    /// Opens the system's colour panel. The colours tried while it is dragged are one undo step.
+    private func colorWell(of caption: PlannedCaption) -> some View {
+        let shown = Color(
+            .sRGB, red: Double(caption.color.red) / 255, green: Double(caption.color.green) / 255, blue: Double(caption.color.blue) / 255
+        )
+        return ColorPicker("Any colour", selection: Binding(get: { shown }, set: { pick($0) }), supportsOpacity: false)
+            .labelsHidden()
+    }
+
+    private func pick(_ color: Color) {
+        guard let picked = NSColor(color).usingColorSpace(.sRGB) else { return }
+        if choosing == nil { model.beginGesture() }
+        choosing?.cancel()
+        model.perform(.setCaptionColor(.selected, hex(CaptionColor(
+            red: UInt8((picked.redComponent * 255).rounded()), green: UInt8((picked.greenComponent * 255).rounded()),
+            blue: UInt8((picked.blueComponent * 255).rounded())
+        ))))
+        choosing = Task {
+            try? await Task.sleep(for: Self.choosingPause)
+            guard !Task.isCancelled else { return }
+            model.endGesture()
+            choosing = nil
+        }
+    }
+
+    private func hex(_ color: CaptionColor) -> String {
+        String(format: "#%02X%02X%02X", color.red, color.green, color.blue)
     }
 }

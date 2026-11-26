@@ -28,6 +28,8 @@ public struct DevState: Codable, Equatable, Sendable {
     public var cropDraft: PixelRect?
     /// The position of the selected caption in the project's captions.
     public var selectedCaption: Int?
+    /// Every selected caption, in order of position.
+    public var selectedCaptions: [Int] = []
     /// The estimated size of the export in bytes, and whether it is for the project as it is now.
     public var sizeBytes: Int?
     public var sizeIsExact = false

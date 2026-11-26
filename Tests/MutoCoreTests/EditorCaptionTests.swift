@@ -159,4 +159,99 @@ struct EditorCaptionTests {
         #expect(editor.project.captions == [Caption(text: "Hello", range: range(4, 6))])
         #expect(editor.project.captionStyle.color == "#FFFF00")
     }
+
+    @Test("a caption added to the selection is selected with the others, and taken from it by the same step")
+    func toggled() {
+        let editor = makeEditor()
+        editor.addCaption()
+        editor.addCaption()
+        editor.addCaption()
+        editor.selectCaption(0)
+        editor.toggleCaptionSelection(2)
+        #expect(editor.selectedCaptions == [0, 2])
+        #expect(editor.selectedCaption == 2)
+        editor.toggleCaptionSelection(2)
+        #expect(editor.selectedCaptions == [0])
+        #expect(editor.selectedCaption == 0)
+        editor.toggleCaptionSelection(0)
+        #expect(editor.selectedCaptions.isEmpty)
+        #expect(editor.selectedCaption == nil)
+        editor.toggleCaptionSelection(7)
+        #expect(editor.selectedCaptions.isEmpty)
+    }
+
+    @Test("selecting one caption, a segment or nothing leaves no others selected")
+    func selectionReplaced() {
+        let editor = makeEditor()
+        editor.addCaption()
+        editor.addCaption()
+        editor.toggleCaptionSelection(0)
+        #expect(editor.selectedCaptions == [0, 1])
+        editor.selectCaption(1)
+        #expect(editor.selectedCaptions == [1])
+        editor.toggleCaptionSelection(0)
+        editor.selectSegment(0)
+        #expect(editor.selectedCaptions.isEmpty)
+    }
+
+    @Test("a size or colour set for the selection is each selected caption's own, as one undo step")
+    func selectionStyle() {
+        let editor = makeEditor()
+        editor.addCaption()
+        editor.addCaption()
+        editor.addCaption()
+        editor.selectCaption(0)
+        editor.toggleCaptionSelection(2)
+        editor.setCaptionSize(0.2, for: .selected)
+        editor.setCaptionColor("#000000", for: .selected)
+        #expect(editor.project.captions.map(\.size) == [0.2, nil, 0.2])
+        #expect(editor.project.captions.map(\.color) == ["#000000", nil, "#000000"])
+        editor.undo()
+        #expect(editor.project.captions.map(\.color) == [nil, nil, nil])
+        #expect(editor.project.captions.map(\.size) == [0.2, nil, 0.2])
+    }
+
+    @Test("deleting the selection removes every selected caption as one undo step")
+    func deleteSeveral() {
+        let editor = makeEditor()
+        editor.addCaption(at: Time(seconds: 0))
+        editor.addCaption(at: Time(seconds: 3))
+        editor.addCaption(at: Time(seconds: 6))
+        editor.selectCaption(0)
+        editor.toggleCaptionSelection(2)
+        editor.deleteSelection()
+        #expect(editor.project.captions.map(\.range) == [range(3, 5)])
+        #expect(editor.selectedCaptions.isEmpty)
+        editor.undo()
+        #expect(editor.project.captions.count == 3)
+    }
+
+    @Test("a new caption has the size and colour of the caption last selected")
+    func addLikeLast() {
+        let editor = makeEditor()
+        editor.addCaption()
+        editor.addCaption()
+        editor.setCaptionSize(0.2, for: .caption(0))
+        editor.setCaptionColor("#FFE000", for: .caption(0))
+        editor.setCaptionPosition(x: 0.2, y: 0.2, for: .caption(0))
+        editor.selectCaption(0)
+        editor.selectSegment(0)
+        editor.addCaption()
+        #expect(editor.project.captions[2] == Caption(text: "Caption", range: range(0, 2), size: 0.2, color: "#FFE000"))
+    }
+
+    @Test("a new caption is plain when the caption last selected has been deleted")
+    func addAfterDelete() {
+        let editor = makeEditor()
+        editor.addCaption()
+        editor.setCaptionSize(0.2, for: .caption(0))
+        editor.deleteCaption(0)
+        editor.addCaption()
+        #expect(editor.project.captions == [Caption(text: "Caption", range: range(0, 2))])
+    }
+
+    @Test("adding a caption to the selection has a name as an action")
+    func toggleAction() {
+        #expect(EditorAction(name: "caption-toggle", values: [1]) == .toggleCaptionSelection(1))
+    }
 }

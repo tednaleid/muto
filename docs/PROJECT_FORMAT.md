@@ -98,7 +98,7 @@ The position, size and colour of every caption that does not set its own.
 | `start`, `end` | float | required | Source seconds. |
 | `x`, `y`, `size`, `color` | as in `[caption_style]` | the caption style | Each, when given, replaces the caption style for this caption. |
 
-The font and the outline are not fields: every caption is bold system text with a black outline.
+The font and the outline are not fields: every caption is bold system text with an outline that is black or white, whichever has the higher contrast ratio with the letters.
 
 ### `[export]`
 

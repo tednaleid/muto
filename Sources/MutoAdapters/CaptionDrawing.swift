@@ -1,4 +1,4 @@
-// ABOUTME: Draws captions over a frame with Core Text: bold system text with a black outline, wrapped and centred.
+// ABOUTME: Draws captions over a frame with Core Text: bold system text with an outline, wrapped and centred.
 // ABOUTME: Every renderer in the adapters draws captions with this, so they look the same over any source.
 
 import CoreGraphics
@@ -62,13 +62,13 @@ private struct CaptionLayout {
         let height = Double(size.height)
         let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, caption.size * height, nil)
             ?? CTFontCreateWithName("Helvetica-Bold" as CFString, caption.size * height, nil)
-        let fill = CGColor(
-            srgbRed: Double(caption.color.red) / 255, green: Double(caption.color.green) / 255, blue: Double(caption.color.blue) / 255, alpha: 1
-        )
+        func color(_ color: CaptionColor) -> CGColor {
+            CGColor(srgbRed: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255, alpha: 1)
+        }
         outline = text(caption.text, font: font, extra: [
-            kCTStrokeWidthAttributeName: outlinePercent as NSNumber, kCTStrokeColorAttributeName: CGColor(gray: 0, alpha: 1)
+            kCTStrokeWidthAttributeName: outlinePercent as NSNumber, kCTStrokeColorAttributeName: color(caption.color.outline)
         ])
-        letters = text(caption.text, font: font, extra: [kCTForegroundColorAttributeName: fill])
+        letters = text(caption.text, font: font, extra: [kCTForegroundColorAttributeName: color(caption.color)])
 
         let fitted = CTFramesetterSuggestFrameSizeWithConstraints(
             letters, CFRange(), nil, CGSize(width: width * widestLine, height: .greatestFiniteMagnitude), nil
