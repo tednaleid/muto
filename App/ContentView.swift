@@ -8,6 +8,12 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     let model: AppModel
     @Environment(\.displayScale) private var displayScale
+    /// Whether the preview's scale is on show, which it is while the scale changes and for a moment after.
+    @State private var showsScale = false
+    @State private var hidesScale: Task<Void, Never>?
+
+    /// How long the preview's scale stays on show after it last changed.
+    private static let scaleLinger = Duration.seconds(1.2)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -62,17 +68,29 @@ struct ContentView: View {
             if model.tool == .text { CaptionOverlay(model: model) }
         }
         .overlay(alignment: .bottomLeading) {
-            // The scale is a fact about the preview, so it is shown on it, and only when the output is not at full size.
+            // The scale is a fact about the preview, so it is shown on it, while the window or the output changes size.
             if let percent = previewPercent {
                 Text("Shown at \(percent)%")
-                    .font(.caption)
+                    .font(.body.weight(.medium))
                     .monospacedDigit()
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(.black.opacity(0.55), in: Capsule())
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(8)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.black.opacity(0.6), in: Capsule())
+                    .foregroundStyle(.white)
+                    .padding(10)
+                    .opacity(showsScale ? 1 : 0)
                     .allowsHitTesting(false)
+            }
+        }
+        .onChange(of: previewPercent) { old, new in
+            // Opening a source sets a scale; only a change from one scale to another is worth showing.
+            guard old != nil, new != nil else { return }
+            withAnimation(.easeOut(duration: 0.1)) { showsScale = true }
+            hidesScale?.cancel()
+            hidesScale = Task {
+                try? await Task.sleep(for: Self.scaleLinger)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.6)) { showsScale = false }
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -175,11 +193,11 @@ struct ContentView: View {
         return (measure.isExact ? "" : "\u{2248} ") + Int64(bytes).formatted(.byteCount(style: .file)) + (measure.isCurrent ? "" : "\u{2026}")
     }
 
-    /// The scale the preview shows the output at, as a percentage, when that is not full size and the output is what it shows.
+    /// The scale the preview shows the output at, as a percentage, when the output is what it shows.
     private var previewPercent: Int? {
         guard model.hasSource, model.tool != .crop else { return nil }
         let percent = Int((model.previewScale * 100).rounded())
-        return percent == 100 || percent == 0 ? nil : percent
+        return percent == 0 ? nil : percent
     }
 
     /// Describes the selected segment, or how to split when nothing is selected.
