@@ -76,7 +76,9 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 ## M8 · Captions
 
 - Captions in the project model and the planner; text tool, on-preview editing, a time range on a track (F12).
-- Owner decision on the caption fields before the format is extended.
+- Owner decision on the caption fields before the format is extended. Decided: text, a range of source time, and a position, size and colour as fractions of the output frame; one caption style shared by every caption, which a caption overrides field by field; a fixed bold font with a black outline; lines wrapped at 0.9 of the frame's width.
+- Built so far: captions in the project, validation, the plan and the CLI (`--caption start:end:text`, with `--caption-size`, `--caption-color` and `--caption-position` for the caption style). A renderer draws them after the crop, through the `FrameRenderer` port, and the adapters draw with Core Text. Checked by eye on two exported samples.
+- After manual captions: import from an SRT file, offered when one lies beside the source, by a menu item, and by a CLI option. Cues become ordinary captions. Tags are stripped. Subtitle tracks inside a video file, and other subtitle formats, are left out.
 
 ## M9 · Size estimate and exact preview
 

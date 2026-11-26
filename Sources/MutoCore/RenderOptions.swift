@@ -35,6 +35,15 @@ public func parseCrop(_ text: String) throws(OptionError) -> PixelRect {
     return PixelRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
 }
 
+/// Parses `start:end:text`, with the times as in a time range. The text is everything after the second colon.
+public func parseCaption(_ text: String) throws(OptionError) -> Caption {
+    let parts = text.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
+    guard parts.count == 3, !parts[2].isEmpty else {
+        throw OptionError(description: "'\(text)' is not a caption; write start:end:text with the times in seconds, for example 1.5:4:Hello")
+    }
+    return Caption(text: String(parts[2]), range: try parseTimeRange("\(parts[0]):\(parts[1])"))
+}
+
 public struct RenderOptions: Equatable, Sendable {
     public var trim: String?
     /// The parts to keep, each written start:end. Not given together with a trim.
@@ -49,6 +58,13 @@ public struct RenderOptions: Equatable, Sendable {
     public var width: Int?
     public var height: Int?
     public var scale: Double?
+    /// Captions, each written start:end:text.
+    public var captions: [String] = []
+    /// The style every caption has: its text's height as a fraction of the output's, its colour as #RRGGBB,
+    /// and the centre of its text written x,y as fractions of the frame.
+    public var captionSize: Double?
+    public var captionColor: String?
+    public var captionPosition: String?
 
     public init(
         trim: String? = nil, segments: [String] = [], speed: Double? = nil, crop: String? = nil, fps: String? = nil, loop: String? = nil, quality: Int? = nil,
@@ -99,7 +115,26 @@ public struct RenderOptions: Equatable, Sendable {
         project.width = width
         project.height = height
         project.scale = scale
+        try addCaptions(to: &project)
         return project
+    }
+
+    private func addCaptions(to project: inout Project) throws(OptionError) {
+        project.captions = try captions.map { text throws(OptionError) in try parseCaption(text) }
+        if let captionSize {
+            project.captionStyle.size = captionSize
+        }
+        if let captionColor {
+            project.captionStyle.color = captionColor
+        }
+        if let captionPosition {
+            let parts = captionPosition.split(separator: ",", omittingEmptySubsequences: false).map { Double($0) }
+            guard parts.count == 2, let x = parts[0], let y = parts[1] else {
+                throw OptionError(description: "'\(captionPosition)' is not a position; write x,y as fractions of the frame, for example 0.5,0.9")
+            }
+            project.captionStyle.x = x
+            project.captionStyle.y = y
+        }
     }
 }
 

@@ -12,9 +12,9 @@ enum PixelConversionError: Error {
     case cannotReadImage(URL)
 }
 
-private let rgbaBitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue)
+let rgbaBitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue)
 
-private func sRGB() -> CGColorSpace {
+func sRGB() -> CGColorSpace {
     CGColorSpace(name: CGColorSpace.sRGB)!
 }
 

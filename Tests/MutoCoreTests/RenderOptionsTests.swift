@@ -102,4 +102,34 @@ struct RenderOptionsTests {
         let source = URL(fileURLWithPath: "/Users/me/clips/deploy demo.mp4")
         #expect(defaultOutputURL(forSource: source, fileExtension: "gif").path == "/Users/me/clips/deploy demo-edited.gif")
     }
+
+    @Test("a caption is written start:end:text, and its text may hold colons")
+    func caption() throws {
+        #expect(try parseCaption("1:2.5:Hello") == Caption(text: "Hello", range: TimeRange(start: Time(seconds: 1), end: Time(seconds: 2.5))))
+        #expect(try parseCaption(":3:At 10:30").text == "At 10:30")
+    }
+
+    @Test("text that is not a caption is rejected", arguments: ["", "1:2", "1:2:", "a:b:text"])
+    func notACaption(text: String) {
+        #expect(throws: OptionError.self) { try parseCaption(text) }
+    }
+
+    @Test("captions and their shared style become part of the project")
+    func captionOptions() throws {
+        var options = RenderOptions()
+        options.captions = ["0:1:One", "1:2:Two"]
+        options.captionSize = 0.12
+        options.captionColor = "#FFFF00"
+        options.captionPosition = "0.5,0.1"
+        let project = try options.project()
+        #expect(project.captions.map(\.text) == ["One", "Two"])
+        #expect(project.captionStyle == CaptionStyle(x: 0.5, y: 0.1, size: 0.12, color: "#FFFF00"))
+    }
+
+    @Test("a caption position that is not two numbers is rejected", arguments: ["0.5", "a,b", "0.1,0.2,0.3"])
+    func notAPosition(text: String) {
+        var options = RenderOptions()
+        options.captionPosition = text
+        #expect(throws: OptionError.self) { try options.project() }
+    }
 }

@@ -10,7 +10,11 @@ final class RecordingRenderer: FrameRenderer, @unchecked Sendable {
     private(set) var requests: [(time: Time, size: PixelSize)] = []
     /// The requests made through each sequential reader, in the order the readers were made.
     private(set) var readerRequests: [[(time: Time, size: PixelSize)]] = []
+    /// The captions each drawn frame was given, and the frame's size.
+    private(set) var drawn: [(texts: [String], size: PixelSize)] = []
     private var framesMade = 0
+    /// A frame that captions were drawn on is filled with this.
+    static let drawnValue: UInt8 = 200
 
     init(info: SourceInfo) {
         self.info = info
@@ -24,6 +28,11 @@ final class RecordingRenderer: FrameRenderer, @unchecked Sendable {
     func makeSequentialReader() -> any SequentialFrameReader {
         readerRequests.append([])
         return Reader(renderer: self, index: readerRequests.count - 1)
+    }
+
+    func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
+        drawn.append((captions.map(\.text), frame.size))
+        return PixelBuffer(size: frame.size, bytes: Array(repeating: Self.drawnValue, count: frame.bytes.count))!
     }
 
     /// Each frame made is filled with its number, counting from 1.

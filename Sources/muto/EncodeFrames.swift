@@ -27,6 +27,10 @@ struct ImageSequenceRenderer: FrameRenderer {
         let index = min(files.count - 1, max(0, Int((sourceTime.seconds * fps).rounded())))
         return try PixelBuffer(imageFileAt: files[index])
     }
+
+    func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
+        try drawCaptions(captions, on: frame)
+    }
 }
 
 struct EncodeFrames: AsyncParsableCommand {

@@ -154,7 +154,7 @@ public func estimateSize(
     sampling: SizeSampling = .standard
 ) async throws -> Int {
     let measurer = Measurer(plan: plan, quality: quality, encoder: encoder, scratch: scratch)
-    let renderer = renderer.cropped(to: plan.crop)
+    let renderer = renderer.composed(for: plan)
     let forward = forwardFrameCount(of: plan)
     let fullSize = renderer.makeSequentialReader()
     guard isSampled(frameCount: forward, sampling: sampling) else {

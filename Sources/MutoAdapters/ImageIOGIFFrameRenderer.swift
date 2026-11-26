@@ -60,6 +60,10 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
         return Reader(renderer: self, decoder: own ?? decoder)
     }
 
+    public func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
+        try drawCaptions(captions, on: frame)
+    }
+
     private func index(at sourceTime: Time) -> Int {
         frameStarts.lastIndex { $0 <= sourceTime.seconds + Self.startTolerance } ?? 0
     }

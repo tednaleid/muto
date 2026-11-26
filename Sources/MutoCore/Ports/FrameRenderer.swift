@@ -9,6 +9,9 @@ public protocol FrameRenderer: Sendable {
 
     /// A reader for playback, which asks for frames in order and needs them quickly.
     func makeSequentialReader() -> any SequentialFrameReader
+
+    /// `frame` with `captions` drawn over it, each placed and sized as a fraction of the frame.
+    func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer
 }
 
 /// Frames asked for one after another in increasing source time, as playback asks for them.

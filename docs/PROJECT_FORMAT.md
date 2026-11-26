@@ -24,6 +24,21 @@ scale = 1.4
 center = { x = 0.62, y = 0.35 }      # fraction of the crop
 ease = 0.4                           # seconds
 
+[caption_style]
+size = 0.1                           # fraction of the output's height
+color = "#FFE000"
+
+[[captions]]
+start = 1.0                          # source seconds
+end = 3.5
+text = "Deploying to production"
+
+[[captions]]
+start = 6.0
+end = 8.0
+text = "Done"
+y = 0.1                              # this caption only: near the top
+
 [export]
 format = "gif"
 width = 1280
@@ -65,9 +80,25 @@ Every table and key except `version` is optional. An empty project (`version = 1
 | `center` | `{x, y}` floats | `{0.5, 0.5}` | Viewport centre as a fraction (0 to 1) of the crop. |
 | `ease` | float | `0.4` | Seconds of transition at each end of the region. |
 
-### Captions
+### `[caption_style]`
 
-Not yet part of the format. Their fields are defined in milestone M8, with the owner's approval, and added here in the same change.
+The position, size and colour of every caption that does not set its own.
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `x`, `y` | floats | `0.5`, `0.9` | The centre of the text, as fractions (0 to 1) of the output frame from its top left. |
+| `size` | float | `0.08` | The height of the text as a fraction of the output's height, 0.02 to 0.5. |
+| `color` | string | `"#FFFFFF"` | The colour of the letters, written `#RRGGBB`. |
+
+### `[[captions]]` (array of tables)
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `text` | string | required | May hold line breaks. Not empty. |
+| `start`, `end` | float | required | Source seconds. |
+| `x`, `y`, `size`, `color` | as in `[caption_style]` | the caption style | Each, when given, replaces the caption style for this caption. |
+
+The font and the outline are not fields: every caption is bold system text with a black outline.
 
 ### `[export]`
 
@@ -116,6 +147,14 @@ These rules define the planner. Each needs unit tests.
 19. **The viewport is evaluated on source time.** A zoom region that spans a cut is simply evaluated at each planned frame's source time; nothing special happens at the cut.
 20. Zoom regions must not overlap; `start < end`; `scale ≥ 1`.
 21. **Pixel snapping.** The plan stores the viewport as a rectangle in source pixels with fractional coordinates. The compositor resamples; the planner does not round viewports to whole pixels.
+
+### Captions
+
+22. **When a caption is shown.** A caption is drawn on every output frame whose source time is at or after its `start` and before its `end`. Like a zoom region it is evaluated on source time, so a caption that spans a cut is shown in the kept parts on either side, and one that lies wholly in a cut is never shown.
+23. **Style.** A caption's `x`, `y`, `size` and `color` are its own where given and the caption style's otherwise.
+24. **Position and size are fractions of the output frame**, measured after the crop and the scale to the output size, so a caption keeps its place and its share of the frame when either changes.
+25. **Drawing.** The text is centred on its position, with its lines centred. A line wider than 0.9 of the frame's width is wrapped. Text that would reach past an edge of the frame is moved the least distance that brings it, and its outline, inside. Captions shown together are drawn in the project's order, later ones over earlier.
+26. Captions may overlap in time. `start < end`. A caption wholly outside the source is a warning.
 
 ### Validation
 

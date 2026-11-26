@@ -64,7 +64,8 @@ public func plan(_ project: Project, source: SourceInfo, timing: TimingModel) th
         frames = sampledFrames(in: segments, speed: project.speed, fps: fps, timing: timing)
     }
     return RenderPlan(
-        outputSize: outputSize(of: project, frame: frameSize(of: project, in: source)), crop: project.crop, loopsForever: project.loop != .none,
+        outputSize: outputSize(of: project, frame: frameSize(of: project, in: source)), crop: project.crop,
+        captions: plannedCaptions(of: project), loopsForever: project.loop != .none,
         frames: project.loop == .palindrome ? palindrome(of: frames) : frames
     )
 }

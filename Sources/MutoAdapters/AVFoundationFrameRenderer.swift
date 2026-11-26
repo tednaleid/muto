@@ -59,5 +59,9 @@ public struct AVFoundationFrameRenderer: FrameRenderer {
         AVFoundationSequentialReader(asset: asset, latestTime: max(0, info.duration.seconds - Self.endMargin))
     }
 
+    public func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
+        try drawCaptions(captions, on: frame)
+    }
+
     private static let endMargin = 0.001
 }

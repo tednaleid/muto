@@ -100,6 +100,10 @@ private struct CroppedRenderer<Renderer: FrameRenderer>: FrameRenderer {
     func makeSequentialReader() -> any SequentialFrameReader {
         CroppedReader(reader: renderer.makeSequentialReader(), frame: renderer.info.pixelSize, crop: crop)
     }
+
+    func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
+        try renderer.drawing(captions, on: frame)
+    }
 }
 
 private struct CroppedReader: SequentialFrameReader {

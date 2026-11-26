@@ -45,6 +45,18 @@ struct Render: AsyncParsableCommand {
     @Option(help: "Output size as a multiple of the frame's size, for example 0.5. Not given with a width or height.")
     var scale: Double?
 
+    @Option(help: "Text drawn over the output, as start:end:text with the times in source seconds. Give it again for each caption.")
+    var caption: [String] = []
+
+    @Option(help: "The height of caption text as a fraction of the output's height, 0.02 to 0.5. Defaults to 0.08.")
+    var captionSize: Double?
+
+    @Option(help: "The colour of caption text, as #RRGGBB. Defaults to white.")
+    var captionColor: String?
+
+    @Option(help: "The centre of caption text, as x,y fractions of the frame from its top left. Defaults to 0.5,0.9.")
+    var captionPosition: String?
+
     @Option(help: "The GIF encoder: muto or imageio.")
     var encoder: EncoderChoice = .muto
 
@@ -63,9 +75,14 @@ struct Render: AsyncParsableCommand {
 
         let project: Project
         do {
-            project = try RenderOptions(
+            var options = RenderOptions(
                 trim: trim, segments: segment, speed: speed, crop: crop, fps: fps, loop: loopMode, quality: quality, width: width, height: height, scale: scale
-            ).project()
+            )
+            options.captions = caption
+            options.captionSize = captionSize
+            options.captionColor = captionColor
+            options.captionPosition = captionPosition
+            project = try options.project()
         } catch {
             throw ValidationError(error.description)
         }

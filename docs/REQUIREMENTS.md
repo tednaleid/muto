@@ -172,4 +172,3 @@ muto init   <source>            # print a project file with defaults for this so
 - Encoder default and licence position, and open source or App Store (milestone M5).
 - The whole-number divisor ceiling for the default frame rate (milestone M2).
 - TOML or JSON for the project file, and its file name (milestone M10).
-- The fields of a caption (milestone M8).

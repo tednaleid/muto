@@ -18,6 +18,10 @@ private final class PositionRenderer: FrameRenderer, @unchecked Sendable {
         sizes.append(size)
         return positions(size)
     }
+
+    func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
+        frame
+    }
 }
 
 private func positions(_ size: PixelSize) -> PixelBuffer {

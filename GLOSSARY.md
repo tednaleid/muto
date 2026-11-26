@@ -58,3 +58,7 @@ A range of source time with a target viewport.
 **Caption**:
 Text drawn over the output for a range of source time.
 _Avoid_: Text overlay, title
+
+**Caption style**:
+The position, size and colour that every caption has unless it sets its own.
+_Avoid_: Default style, theme

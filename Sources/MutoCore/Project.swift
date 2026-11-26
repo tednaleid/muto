@@ -16,6 +16,10 @@ public struct Project: Equatable, Codable, Sendable {
     public var speed: Double
     /// The part of the source frame to keep, in source pixels. Nil keeps the whole frame.
     public var crop: PixelRect?
+    /// Text drawn over the output, each for a range of source time.
+    public var captions: [Caption]
+    /// Where and how a caption is drawn unless it sets its own.
+    public var captionStyle: CaptionStyle
     /// Nil applies the default rule for the source.
     public var fps: FrameRate?
     public var loop: LoopMode
@@ -28,12 +32,14 @@ public struct Project: Equatable, Codable, Sendable {
     public var scale: Double?
 
     public init(
-        segments: [TimeRange]? = nil, speed: Double = 1, crop: PixelRect? = nil, fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90,
-        width: Int? = nil, height: Int? = nil, scale: Double? = nil
+        segments: [TimeRange]? = nil, speed: Double = 1, crop: PixelRect? = nil, captions: [Caption] = [], captionStyle: CaptionStyle = CaptionStyle(),
+        fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90, width: Int? = nil, height: Int? = nil, scale: Double? = nil
     ) {
         self.segments = segments
         self.speed = speed
         self.crop = crop
+        self.captions = captions
+        self.captionStyle = captionStyle
         self.fps = fps
         self.loop = loop
         self.quality = quality
