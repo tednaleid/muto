@@ -1,5 +1,5 @@
 // ABOUTME: FrameRenderer for GIF files, read with ImageIO, which composes each frame onto the ones before it.
-// ABOUTME: Reports each frame's own delay, so the planner can keep the source's timing.
+// ABOUTME: Reports each frame's own delay, and gives each reader of frames in order a decoder of its own.
 
 import CoreGraphics
 import Foundation
@@ -9,11 +9,11 @@ import UniformTypeIdentifiers
 
 public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
     public let info: SourceInfo
-    private let source: CGImageSource
+    private let url: URL
     /// The source time at which each frame starts to be displayed.
     private let frameStarts: [Double]
-    /// One image source is shared by every caller, and is read by one at a time.
-    private let lock = NSLock()
+    /// Decodes the frames asked for one at a time, in any order.
+    private let decoder: GIFDecoder
 
     /// Browsers show a delay of 0 or 1 centisecond as 10, so that is how long such a frame lasts.
     private static let shortestHonouredDelay = 0.015
@@ -38,7 +38,8 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
             return stored < Self.shortestHonouredDelay ? Self.delayShownForShorter : stored
         }
         let duration = delays.reduce(0, +)
-        self.source = source
+        self.url = url
+        self.decoder = GIFDecoder(source: source)
         self.frameStarts = delays.indices.map { delays[..<$0].reduce(0, +) }
         self.info = SourceInfo(
             duration: Time(seconds: duration),
@@ -49,9 +50,47 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
     }
 
     public func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
-        let index = frameStarts.lastIndex { $0 <= sourceTime.seconds + Self.startTolerance } ?? 0
-        let image = lock.withLock { CGImageSourceCreateImageAtIndex(source, index, nil) }
-        guard let image else { throw SourceError.cannotDecodeFrame(index) }
-        return try PixelBuffer(drawing: image, size: size)
+        try decoder.frame(index(at: sourceTime), size: size)
+    }
+
+    /// A reader with a decoder of its own, so that frames asked of the renderer or of another reader
+    /// do not send it back to the start of the file.
+    public func makeSequentialReader() -> any SequentialFrameReader {
+        let own = CGImageSourceCreateWithURL(url as CFURL, nil).map { GIFDecoder(source: $0) }
+        return Reader(renderer: self, decoder: own ?? decoder)
+    }
+
+    private func index(at sourceTime: Time) -> Int {
+        frameStarts.lastIndex { $0 <= sourceTime.seconds + Self.startTolerance } ?? 0
+    }
+
+    private struct Reader: SequentialFrameReader {
+        let renderer: ImageIOGIFFrameRenderer
+        let decoder: GIFDecoder
+
+        func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
+            try decoder.frame(renderer.index(at: sourceTime), size: size)
+        }
+    }
+}
+
+/// One ImageIO image source. It decodes a frame quickly when the frame follows the last one it decoded;
+/// for an earlier frame it starts again from the first, and for a later one it decodes every frame between.
+private final class GIFDecoder: @unchecked Sendable {
+    private let source: CGImageSource
+    private let lock = NSLock()
+
+    init(source: CGImageSource) {
+        self.source = source
+    }
+
+    /// The image source keeps its place in the file as a frame is drawn, so one caller at a time creates and draws.
+    func frame(_ index: Int, size: PixelSize) throws -> PixelBuffer {
+        try lock.withLock {
+            guard let image = CGImageSourceCreateImageAtIndex(source, index, nil) else {
+                throw SourceError.cannotDecodeFrame(index)
+            }
+            return try PixelBuffer(drawing: image, size: size)
+        }
     }
 }

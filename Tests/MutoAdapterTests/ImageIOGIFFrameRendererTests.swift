@@ -88,6 +88,21 @@ struct ImageIOGIFFrameRendererTests {
         #expect(dominantChannel(middle, row: 2, column: 2) == "red")
     }
 
+    @Test("readers of frames in order give the renderer's frames, whatever is asked of the renderer or of another reader between")
+    func sequentialReaders() async throws {
+        let url = try writeGIF([frame(red), frame(red, square: green), frame(red, square: blue)], delays: [0.1, 0.1, 0.1])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let renderer = try ImageIOGIFFrameRenderer(url: url)
+        let first = renderer.makeSequentialReader()
+        let second = renderer.makeSequentialReader()
+        #expect(dominantChannel(try await first.frame(at: .zero, size: size)) == "red")
+        #expect(dominantChannel(try await second.frame(at: Time(seconds: 0.25), size: size)) == "blue")
+        #expect(dominantChannel(try await first.frame(at: Time(seconds: 0.15), size: size)) == "green")
+        #expect(dominantChannel(try await renderer.frame(at: .zero, size: size)) == "red")
+        #expect(dominantChannel(try await first.frame(at: Time(seconds: 0.25), size: size)) == "blue")
+        #expect(dominantChannel(try await second.frame(at: Time(seconds: 0.15), size: size)) == "green")
+    }
+
     @Test("the frame is scaled to the requested size")
     func scaled() async throws {
         let url = try writeGIF([frame(green)], delays: [0.1])

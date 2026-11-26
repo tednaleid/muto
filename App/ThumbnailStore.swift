@@ -1,5 +1,5 @@
 // ABOUTME: Thumbnails of the open source for the timeline, rendered on demand and kept in memory.
-// ABOUTME: The newest request is rendered first, because it is the one on screen.
+// ABOUTME: Only what the timeline last drew is rendered, in order of time, which is the order a GIF decodes quickly in.
 
 import CoreGraphics
 import MutoAdapters
@@ -15,13 +15,13 @@ final class ThumbnailStore {
     private var images: [Int: CGImage] = [:]
     /// The keys of `images`, oldest first.
     private var loaded: [Int] = []
-    private var waiting: [Int] = []
+    private var waiting: Set<Int> = []
+    /// The thumbnail rendered last, which the next one follows when it can.
+    private var lastRendered = 0
     private var isRendering = false
 
     /// Enough for many rescalings of the timeline before anything is rendered twice.
     private static let capacity = 400
-    /// More than one timeline's worth of tiles. Older requests are for a scale no longer on screen.
-    private static let waitingLimit = 64
     private static let maxDimension = 160
 
     init(renderer: any FrameRenderer) {
@@ -34,9 +34,7 @@ final class ThumbnailStore {
     func image(at time: Time, orWithin reach: Time) -> CGImage? {
         let key = Self.key(time)
         if let image = images[key] { return image }
-        waiting.removeAll { $0 == key }
-        waiting.append(key)
-        waiting.removeFirst(max(0, waiting.count - Self.waitingLimit))
+        waiting.insert(key)
         renderWaiting()
         guard let nearest = loaded.min(by: { abs($0 - key) < abs($1 - key) }), abs(nearest - key) <= Self.key(reach) else {
             return nil
@@ -48,13 +46,23 @@ final class ThumbnailStore {
         Int((time.seconds * 1000).rounded())
     }
 
+    /// The earliest request after the thumbnail rendered last, or the earliest of all when none is later.
+    private func nextWaiting() -> Int? {
+        waiting.filter { $0 > lastRendered }.min() ?? waiting.min()
+    }
+
     private func renderWaiting() {
         guard !isRendering else { return }
         isRendering = true
         Task {
-            while let key = waiting.popLast() {
+            while let key = nextWaiting() {
+                lastRendered = key
+                waiting.remove(key)
                 let frame = try? await renderer.frame(at: Time(seconds: Double(key) / 1000), size: size)
                 guard let image = try? frame?.makeCGImage() else { continue }
+                // The timeline asks again for what it still shows when it draws the new thumbnail,
+                // so requests from a scale or a place it has left are dropped here.
+                waiting.removeAll()
                 if loaded.count >= Self.capacity { images[loaded.removeFirst()] = nil }
                 if images.updateValue(image, forKey: key) == nil { loaded.append(key) }
                 onLoad?()
