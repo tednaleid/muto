@@ -23,6 +23,7 @@ All are protocols. All except `DevHTTPSurface` are declared in Core.
 |---|---|---|
 | `FrameRenderer` | Source facts (duration, pixel size, nominal frame rate) and the composed frame for a source time at an output size. Decoding, rotation, colour conversion, crop, viewport, scaling and captions all happen behind it. | AVFoundation video; ImageIO GIF. `openSource` in the adapters picks one by the file's contents |
 | `Encoder` | Consume composed frames with delays, produce bytes | One per encoder |
+| `SoundPlayer` | Play a source's sound for the preview from a source time, at a speed, with the pitch kept. When it plays is Core's `soundCue` | AVFoundation, the audio track alone; `openSound` gives none for a source without sound |
 | `ProjectStore` | Load and save a project | File system |
 | `DevHTTPSurface` | Everything the dev server may read or do | The app |
 

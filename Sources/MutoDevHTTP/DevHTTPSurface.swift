@@ -32,6 +32,11 @@ public struct DevState: Codable, Equatable, Sendable {
     public var selectedCaptions: [Int] = []
     /// The subtitle file the app is offering to import.
     public var subtitleOffer: String?
+    /// Whether the source has sound, whether it is on and how loud, and the source time of the sound being heard.
+    public var hasSound = false
+    public var soundIsOn = false
+    public var soundVolume = 0.0
+    public var heardSoundSeconds: Double?
     /// The estimated size of the export in bytes, and whether it is for the project as it is now.
     public var sizeBytes: Int?
     public var sizeIsExact = false

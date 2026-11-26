@@ -45,7 +45,7 @@ struct ContentView: View {
                     .padding(.bottom, 8)
             }
         }
-        .frame(minWidth: 640, minHeight: 440)
+        .frame(minWidth: 720, minHeight: 440)
         .background(Color(white: 0.11))
         .preferredColorScheme(.dark)
         .alert(
@@ -157,6 +157,7 @@ struct ContentView: View {
             }
             .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
             .disabled(!model.hasSource)
+            if model.hasSound { SoundControl(model: model) }
 
             twoPart(timecode(model.playhead), "/ " + timecode(model.duration), alignment: .leading)
             Picker("Tool", selection: Binding(get: { model.tool }, set: { model.tool = $0 })) {

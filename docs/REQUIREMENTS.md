@@ -13,7 +13,7 @@ It is a personal tool first. Whether it becomes open source, or closed source on
 - Screen recording or capture of any kind.
 - Cloud storage, syncing, sharing links, accounts.
 - Overlays other than captions (no images, shapes, stickers).
-- Audio.
+- Audio in the output. The app plays a source's sound in the preview (F2); an export has none, and nothing about sound is kept in a project.
 - Being the default app for any file type.
 - Presets named after a destination (GitHub, Slack). A generic size limit covers those cases (F16).
 
@@ -37,7 +37,7 @@ IDs are for reference in milestones.
 ### Editing
 
 - **F1 Open** a GIF or video by Finder "Open With", drag onto the Dock icon, drag onto the window, File > Open, or a CLI argument.
-- **F2 Play and scrub.** Play/pause, frame step, scrub by dragging the playhead. Playback shows the edit as it will export (see section 5).
+- **F2 Play and scrub.** Play/pause, frame step, scrub by dragging the playhead. Playback shows the edit as it will export (see section 5). A source with sound is heard during playback: the sound follows the kept segments, plays at the project's speed with its pitch kept, and is silent while a palindrome runs backward and while scrubbing or stepping. A speaker button in the transport row turns it off and on, with a volume slider shown on hover; both settings are kept between launches.
 - **F3 Trim** the start and end.
 - **F4 Segments.** A blade tool splits the segment under the playhead. A segment can be selected and deleted, leaving a cut; either edge of a segment can be dragged to trim it.
 - **F5 Speed.** A single multiplier for the whole project, 0.25x to 4x, default 1x.
@@ -98,7 +98,7 @@ One window per source, dark appearance, top to bottom:
 
 ### Keyboard
 
-Space play/pause · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
+Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
 
 ### Finder integration
 

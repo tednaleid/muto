@@ -70,6 +70,9 @@ struct MutoApp: App {
                 Button(model.isPlaying ? "Pause" : "Play") { model.setPlaying(!model.isPlaying) }
                     .keyboardShortcut(.space, modifiers: [])
                     .disabled(model.isTyping)
+                Button(model.soundIsOn ? "Turn Sound Off" : "Turn Sound On") { model.soundIsOn.toggle() }
+                    .keyboardShortcut("m", modifiers: [])
+                    .disabled(model.isTyping || !model.hasSound)
                 Button("Step Forward") { model.perform(.step(frames: 1)) }
                     .keyboardShortcut(.rightArrow, modifiers: [])
                     .disabled(model.isTyping)

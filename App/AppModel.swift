@@ -21,6 +21,8 @@ final class AppModel {
         let renderer: any FrameRenderer
         let editor: Editor
         let thumbnails: ThumbnailStore
+        /// The source's sound, when it has any.
+        let sound: (any SoundPlayer)?
     }
 
     private(set) var source: OpenSource?
@@ -31,6 +33,13 @@ final class AppModel {
     var errorMessage: String?
     /// A subtitle file found beside the source just opened, until the offer to import it is answered.
     var subtitleOffer: URL?
+    /// Whether the source's sound is heard during playback, and how loud from 0 to 1. Kept between launches.
+    var soundIsOn = SoundSettings.isOn {
+        didSet { soundSettingsChanged() }
+    }
+    var soundVolume = SoundSettings.volume {
+        didSet { soundSettingsChanged() }
+    }
     var tool: EditTool = .select {
         didSet { if tool != oldValue { toolChanged(from: oldValue) } }
     }
@@ -135,42 +144,6 @@ final class AppModel {
         try editor?.plan(timing: .gif)
     }
 
-    // MARK: Opening
-
-    func open(_ url: URL) async throws {
-        setPlaying(false)
-        tool = .select
-        let renderer = try await openSource(at: url)
-        let editor = Editor(source: renderer.info)
-        editor.onChange = { [weak self] in self?.editorChanged() }
-        source = OpenSource(url: url, renderer: renderer, editor: editor, thumbnails: ThumbnailStore(renderer: renderer))
-        errorMessage = nil
-        previewImage = nil
-        fittedSize = nil
-        outputMeasure.reset()
-        editorChanged()
-        subtitleOffer = Self.subtitles(beside: url)
-    }
-
-    func openReportingErrors(_ url: URL) {
-        Task {
-            do {
-                try await open(url)
-            } catch {
-                errorMessage = "Cannot open \(url.lastPathComponent): \(error)"
-            }
-        }
-    }
-
-    func chooseSource() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie, .gif]
-        panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url {
-            openReportingErrors(url)
-        }
-    }
-
     // MARK: Editing
 
     func perform(_ action: EditorAction) {
@@ -249,6 +222,7 @@ final class AppModel {
         playback = nil
         playbackReader = nil
         isPlaying = false
+        source?.sound?.stop()
         guard playing, let editor = source?.editor, let plan = try? editor.plan(timing: .gif) else {
             // Playback may have skipped the frame at the playhead.
             if wasPlaying { refreshPreview() }
@@ -263,9 +237,13 @@ final class AppModel {
             let clock = ContinuousClock()
             // When the frame on show is due to be replaced. Kept as a running total so playback keeps time.
             var due = clock.now
+            // The source time of the frame shown before this one, for the sound to follow. Nil where playback starts afresh.
+            var previous: Time?
             while !Task.isCancelled {
                 let frame = plan.frames[index]
                 editor.setPlayhead(frame.sourceTime)
+                cueSound(after: previous, at: frame.sourceTime)
+                previous = frame.sourceTime
                 let shown = editor.playhead
                 due += .seconds(frame.delay.seconds)
                 try? await clock.sleep(until: due)
@@ -273,6 +251,7 @@ final class AppModel {
                 if editor.playhead != shown {
                     index = plan.frameIndex(forSourceTime: editor.playbackStart)
                     due = clock.now
+                    previous = nil
                     continue
                 }
                 index += 1
@@ -284,6 +263,7 @@ final class AppModel {
                 if index == plan.frames.count {
                     guard plan.loopsForever else { break }
                     index = 0
+                    previous = nil
                 }
             }
             if !Task.isCancelled { setPlaying(false) }
@@ -336,5 +316,45 @@ final class AppModel {
             throw ExportDestinationExists(path: path)
         }
         try await export(to: URL(fileURLWithPath: path))
+    }
+}
+
+extension AppModel {
+    // MARK: Opening
+
+    func open(_ url: URL) async throws {
+        setPlaying(false)
+        tool = .select
+        let renderer = try await openSource(at: url)
+        let editor = Editor(source: renderer.info)
+        editor.onChange = { [weak self] in self?.editorChanged() }
+        let sound = await openSound(at: url)
+        sound?.volume = soundVolume
+        source = OpenSource(url: url, renderer: renderer, editor: editor, thumbnails: ThumbnailStore(renderer: renderer), sound: sound)
+        errorMessage = nil
+        previewImage = nil
+        fittedSize = nil
+        outputMeasure.reset()
+        editorChanged()
+        subtitleOffer = Self.subtitles(beside: url)
+    }
+
+    func openReportingErrors(_ url: URL) {
+        Task {
+            do {
+                try await open(url)
+            } catch {
+                errorMessage = "Cannot open \(url.lastPathComponent): \(error)"
+            }
+        }
+    }
+
+    func chooseSource() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.movie, .gif]
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            openReportingErrors(url)
+        }
     }
 }
