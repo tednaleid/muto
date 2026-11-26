@@ -61,6 +61,20 @@ struct ContentView: View {
             if model.tool == .crop { CropOverlay(model: model) }
             if model.tool == .text { CaptionOverlay(model: model) }
         }
+        .overlay(alignment: .bottomLeading) {
+            // The scale is a fact about the preview, so it is shown on it, and only when the output is not at full size.
+            if let percent = previewPercent {
+                Text("Shown at \(percent)%")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(.black.opacity(0.55), in: Capsule())
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(8)
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             // The panel would cover part of the frame being cropped.
             if model.showsSettings, model.hasSource, model.tool != .crop {
@@ -83,7 +97,7 @@ struct ContentView: View {
     private var selectionTint: Color { Color(nsColor: TimelineBarView.selectionColor) }
 
     private var transport: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 9) {
             Button {
                 model.setPlaying(!model.isPlaying)
             } label: {
@@ -93,8 +107,7 @@ struct ContentView: View {
             .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
             .disabled(!model.hasSource)
 
-            Text("\(timecode(model.playhead)) / \(timecode(model.duration))")
-                .monospacedDigit()
+            twoPart(timecode(model.playhead), "/ " + timecode(model.duration), alignment: .leading)
             Picker("Tool", selection: Binding(get: { model.tool }, set: { model.tool = $0 })) {
                 Text("Select").tag(EditTool.select)
                 Text("Blade").tag(EditTool.blade)
@@ -107,9 +120,8 @@ struct ContentView: View {
             .fixedSize()
             .disabled(!model.hasSource)
             Spacer()
-            Text(editSummary)
+            twoPart(outputSummary, measureSummary, alignment: .trailing)
                 .foregroundStyle(.secondary)
-                .monospacedDigit()
             if let progress = model.exportProgress {
                 ProgressView(value: progress)
                     .frame(width: 80)
@@ -125,6 +137,7 @@ struct ContentView: View {
             .accessibilityLabel(model.showsSettings ? "Hide Settings" : "Show Settings")
             .disabled(!model.hasSource)
             Button("Export…") { model.chooseExportDestination() }
+                .fixedSize()
                 .buttonStyle(.borderedProminent)
                 .tint(selectionTint)
                 .disabled(!model.hasSource || model.exportProgress != nil)
@@ -132,23 +145,41 @@ struct ContentView: View {
         .padding(12)
     }
 
-    /// The output's length, its size in pixels and its size in bytes,
-    /// with the scale it is shown at when that is not full size.
-    private var editSummary: String {
-        guard let size = model.outputSize else { return "" }
-        let length = model.outputDuration?.seconds ?? 0
-        let percent = Int((model.previewScale * 100).rounded())
-        let shown = percent == 100 ? "" : String(format: " \u{00B7} shown at %d%%", percent)
-        return String(format: "%.2fs @ %d\u{00D7}%d", length, size.width, size.height) + outputBytes + shown
+    /// Two pieces of text side by side where the row has room for them, and one over the other where it has not.
+    /// Neither piece is ever broken across lines.
+    private func twoPart(_ first: String, _ second: String, alignment: HorizontalAlignment) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text(second.isEmpty ? first : first + " " + second)
+                .fixedSize()
+            VStack(alignment: alignment, spacing: 1) {
+                Text(first)
+                if !second.isEmpty { Text(second) }
+            }
+            .fixedSize()
+        }
+        .lineLimit(1)
+        .monospacedDigit()
     }
 
-    /// The size as in "5.3 MB", or "\u{2248} 5.3 MB" for an estimate, followed by an ellipsis while a newer one is being worked out.
-    private var outputBytes: String {
+    /// The output's length and its size in pixels, as in "3.00s \u{00B7} 640\u{00D7}360".
+    private var outputSummary: String {
+        guard let size = model.outputSize else { return "" }
+        return String(format: "%.2fs \u{00B7} %d\u{00D7}%d", model.outputDuration?.seconds ?? 0, size.width, size.height)
+    }
+
+    /// The output's size in bytes, as in "5.3 MB" or "\u{2248} 5.3 MB" for an estimate, followed by an ellipsis while a newer one is
+    /// being worked out.
+    private var measureSummary: String {
         let measure = model.outputMeasure
-        guard let bytes = measure.bytes else { return "" }
-        // No-break spaces, so the size stays on one line when the summary wraps.
-        let size = Int64(bytes).formatted(.byteCount(style: .file)).replacingOccurrences(of: " ", with: "\u{00A0}")
-        return " \u{00B7} " + (measure.isExact ? "" : "\u{2248}\u{00A0}") + size + (measure.isCurrent ? "" : "\u{2026}")
+        guard model.outputSize != nil, let bytes = measure.bytes else { return "" }
+        return (measure.isExact ? "" : "\u{2248} ") + Int64(bytes).formatted(.byteCount(style: .file)) + (measure.isCurrent ? "" : "\u{2026}")
+    }
+
+    /// The scale the preview shows the output at, as a percentage, when that is not full size and the output is what it shows.
+    private var previewPercent: Int? {
+        guard model.hasSource, model.tool != .crop else { return nil }
+        let percent = Int((model.previewScale * 100).rounded())
+        return percent == 100 || percent == 0 ? nil : percent
     }
 
     /// Describes the selected segment, or how to split when nothing is selected.
