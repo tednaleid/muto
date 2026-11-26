@@ -1,5 +1,5 @@
-// ABOUTME: The speaker button in the transport row: a click turns the source's sound off or on, and a volume slider shows over it on hover.
-// ABOUTME: The slider is drawn over the row above, so the transport row keeps its layout.
+// ABOUTME: The speaker button in the transport row: a click turns the source's sound off or on, and an upright volume slider shows above it on hover.
+// ABOUTME: The slider is drawn over whatever is above the button, so the transport row keeps its layout.
 
 import SwiftUI
 
@@ -12,6 +12,10 @@ struct SoundControl: View {
 
     /// How long the slider stays after the pointer leaves, which is long enough to move from the button to the slider.
     private static let linger = Duration.seconds(0.35)
+    private static let sliderLength = 84.0
+    private static let sliderPadding = 10.0
+    /// The space between the button and the slider above it.
+    private static let sliderGap = 4.0
 
     var body: some View {
         Button {
@@ -28,17 +32,18 @@ struct SoundControl: View {
         }
         .overlay(alignment: .top) {
             if showsSlider {
+                // A slider drawn on its side, so that it runs up from the button: louder is higher.
                 Slider(value: Binding(get: { model.soundIsOn ? model.soundVolume : 0 }, set: setVolume), in: 0...1)
                     .controlSize(.small)
-                    .frame(width: 96)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
+                    .frame(width: Self.sliderLength)
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 20, height: Self.sliderLength)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, Self.sliderPadding)
                     .background(.regularMaterial, in: Capsule())
-                    .fixedSize()
                     .accessibilityLabel("Volume")
-                    // Above the button, starting at its left edge.
-                    .alignmentGuide(.top) { $0[.bottom] + 4 }
-                    .alignmentGuide(HorizontalAlignment.center) { $0[.leading] + 14 }
+                    // Straight above the button, clear of it.
+                    .offset(y: -(Self.sliderLength + 2 * Self.sliderPadding + Self.sliderGap))
                     .onHover { hovers in
                         hoversSlider = hovers
                         hoverChanged()
