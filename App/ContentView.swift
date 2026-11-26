@@ -44,7 +44,7 @@ struct ContentView: View {
             if let image = model.previewImage {
                 Image(decorative: image, scale: 1)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
             } else if !model.hasSource {
                 Text("Drop a video or GIF here, or press ⌘O")
                     .foregroundStyle(.secondary)
