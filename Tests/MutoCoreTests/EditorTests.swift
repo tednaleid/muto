@@ -120,6 +120,25 @@ struct EditorUndoTests {
         #expect(!editor.canUndo)
     }
 
+    @Test("undo during a gesture undoes what the gesture has done so far, and the gesture carries on from there")
+    func undoDuringGesture() {
+        let editor = makeEditor()
+        editor.setTrimStart(Time(seconds: 1))
+        editor.beginGesture()
+        editor.setTrimStart(Time(seconds: 2))
+        editor.undo()
+        #expect(editor.segments == [range(1, 10)])
+        editor.redo()
+        #expect(editor.segments == [range(2, 10)])
+        editor.setTrimStart(Time(seconds: 3))
+        editor.setTrimStart(Time(seconds: 4))
+        editor.endGesture()
+        editor.undo()
+        #expect(editor.segments == [range(2, 10)])
+        editor.undo()
+        #expect(editor.segments == [range(1, 10)])
+    }
+
     @Test("a gesture that changes nothing adds no undo step")
     func emptyGesture() {
         let editor = makeEditor()

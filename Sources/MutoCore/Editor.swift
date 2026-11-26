@@ -85,19 +85,32 @@ public final class Editor {
     }
 
     public func undo() {
-        guard let previous = undoStack.popLast() else { return }
-        redoStack.append(project)
-        project = previous
-        clearSelection()
-        onChange?()
+        duringGesture {
+            guard let previous = undoStack.popLast() else { return }
+            redoStack.append(project)
+            project = previous
+            clearSelection()
+            onChange?()
+        }
     }
 
     public func redo() {
-        guard let next = redoStack.popLast() else { return }
-        undoStack.append(project)
-        project = next
-        clearSelection()
-        onChange?()
+        duringGesture {
+            guard let next = redoStack.popLast() else { return }
+            undoStack.append(project)
+            project = next
+            clearSelection()
+            onChange?()
+        }
+    }
+
+    /// Steps through the history when a gesture may be open, as when text is being typed: what the gesture has done so far
+    /// becomes a step of its own, and the gesture carries on from where the history is left.
+    private func duringGesture(_ step: () -> Void) {
+        let wasOpen = projectAtGestureStart != nil
+        endGesture()
+        step()
+        if wasOpen { projectAtGestureStart = project }
     }
 
     // MARK: Playhead
