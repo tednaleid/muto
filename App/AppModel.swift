@@ -77,9 +77,20 @@ final class AppModel {
     /// Captions belong to the output, so they are left off the whole frame the crop tool shows.
     private var previewedCaptions: [PlannedCaption] { tool == .crop ? [] : (source?.editor.project).map { plannedCaptions(of: $0) } ?? [] }
 
+    /// Whether a frame smaller than the preview's area is enlarged to fill it. Otherwise it is shown at full size, in the middle.
+    var previewEnlarges = false {
+        didSet { if previewEnlarges != oldValue { refreshPreview() } }
+    }
+
     /// Screen pixels per pixel of what the preview shows; 1 is full size.
     var previewScale: Double {
-        previewedSize.map { PreviewFit.scale(of: $0, shownIn: previewArea, displayScale: displayScale) } ?? 0
+        let fitting = previewedSize.map { PreviewFit.scale(of: $0, shownIn: previewArea, displayScale: displayScale) } ?? 0
+        return previewEnlarges ? fitting : min(fitting, 1)
+    }
+
+    /// Where a frame of `size` is shown inside the preview's `area`, in points.
+    func previewRect(of size: PixelSize, in area: CGSize) -> CGRect {
+        fittedRect(of: size, in: area, largestScale: previewEnlarges ? nil : 1 / displayScale)
     }
 
     var hasSource: Bool { source != nil }

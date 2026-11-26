@@ -33,7 +33,7 @@ struct CaptionOverlay: View {
     var body: some View {
         GeometryReader { geometry in
             if let output = model.outputSize {
-                let shown = fittedRect(of: output, in: geometry.size)
+                let shown = model.previewRect(of: output, in: geometry.size)
                 let boxes = boxes(in: output, shown: shown)
                 ZStack {
                     // Only selected captions are framed, so the others look as they will in the output.

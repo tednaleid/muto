@@ -11,9 +11,13 @@ struct ContentView: View {
     /// Whether the preview's scale is on show, which it is while the scale changes and for a moment after.
     @State private var showsScale = false
     @State private var hidesScale: Task<Void, Never>?
+    /// Whether the pointer is over the corner of the preview where the scale is shown.
+    @State private var hoversScale = false
 
     /// How long the preview's scale stays on show after it last changed.
     private static let scaleLinger = Duration.seconds(1.2)
+    /// The part of the preview's bottom left corner where the pointer brings the scale up.
+    private static let scaleCorner = CGSize(width: 170, height: 60)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -54,10 +58,11 @@ struct ContentView: View {
     private var preview: some View {
         ZStack {
             Color.black
-            if let image = model.previewImage {
+            if let image = model.previewImage, let size = model.previewedSize {
+                let shown = model.previewRect(of: size, in: CGSize(width: model.previewArea.width, height: model.previewArea.height))
                 Image(decorative: image, scale: 1)
                     .resizable()
-                    .scaledToFit()
+                    .frame(width: shown.width, height: shown.height)
             } else if !model.hasSource {
                 Text("Drop a video or GIF here, or press ⌘O")
                     .foregroundStyle(.secondary)
@@ -68,19 +73,33 @@ struct ContentView: View {
             if model.tool == .text { CaptionOverlay(model: model) }
         }
         .overlay(alignment: .bottomLeading) {
-            // The scale is a fact about the preview, so it is shown on it, while the window or the output changes size.
+            // The scale is a fact about the preview, so it is shown on it: while the window or the output changes size,
+            // and while the pointer is over this corner, where a click switches between full size and filling the window.
             if let percent = previewPercent {
-                Text("Shown at \(percent)%")
-                    .font(.body.weight(.medium))
-                    .monospacedDigit()
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(.black.opacity(0.6), in: Capsule())
-                    .foregroundStyle(.white)
-                    .padding(10)
-                    .opacity(showsScale ? 1 : 0)
-                    .allowsHitTesting(false)
+                Button {
+                    model.previewEnlarges.toggle()
+                } label: {
+                    Text("Shown at \(percent)%")
+                        .font(.body.weight(.medium))
+                        .monospacedDigit()
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(.black.opacity(0.6), in: Capsule())
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                .help(model.previewEnlarges ? "Show at full size" : "Enlarge to fill the window")
+                .padding(10)
+                .opacity(showsScale || hoversScale ? 1 : 0)
+                .animation(.easeOut(duration: 0.15), value: hoversScale)
             }
+        }
+        .onContinuousHover { phase in
+            guard case .active(let point) = phase else {
+                hoversScale = false
+                return
+            }
+            hoversScale = point.x < Self.scaleCorner.width && point.y > model.previewArea.height - Self.scaleCorner.height
         }
         .onChange(of: previewPercent) { old, new in
             // Opening a source sets a scale; only a change from one scale to another is worth showing.

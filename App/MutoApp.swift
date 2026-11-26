@@ -60,6 +60,9 @@ struct MutoApp: App {
                 Button(model.showsSettings ? "Hide Settings" : "Show Settings") { model.showsSettings.toggle() }
                     .keyboardShortcut("i")
                     .disabled(!model.hasSource)
+                Button(model.previewEnlarges ? "Show at Full Size" : "Enlarge to Fill Window") { model.previewEnlarges.toggle() }
+                    .keyboardShortcut("0")
+                    .disabled(!model.hasSource)
             }
             CommandMenu("Playback") {
                 Button(model.isPlaying ? "Pause" : "Play") { model.setPlaying(!model.isPlaying) }

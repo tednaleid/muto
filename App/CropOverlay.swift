@@ -17,7 +17,7 @@ struct CropOverlay: View {
     var body: some View {
         GeometryReader { geometry in
             if let frame = model.sourceFrameSize, let crop = model.cropDraft {
-                let shown = fittedRect(of: frame, in: geometry.size)
+                let shown = model.previewRect(of: frame, in: geometry.size)
                 let scale = shown.width / Double(max(frame.width, 1))
                 let rect = CGRect(
                     x: shown.minX + Double(crop.x) * scale, y: shown.minY + Double(crop.y) * scale,
