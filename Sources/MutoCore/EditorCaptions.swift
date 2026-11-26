@@ -58,6 +58,33 @@ extension Editor {
         edit { $0.captions.append(caption) }
     }
 
+    /// Adds captions read from elsewhere after those already there, as one undo step, and selects them.
+    /// One that starts after the source ends is left out, and one that runs past its end stops there.
+    public func importCaptions(_ captions: [Caption]) {
+        let fitting = captions.filter { $0.range.start < source.duration }.map { caption in
+            var caption = caption
+            caption.range.end = min(caption.range.end, source.duration)
+            return caption
+        }
+        guard !fitting.isEmpty else { return }
+        let first = project.captions.count
+        selectedSegment = nil
+        selectedCut = nil
+        selectedCaptions = Set(first..<first + fitting.count)
+        selectedCaption = first
+        edit { $0.captions += fitting }
+    }
+
+    /// Selects every caption, so that a size or colour can be set for all of them as their own.
+    public func selectAllCaptions() {
+        guard !project.captions.isEmpty else { return }
+        selectedSegment = nil
+        selectedCut = nil
+        selectedCaptions = Set(project.captions.indices)
+        if selectedCaption == nil { selectedCaption = project.captions.count - 1 }
+        onChange?()
+    }
+
     public func setCaptionText(_ index: Int, _ text: String) {
         change(index) { $0.text = text }
     }
@@ -175,19 +202,22 @@ extension Editor {
         case .setCaptionPosition(let scope, let x, let y): setCaptionPosition(x: x, y: y, for: scope)
         case .setCaptionSize(let scope, let size): setCaptionSize(size, for: scope)
         case .setCaptionColor(let scope, let color): setCaptionColor(color, for: scope)
+        case .importCaptions(let captions): importCaptions(captions)
+        case .selectAllCaptions: selectAllCaptions()
         default: break
         }
     }
 }
 
 extension EditorAction {
-    /// `caption-add` and `select-caption` take no value, or for `select-caption` an index. `caption-move`, `caption-start` and `caption-end`
+    /// `caption-add`, `caption-select-all` and `select-caption` take no value, or for `select-caption` an index. `caption-move`, `caption-start` and `caption-end`
     /// take an index, then seconds. `caption-position` takes an index, then x and y; `caption-size` an index, then a size.
     /// `caption-style-position` and `caption-style-size` take the same without an index, and set the caption style.
     static func captionAction(name: String, values: [Double]) -> EditorAction? {
         switch (name, values.count) {
         case ("caption-add", 0): return .addCaption
         case ("select-caption", 0): return .selectCaption(nil)
+        case ("caption-select-all", 0): return .selectAllCaptions
         case ("caption-style-position", 2): return .setCaptionPosition(.all, x: values[0], y: values[1])
         case ("caption-style-size", 1): return .setCaptionSize(.all, values[0])
         default: return indexedCaptionAction(name: name, values: values)

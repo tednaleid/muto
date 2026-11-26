@@ -37,6 +37,8 @@ public enum EditorAction: Equatable, Sendable {
     case setCaptionPosition(CaptionScope, x: Double, y: Double)
     case setCaptionSize(CaptionScope, Double)
     case setCaptionColor(CaptionScope, String)
+    case importCaptions([Caption])
+    case selectAllCaptions
 
     /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
     /// `select` with no value selects nothing. `select-cut` and `join` take an index. `segment-start` and `segment-end` take an index, then seconds.

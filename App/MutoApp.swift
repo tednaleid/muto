@@ -47,6 +47,8 @@ struct MutoApp: App {
                 Button("Export…") { model.chooseExportDestination() }
                     .keyboardShortcut("e")
                     .disabled(!model.hasSource)
+                Button("Import Subtitles…") { model.chooseSubtitles() }
+                    .disabled(!model.hasSource)
             }
             CommandGroup(replacing: .undoRedo) {
                 Button("Undo") { model.perform(.undo) }
@@ -96,6 +98,10 @@ struct MutoApp: App {
                 Button("Text Tool") { model.tool = .text }
                     .keyboardShortcut("t", modifiers: [])
                     .disabled(model.isTyping || !model.hasSource)
+                Button("Select All Captions") { model.selectAllCaptions() }
+                    // While text is typed, Command-A is left to the text field, where it selects the text.
+                    .keyboardShortcut(model.isTyping ? nil : KeyboardShortcut("a"))
+                    .disabled(model.isTyping || model.captions.isEmpty)
                 Divider()
                 Button("Split at Playhead") { model.perform(.splitAtPlayhead) }
                     .keyboardShortcut("b")

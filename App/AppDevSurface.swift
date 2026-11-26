@@ -34,6 +34,7 @@ final class AppDevSurface: DevHTTPSurface {
         state.cropDraft = model.cropDraft
         state.selectedCaption = model.selectedCaption
         state.selectedCaptions = model.selectedCaptions.sorted()
+        state.subtitleOffer = model.subtitleOffer?.path
         state.sizeBytes = model.outputMeasure.bytes
         state.sizeIsExact = model.outputMeasure.isExact
         state.sizeIsCurrent = model.outputMeasure.isCurrent

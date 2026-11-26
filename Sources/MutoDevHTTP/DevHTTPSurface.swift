@@ -30,6 +30,8 @@ public struct DevState: Codable, Equatable, Sendable {
     public var selectedCaption: Int?
     /// Every selected caption, in order of position.
     public var selectedCaptions: [Int] = []
+    /// The subtitle file the app is offering to import.
+    public var subtitleOffer: String?
     /// The estimated size of the export in bytes, and whether it is for the project as it is now.
     public var sizeBytes: Int?
     public var sizeIsExact = false

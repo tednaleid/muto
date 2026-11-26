@@ -47,7 +47,7 @@ IDs are for reference in milestones.
 - **F9 Zoom regions.** Over a range of source time, show a smaller viewport of the crop, easing in and out. The output size and aspect ratio never change. Several regions may exist; adjacent regions with different viewports produce a pan.
 - **F10 Output size** by width, height or percentage, preserving aspect ratio. When the output size changes, the window resizes so the preview shows one output pixel per screen pixel, or as near as the screen allows; the user may then resize it freely. A window with more room than the output needs shows the output at full size in the middle, never larger, unless the user chooses to enlarge it to fill the window.
 - **F11 Quality** 1 to 100. Advanced encoder options (lossy level, dithering, colour count) are exposed only where the active encoder supports them.
-- **F12 Captions:** text with a range of source time, position, size and colour.
+- **F12 Captions:** text with a range of source time, position, size and colour. Captions can be imported from an SRT subtitle file: each entry becomes an ordinary caption, with its formatting tags removed. The app offers the import when a file with the source's name and the extension `.srt` lies beside the source.
 
 ### Feedback
 
@@ -98,7 +98,7 @@ One window per source, dark appearance, top to bottom:
 
 ### Keyboard
 
-Space play/pause · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · ⌫ delete selected segment, caption or region · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
+Space play/pause · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
 
 ### Finder integration
 

@@ -126,6 +126,14 @@ struct RenderOptionsTests {
         #expect(project.captionStyle == CaptionStyle(x: 0.5, y: 0.1, size: 0.12, color: "#FFFF00"))
     }
 
+    @Test("captions read from a subtitle file come before those written out")
+    func subtitleOptions() throws {
+        var options = RenderOptions()
+        options.subtitles = [Caption(text: "From the file", range: TimeRange(start: Time(seconds: 5), end: Time(seconds: 6)))]
+        options.captions = ["0:1:One"]
+        #expect(try options.project().captions.map(\.text) == ["From the file", "One"])
+    }
+
     @Test("a caption position that is not two numbers is rejected", arguments: ["0.5", "a,b", "0.1,0.2,0.3"])
     func notAPosition(text: String) {
         var options = RenderOptions()

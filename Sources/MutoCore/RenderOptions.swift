@@ -60,6 +60,8 @@ public struct RenderOptions: Equatable, Sendable {
     public var scale: Double?
     /// Captions, each written start:end:text.
     public var captions: [String] = []
+    /// Captions read from a subtitle file. They come before those written out.
+    public var subtitles: [Caption] = []
     /// The style every caption has: its text's height as a fraction of the output's, its colour as #RRGGBB,
     /// and the centre of its text written x,y as fractions of the frame.
     public var captionSize: Double?
@@ -120,7 +122,7 @@ public struct RenderOptions: Equatable, Sendable {
     }
 
     private func addCaptions(to project: inout Project) throws(OptionError) {
-        project.captions = try captions.map { text throws(OptionError) in try parseCaption(text) }
+        project.captions = try subtitles + captions.map { text throws(OptionError) in try parseCaption(text) }
         if let captionSize {
             project.captionStyle.size = captionSize
         }

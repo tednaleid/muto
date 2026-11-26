@@ -48,6 +48,15 @@ struct ContentView: View {
         .frame(minWidth: 640, minHeight: 440)
         .background(Color(white: 0.11))
         .preferredColorScheme(.dark)
+        .alert(
+            "Import subtitles?", isPresented: Binding(get: { model.subtitleOffer != nil }, set: { if !$0 { model.subtitleOffer = nil } }),
+            presenting: model.subtitleOffer
+        ) { url in
+            Button("Import") { model.importSubtitles(from: url) }
+            Button("Not Now", role: .cancel) {}
+        } message: { url in
+            Text("\(url.lastPathComponent) is beside this file. Its subtitles become captions, which can be edited or deleted like any other.")
+        }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first else { return false }
             model.openReportingErrors(url)

@@ -29,6 +29,8 @@ final class AppModel {
     /// 0 to 1 while an export runs.
     private(set) var exportProgress: Double?
     var errorMessage: String?
+    /// A subtitle file found beside the source just opened, until the offer to import it is answered.
+    var subtitleOffer: URL?
     var tool: EditTool = .select {
         didSet { if tool != oldValue { toolChanged(from: oldValue) } }
     }
@@ -147,6 +149,7 @@ final class AppModel {
         fittedSize = nil
         outputMeasure.reset()
         editorChanged()
+        subtitleOffer = Self.subtitles(beside: url)
     }
 
     func openReportingErrors(_ url: URL) {

@@ -58,6 +58,8 @@ final class CaptionTrackView: NSView {
     private static let inset = 12.0
     /// How near an end of a bar the pointer takes hold of that end.
     private static let endReach = 5.0
+    /// The narrowest bar that shows its caption's text.
+    private static let narrowestLabelled = 16.0
 
     override var isFlipped: Bool { true }
 
@@ -89,6 +91,8 @@ final class CaptionTrackView: NSView {
             let attributes: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: Self.color(color)
             ]
+            // A bar too narrow for a letter has no label; there is nothing to clip the text to.
+            guard bar.width >= Self.narrowestLabelled else { continue }
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: bar.insetBy(dx: 4, dy: 0)).addClip()
             let label = caption.text.replacingOccurrences(of: "\n", with: " ") as NSString
