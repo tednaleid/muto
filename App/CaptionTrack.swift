@@ -16,6 +16,7 @@ struct CaptionTrack: NSViewRepresentable {
 
     func updateNSView(_ view: CaptionTrackView, context: Context) {
         view.captions = model.captions
+        view.colors = model.drawnCaptions.map(\.color)
         view.selected = model.selectedCaption
         view.allSelected = model.selectedCaptions
         view.segments = model.segments
@@ -43,6 +44,8 @@ final class CaptionTrackView: NSView {
 
     weak var model: AppModel?
     var captions: [Caption] = []
+    /// The colour each caption's text is drawn in on the output.
+    var colors: [CaptionColor] = []
     var selected: Int?
     var allSelected: Set<Int> = []
     var segments: [TimeRange] = []
@@ -72,17 +75,20 @@ final class CaptionTrackView: NSView {
         NSBezierPath(roundedRect: bounds.insetBy(dx: Self.inset, dy: 0), xRadius: 5, yRadius: 5).fill()
         guard !segments.isEmpty else { return }
         let layout = self.layout
-        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 10, weight: .medium), .foregroundColor: NSColor.white]
         for (index, caption) in captions.enumerated() {
-            let bar = bar(of: caption, layout)
+            // A bar is in its caption's colours: the text's colour on its outline's, edged with the colour that stands out from that.
+            let color = colors.indices.contains(index) ? colors[index] : .white
+            let isSelected = allSelected.contains(index)
+            let bar = bar(of: caption, layout).insetBy(dx: 0.5, dy: 0.5)
             let path = NSBezierPath(roundedRect: bar, xRadius: 4, yRadius: 4)
-            NSColor.systemBlue.withAlphaComponent(allSelected.contains(index) ? 0.9 : 0.6).setFill()
+            Self.color(color.outline).setFill()
             path.fill()
-            if allSelected.contains(index) {
-                TimelineBarView.selectionColor.setStroke()
-                path.lineWidth = 2
-                path.stroke()
-            }
+            (isSelected ? TimelineBarView.selectionColor : Self.color(color.outline.outline)).setStroke()
+            path.lineWidth = isSelected ? 2 : 1
+            path.stroke()
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: Self.color(color)
+            ]
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: bar.insetBy(dx: 4, dy: 0)).addClip()
             let label = caption.text.replacingOccurrences(of: "\n", with: " ") as NSString
@@ -91,6 +97,10 @@ final class CaptionTrackView: NSView {
         }
         NSColor.systemRed.setFill()
         NSRect(x: layout.x(for: playhead) - 1, y: 0, width: 2, height: bounds.height).fill()
+    }
+
+    private static func color(_ color: CaptionColor) -> NSColor {
+        NSColor(srgbRed: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255, alpha: 1)
     }
 
     /// The topmost caption under `x`, with the selected one first so that it can be held where others overlap it.
