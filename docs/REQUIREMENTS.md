@@ -21,7 +21,7 @@ It is a personal tool first. Whether it becomes open source, or closed source on
 
 | | Supported | Later |
 |---|---|---|
-| Source | MP4 and MOV that AVFoundation opens (H.264, HEVC, ProRes), GIF | Sources AVFoundation cannot open (WebM, MKV) |
+| Source | Video that AVFoundation opens: MP4, M4V and MOV (H.264, HEVC, ProRes), MPEG-1 and MPEG-2 (`.mpg`, `.mpeg`), 3GP and DV. GIF. | Sources AVFoundation cannot open (WebM, MKV) |
 | Output | GIF | Lossy animated WebP, then animated AVIF. See `docs/bakeoff.md` for where each format plays. |
 
 A source that cannot be opened produces a clear error naming the reason.
@@ -102,7 +102,8 @@ Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle ·
 
 ### Finder integration
 
-- Declare document types for `com.compuserve.gif`, `public.mpeg-4` and `com.apple.quicktime-movie` with role Editor and **`LSHandlerRank` = `Alternate`**, so the app appears under "Open With" but never becomes the default. Verify after install that defaults did not change.
+- Declare document types for `com.compuserve.gif`, `public.mpeg-4`, `com.apple.m4v-video`, `com.apple.quicktime-movie`, `public.mpeg`, `public.3gpp`, `public.3gpp2` and `public.dv-movie` with role Editor and **`LSHandlerRank` = `Alternate`**, so the app appears under "Open With" but never becomes the default. Verify after install that defaults did not change.
+- Types left undeclared, which File > Open and a drop still try: MPEG transport streams (`.ts`, `.mts`), because those extensions are also TypeScript's, and AVI, because whether one opens depends on the codec inside it.
 
 ## 5. Preview and export model
 

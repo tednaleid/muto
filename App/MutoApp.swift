@@ -39,6 +39,8 @@ struct MutoApp: App {
     var body: some Scene {
         Window("Muto", id: "main") {
             ContentView(model: model)
+                // A file opened with Muto from Finder, or dropped on its Dock icon, arrives here.
+                .onOpenURL { model.openReportingErrors($0) }
         }
         .commands {
             CommandGroup(replacing: .newItem) {
