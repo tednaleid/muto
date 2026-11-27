@@ -55,11 +55,12 @@ final class AppModel {
 
     /// Bumped on every editor change, so views that read editor state are redrawn.
     private var revision = 0
-    private var playback: Task<Void, Never>?
+    private var playback: PlaybackRun?
     /// The project whose plan is being played.
     private var playingProject: Project?
-    /// Reads the frames of the playback in progress, in order.
-    private var playbackReader: (any SequentialFrameReader)?
+    /// What the last run of playback did, or the one in progress.
+    var playbackStatistics: PlaybackStatistics { playback?.statistics ?? lastPlaybackStatistics }
+    private var lastPlaybackStatistics = PlaybackStatistics()
     private var isRenderingPreview = false
     private var previewIsStale = false
 
@@ -180,30 +181,30 @@ final class AppModel {
 
     // MARK: Preview
 
+    /// The size frames are rendered at for the preview: as many pixels as it shows, and never more than the output has.
+    private var previewPixelSize: PixelSize? {
+        guard let full = previewedSize else { return nil }
+        return full.scaled(toFit: Int((Double(max(full.width, full.height)) * previewScale).rounded(.up)))
+    }
+
     /// Renders the frame at the playhead. While one render runs, later requests collapse into one more.
+    /// Playback puts its own frames on show, so nothing is rendered here while it runs.
     func refreshPreview() {
+        guard !isPlaying else { return }
         guard !isRenderingPreview else {
             previewIsStale = true
             return
         }
-        guard let source, let full = previewedSize else { return }
+        guard let source, let size = previewPixelSize else { return }
         isRenderingPreview = true
         let time = source.editor.playhead
-        // As many pixels as the preview shows, and never more than the output has.
-        let shown = Int((Double(max(full.width, full.height)) * previewScale).rounded(.up))
-        let size = full.scaled(toFit: shown)
-        let reader = playbackReader
         let crop = previewedCrop
         let captions = previewedCaptions
         Task {
-            // Playback reads its frames in order; anything else asks the renderer for the one frame.
-            let frame = if let reader {
-                try? await reader.frame(at: time, size: size)
-            } else {
-                try? await source.renderer.cropped(to: crop).captioned(captions).frame(at: time, size: size)
-            }
+            let frame = try? await source.renderer.cropped(to: crop).captioned(captions).frame(at: time, size: size)
             let image = try? frame?.makeCGImage()
-            if let image, self.source?.url == source.url {
+            // Playback that began while this frame was rendered has shown later ones.
+            if let image, self.source?.url == source.url, !isPlaying {
                 previewImage = image
             }
             isRenderingPreview = false
@@ -218,56 +219,45 @@ final class AppModel {
 
     func setPlaying(_ playing: Bool) {
         let wasPlaying = isPlaying
-        playback?.cancel()
+        if let playback {
+            lastPlaybackStatistics = playback.statistics
+            playback.stop()
+        }
         playback = nil
-        playbackReader = nil
         isPlaying = false
         source?.sound?.stop()
-        guard playing, let editor = source?.editor, let plan = try? editor.plan(timing: .gif) else {
+        // Playback is timed without the format's rounding of delays, which a screen shows as judder.
+        guard playing, let source, let plan = try? source.editor.plan(timing: TimingModel.gif.playback), !plan.frames.isEmpty,
+              let view = NSApp.windows.first(where: { $0.isVisible && !($0 is NSPanel) })?.contentView else {
             // Playback may have skipped the frame at the playhead.
             if wasPlaying { refreshPreview() }
             return
         }
+        let editor = source.editor
         isPlaying = true
         playingProject = editor.project
-        playbackReader = source?.renderer.cropped(to: previewedCrop).captioned(previewedCaptions).makeSequentialReader()
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
-        playback = Task {
-            let clock = ContinuousClock()
-            // When the frame on show is due to be replaced. Kept as a running total so playback keeps time.
-            var due = clock.now
-            // The source time of the frame shown before this one, for the sound to follow. Nil where playback starts afresh.
-            var previous: Time?
-            while !Task.isCancelled {
-                let frame = plan.frames[index]
-                editor.setPlayhead(frame.sourceTime)
-                cueSound(after: previous, at: frame.sourceTime)
-                previous = frame.sourceTime
-                let shown = editor.playhead
-                due += .seconds(frame.delay.seconds)
-                try? await clock.sleep(until: due)
-                // A playhead that is no longer where playback put it was moved by the user; carry on from there.
-                if editor.playhead != shown {
-                    index = plan.frameIndex(forSourceTime: editor.playbackStart)
-                    due = clock.now
-                    previous = nil
-                    continue
-                }
-                index += 1
-                // Frames whose time has already passed are skipped.
-                while index < plan.frames.count - 1, due + .seconds(plan.frames[index].delay.seconds) < clock.now {
-                    due += .seconds(plan.frames[index].delay.seconds)
-                    index += 1
-                }
-                if index == plan.frames.count {
-                    guard plan.loopsForever else { break }
-                    index = 0
-                    previous = nil
-                }
-            }
-            if !Task.isCancelled { setPlaying(false) }
+        let reader = source.renderer.cropped(to: previewedCrop).captioned(previewedCaptions).makeSequentialReader()
+        let run = PlaybackRun(plan: plan, from: index, reader: reader)
+        // Where playback last put the playhead. A playhead somewhere else was moved by the user.
+        var placed = editor.playhead
+        run.size = { [weak self] in self?.previewPixelSize }
+        run.show = { [weak self] frame, image, previous in
+            guard let self else { return }
+            previewImage = image
+            editor.setPlayhead(frame.sourceTime)
+            placed = editor.playhead
+            cueSound(after: previous, at: frame.sourceTime)
         }
+        run.movedTo = {
+            guard editor.playhead != placed else { return nil }
+            placed = editor.playhead
+            return plan.frameIndex(forSourceTime: editor.playbackStart)
+        }
+        run.ended = { [weak self] in self?.setPlaying(false) }
+        playback = run
+        run.start(in: view)
     }
 
     // MARK: Export

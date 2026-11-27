@@ -1,0 +1,119 @@
+// ABOUTME: One run of playback: at each refresh of the screen it puts the frame due then on show, and reads the next one ahead.
+// ABOUTME: Which frame is due is Core's PlaybackSchedule; this holds the display link and the frame in hand.
+
+import AppKit
+import MutoCore
+
+/// What a run of playback did, for seeing how smooth it was.
+struct PlaybackStatistics: Equatable {
+    /// The screen's refreshes each second.
+    var refreshRate = 0.0
+    /// How many frames stayed on show for each number of refreshes. Smooth playback has nearly all its frames at one number.
+    var framesHeldForRefreshes: [Int: Int] = [:]
+    /// Frames that were not read by the refresh they were due at, and went on show after it.
+    var lateFrames = 0
+}
+
+@MainActor
+final class PlaybackRun: NSObject {
+    private let plan: RenderPlan
+    private let schedule: PlaybackSchedule
+    private let reader: any SequentialFrameReader
+    /// The size to read frames at, which follows the window.
+    var size: () -> PixelSize? = { nil }
+    /// Puts a frame on show. The time is the source time of the frame shown before it, or nil where playback starts afresh.
+    var show: (PlannedFrame, CGImage, Time?) -> Void = { _, _, _ in }
+    /// The frame to carry on from when the playhead has been moved since playback last put it somewhere.
+    var movedTo: () -> Int? = { nil }
+    var ended: () -> Void = {}
+    private(set) var statistics = PlaybackStatistics()
+
+    private var link: CADisplayLink?
+    /// The frame playback is counted from, and the screen's time at which it came on.
+    private var first: Int
+    private var origin: Double?
+    /// The frame due at the last refresh, and the frame on show.
+    private var wanted: Int?
+    private var shown: Int?
+    /// The screen's time at the refresh the frame on show came on at, and at the last refresh.
+    private var shownAt = 0.0
+    private var refreshedAt = 0.0
+    /// A frame read ahead of its time, and the frame being read.
+    private var ready: (index: Int, image: CGImage)?
+    private var reading: Int?
+
+    init(plan: RenderPlan, from first: Int, reader: any SequentialFrameReader) {
+        self.plan = plan
+        schedule = PlaybackSchedule(plan)
+        self.reader = reader
+        self.first = first
+    }
+
+    /// Starts calling back at each refresh of the screen `view` is on.
+    func start(in view: NSView) {
+        link = view.displayLink(target: self, selector: #selector(refresh(_:)))
+        link?.add(to: .main, forMode: .common)
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    @objc private func refresh(_ link: CADisplayLink) {
+        if let moved = movedTo() {
+            first = moved
+            origin = nil
+            shown = nil
+            ready = nil
+        }
+        let interval = link.targetTimestamp - link.timestamp
+        statistics.refreshRate = interval > 0 ? 1 / interval : 0
+        refreshedAt = link.targetTimestamp
+        let began = origin ?? link.targetTimestamp
+        origin = began
+        // A frame due between two refreshes goes on at the nearer one, so that frames of one length are not
+        // shown for different numbers of refreshes by times that fall a hair to either side of a refresh.
+        guard let due = schedule.frame(from: first, after: link.targetTimestamp - began + interval / 2) else {
+            ended()
+            return
+        }
+        wanted = due
+        if due != shown, let ready, ready.index == due { present(ready.index, ready.image) }
+        // One frame is kept in hand: the one that follows the frame on show, or the frame due when that is not yet on show.
+        let needed = due == shown ? schedule.frame(after: due) : due
+        if let needed, ready?.index != needed, reading == nil { read(needed) }
+    }
+
+    private func read(_ index: Int) {
+        guard let size = size() else { return }
+        reading = index
+        let time = plan.frames[index].sourceTime
+        Task {
+            let image = try? await reader.frame(at: time, size: size).makeCGImage()
+            guard link != nil else { return }
+            reading = nil
+            guard let image else { return }
+            // A frame whose refresh has passed goes on show as soon as it is read.
+            if wanted != shown {
+                statistics.lateFrames += 1
+                present(index, image)
+            } else {
+                ready = (index, image)
+            }
+        }
+    }
+
+    private func present(_ index: Int, _ image: CGImage) {
+        if shown != nil, statistics.refreshRate > 0 {
+            let refreshes = Int(((refreshedAt - shownAt) * statistics.refreshRate).rounded())
+            statistics.framesHeldForRefreshes[refreshes, default: 0] += 1
+        }
+        shownAt = refreshedAt
+        // A frame that is not later than the one before it begins the plan again, or follows a move of the playhead.
+        let previous = shown.flatMap { $0 < index ? plan.frames[$0].sourceTime : nil }
+        shown = index
+        ready = nil
+        show(plan.frames[index], image, previous)
+    }
+}

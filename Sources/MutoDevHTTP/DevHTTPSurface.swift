@@ -37,6 +37,11 @@ public struct DevState: Codable, Equatable, Sendable {
     public var soundIsOn = false
     public var soundVolume = 0.0
     public var heardSoundSeconds: Double?
+    /// How the last run of playback went, or the one in progress: the screen's refreshes each second, how many frames
+    /// stayed on show for each number of refreshes, and how many frames went on show after the refresh they were due at.
+    public var playbackRefreshRate: Double?
+    public var playbackFramesHeldForRefreshes: [String: Int]?
+    public var playbackLateFrames: Int?
     /// The estimated size of the export in bytes, and whether it is for the project as it is now.
     public var sizeBytes: Int?
     public var sizeIsExact = false

@@ -109,7 +109,8 @@ Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle ·
 
 The viewer converges on the real output, so there is no separate export preview. The draft preview and the export pull frames through the same path, so they cannot disagree.
 
-1. **Draft (instant).** Any edit is reflected immediately by showing source frames according to the current render plan, at reduced size: segments, speed, output frame cadence, loop mode, crop, viewport and captions are all visible live. The pill reads "Draft preview".
+1. **Draft (instant).** Any edit is reflected immediately by showing source frames according to the current render plan, at reduced size: segments, speed, output frame rate, loop mode, crop, viewport and captions are all visible live. The pill reads "Draft preview".
+   Playback shows the plan's frames without the format's rounding of delays, in step with the screen's refresh: a source at 30 frames a second plays evenly, where the GIF made from it mixes delays of 3 and 4 centiseconds and plays with a slight judder. Only the exact preview shows that.
 2. **Background encode.** After settings have been stable for a short debounce, the app encodes the full output in the background with the current settings. Any edit cancels and restarts it.
 3. **Exact.** When the encode finishes, the viewer switches to playing the decoded frames of the encoded output, the pill reads "Exact preview", and the size readout shows the true size. The encoded bytes are kept in memory.
 4. **Export…** If an exact result exists, open the save panel at once and write those bytes. If not, the Export button becomes a progress indicator until the encode finishes, then the save panel opens. The save panel suggests the source's folder and the name `<source name>-edited.<ext>`, with a number appended if that exists. Never overwrite without the save panel's own confirmation.

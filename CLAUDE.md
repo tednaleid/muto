@@ -9,7 +9,7 @@ Read before working: `docs/REQUIREMENTS.md` (what it does), `docs/PROJECT_FORMAT
 - Every command goes through `just`. `just check` must pass before work is called done. If a recipe is missing, add it.
 - Build output goes to `/tmp/muto-build`, never into the repo: the repo is in Dropbox, which breaks codesign.
 - `MutoCore` imports Foundation only. Ports are protocols in Core; adapters implement them; dependencies point inward.
-- Planning and all rounding live in the planner. The preview, the CLI and export consume the same `RenderPlan`.
+- Planning and all rounding live in the planner. The preview, the CLI and export consume the same `RenderPlan`; playback's differs only in its delays, which the planner leaves unrounded for it (`TimingModel.playback`).
 - Every change to a `Project` goes through `Editor`. Views and the dev server call `Editor`; they hold no edit logic.
 - Tests use Swift Testing and are written first. The Core suite stays under 5 seconds.
 - An adapter contract test asserts only what a fake cannot tell us. Never test planner or editor behaviour through an adapter, the CLI process or the GUI.

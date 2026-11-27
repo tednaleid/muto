@@ -39,6 +39,10 @@ final class AppDevSurface: DevHTTPSurface {
         state.soundIsOn = model.soundIsOn
         state.soundVolume = model.soundVolume
         state.heardSoundSeconds = model.heardSound?.seconds
+        let playback = model.playbackStatistics
+        state.playbackRefreshRate = playback.refreshRate
+        state.playbackFramesHeldForRefreshes = Dictionary(uniqueKeysWithValues: playback.framesHeldForRefreshes.map { (String($0.key), $0.value) })
+        state.playbackLateFrames = playback.lateFrames
         state.sizeBytes = model.outputMeasure.bytes
         state.sizeIsExact = model.outputMeasure.isExact
         state.sizeIsCurrent = model.outputMeasure.isCurrent

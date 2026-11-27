@@ -1,5 +1,5 @@
 // ABOUTME: The render plan: the ordered output frames derived from a project and its source.
-// ABOUTME: The preview, the CLI and export all consume this one value.
+// ABOUTME: The preview, the CLI and export all consume this one value; playback's has delays that are not rounded to the format's units.
 
 public struct PlannedFrame: Equatable, Codable, Sendable {
     /// The source time to sample. The frame shown is the one whose display interval contains it.
