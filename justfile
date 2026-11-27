@@ -220,6 +220,8 @@ install-release VERSION="":
     previous=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$target/Contents/Info.plist" 2>/dev/null || echo "none")
     rm -rf "$target"
     ditto "$mount/Muto.app" "$target"
+    # macOS reads the file types of an app replaced in place some seconds later on its own; this makes it read them now.
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$target"
     installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$target/Contents/Info.plist")
     echo "Installed Muto $installed in /Applications (was $previous)."
 
