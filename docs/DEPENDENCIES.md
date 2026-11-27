@@ -21,3 +21,4 @@ Not linked into the product.
 | just | The only entry point for build, test, lint and run. |
 | xcodegen | Generates the app's Xcode project from `project.yml`. |
 | SwiftLint | Linting. |
+| uv, with Pillow and click | Runs `scripts/generate-app-icon.py`, which `just icon` uses to make the app icon's sizes from one image. Needed only when the icon changes. |

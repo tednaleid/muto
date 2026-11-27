@@ -20,6 +20,32 @@ default:
 generate:
     xcodegen generate --quiet
 
+# Write the app icon's sizes into App/Assets.xcassets from SOURCE, a 1024x1024 PNG, replacing the ones there
+[group('setup')]
+icon SOURCE:
+    ./scripts/generate-app-icon.py '{{SOURCE}}'
+
+# Show the commands that clear the macOS icon caches, for when Finder or the Dock still shows an old icon. Pass --force to run them, which asks for sudo and restarts the Dock and Finder.
+[group('setup')]
+nuke-icon-cache force="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    echo "Commands to clear macOS icon caches:"
+    echo "  sudo rm -rf /Library/Caches/com.apple.iconservices.store"
+    echo "  sudo find /private/var/folders/ -name com.apple.dock.iconcache or com.apple.iconservices -exec rm -rf"
+    echo "  killall Dock Finder"
+    echo
+    if [ "{{force}}" = "--force" ]; then
+        echo "Clearing caches (requires sudo)..."
+        sudo rm -rf /Library/Caches/com.apple.iconservices.store
+        sudo find /private/var/folders/ \( -name com.apple.dock.iconcache -or -name com.apple.iconservices \) -exec rm -rf {} \; 2>/dev/null || true
+        killall Dock; killall Finder
+        echo "Done. Dock and Finder restarted."
+    else
+        echo "Dry run. To execute, run:"
+        echo "  just nuke-icon-cache --force"
+    fi
+
 # Install the pre-commit hook that runs `just check`
 [group('setup')]
 install-hooks:

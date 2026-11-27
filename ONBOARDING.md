@@ -19,6 +19,7 @@
 | `just build` | Build the CLI and the app into `/tmp/muto-build`. `just build-cli` and `just build-app` build one. |
 | `just cli ARGS` | Build and run the `muto` CLI. |
 | `just generate` | Regenerate the Xcode project from `project.yml`. |
+| `just icon SOURCE` / `just nuke-icon-cache` | Write the app icon's sizes into `App/Assets.xcassets` from a 1024x1024 PNG; show, or with `--force` run, the commands that clear the macOS icon caches. |
 | `just run [FILE]` / `just run-bg [FILE]` / `just stop` | Launch the debug app with `--dev`, in the foreground or background, opening FILE if one is given, and quit it. |
 | `just bump [VERSION]` / `just retag VERSION` | Set the version, tag and push, which runs `.github/workflows/release.yml` to sign, notarize and attach a DMG to a GitHub release; or run that again for an existing version. `scripts/push-apple-secrets.sh` gives the repo the signing secrets, once. |
 | `just inspect-*` | Read state from, and send actions to, the running debug app. `just --list` shows them all. |
