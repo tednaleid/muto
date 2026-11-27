@@ -178,6 +178,51 @@ bump VERSION="":
     git tag -a "$version" -F "$notes_file"
     git push && git push --tags
 
+# Install a released Muto into /Applications, replacing the copy there. VERSION is bare, as in `just install-release 0.2.0`; without it the latest release is installed. A running installed copy is quit first.
+[group('release')]
+install-release VERSION="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="{{VERSION}}"
+    if [ -z "$version" ]; then
+        version=$(gh release view --json tagName --jq .tagName)
+    fi
+    target="/Applications/Muto.app"
+    scratch=$(mktemp -d)
+    mount="$scratch/mount"
+    cleanup() {
+        if [ -d "$mount/Muto.app" ]; then hdiutil detach "$mount" -quiet 2>/dev/null || true; fi
+        rm -rf "$scratch"
+    }
+    trap cleanup EXIT
+
+    echo "Downloading Muto $version..."
+    gh release download "$version" --pattern 'Muto-*.dmg' --dir "$scratch"
+    dmg=$(ls "$scratch"/Muto-*.dmg)
+
+    # A release that Gatekeeper would refuse is not installed over one that works.
+    if ! spctl -a -t open --context context:primary-signature "$dmg" 2>/dev/null; then
+        echo "$(basename "$dmg") is not signed and notarized, so it was not installed." >&2
+        exit 1
+    fi
+
+    mkdir "$mount"
+    hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mount" -quiet 2>/dev/null
+    if [ ! -d "$mount/Muto.app" ]; then
+        echo "$(basename "$dmg") holds no Muto.app." >&2
+        exit 1
+    fi
+
+    if pkill -f "$target/Contents/MacOS/Muto"; then
+        echo "Quit the installed Muto."
+        while pgrep -f "$target/Contents/MacOS/Muto" >/dev/null; do sleep 0.2; done
+    fi
+    previous=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$target/Contents/Info.plist" 2>/dev/null || echo "none")
+    rm -rf "$target"
+    ditto "$mount/Muto.app" "$target"
+    installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$target/Contents/Info.plist")
+    echo "Installed Muto $installed in /Applications (was $previous)."
+
 # Delete a version's GitHub release and tag it again on the current commit, which runs the release workflow again. The tag keeps its notes. VERSION is bare, as in `just retag 0.2.0`.
 [group('release')]
 retag VERSION:
