@@ -37,13 +37,17 @@ private func solidPixelBuffer(_ color: Color, width: Int, height: Int) throws ->
     return buffer
 }
 
-/// Writes an H.264 video whose frames are solid colours, one tenth of a second each.
-private func writeVideo(colors: [Color], width: Int = 64, height: Int = 48) async throws -> URL {
+/// Writes an H.264 video whose frames are solid colours, one tenth of a second each unless another length is given.
+private func writeVideo(
+    colors: [Color], width: Int = 64, height: Int = 48, frameDuration: CMTime = CMTime(value: 1, timescale: 10)
+) async throws -> URL {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-\(UUID().uuidString).mp4")
     let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
         AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height
     ])
+    // The track's own timescale, so that frame times are not rounded to the file's default one.
+    input.mediaTimeScale = frameDuration.timescale
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
     writer.add(input)
     writer.startWriting()
@@ -53,10 +57,10 @@ private func writeVideo(colors: [Color], width: Int = 64, height: Int = 48) asyn
         while !input.isReadyForMoreMediaData {
             try await Task.sleep(for: .milliseconds(5))
         }
-        adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: 10))
+        adaptor.append(buffer, withPresentationTime: CMTimeMultiply(frameDuration, multiplier: Int32(index)))
     }
     input.markAsFinished()
-    writer.endSession(atSourceTime: CMTime(value: CMTimeValue(colors.count), timescale: 10))
+    writer.endSession(atSourceTime: CMTimeMultiply(frameDuration, multiplier: Int32(colors.count)))
     await writer.finishWriting()
     return url
 }
@@ -80,6 +84,14 @@ struct AVFoundationFrameRendererTests {
         #expect(info.pixelSize == fullSize)
         #expect(abs(info.duration.seconds - 0.5) < 0.01)
         #expect(abs(info.nominalFrameRate - 10) < 0.01)
+    }
+
+    @Test("the frame rate is exact, so a frame's time worked out from it is that frame's time an hour into the source")
+    func exactFrameRate() async throws {
+        let url = try await writeVideo(colors: [red, green, blue, red, green, blue], frameDuration: CMTime(value: 1001, timescale: 30000))
+        defer { try? FileManager.default.removeItem(at: url) }
+        let rate = try await AVFoundationFrameRenderer(url: url).info.nominalFrameRate
+        #expect(abs(rate - 30000.0 / 1001) < 0.000_000_001)
     }
 
     @Test("a source time selects the frame whose display interval contains it")

@@ -36,12 +36,13 @@ public struct AVFoundationFrameRenderer: FrameRenderer {
             }
             let (naturalSize, transform, frameRate) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
             let duration = try await asset.load(.duration)
+            let shortestFrame = try await track.load(.minFrameDuration)
             let rotated = CGRect(origin: .zero, size: naturalSize).applying(transform)
             self.asset = asset
             self.info = SourceInfo(
                 duration: Time(seconds: duration.seconds),
                 pixelSize: PixelSize(width: Int(abs(rotated.width).rounded()), height: Int(abs(rotated.height).rounded())),
-                nominalFrameRate: Double(frameRate)
+                nominalFrameRate: Self.exactRate(nominal: frameRate, shortestFrame: shortestFrame)
             )
         } catch let error as SourceError {
             throw error
@@ -49,6 +50,15 @@ public struct AVFoundationFrameRenderer: FrameRenderer {
             // The system's error prints as its domain, codes and the file's whole URL. Its failure reason is the part worth reading.
             throw SourceError.cannotOpen(url, reason: (error as NSError).localizedFailureReason ?? error.localizedDescription)
         }
+    }
+
+    /// The nominal rate is given to seven digits, and a frame's time worked out from it is a frame out some minutes
+    /// into a source. Where the frames are all of one length the shortest one gives the same rate exactly.
+    private static func exactRate(nominal: Float, shortestFrame: CMTime) -> Double {
+        let nominal = Double(nominal)
+        guard shortestFrame.isNumeric, shortestFrame.seconds > 0 else { return nominal }
+        let exact = 1 / shortestFrame.seconds
+        return abs(exact - nominal) < nominal * 0.000_01 ? exact : nominal
     }
 
     public func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
