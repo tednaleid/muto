@@ -138,11 +138,14 @@ struct AVFoundationFrameRendererTests {
         #expect(try await renderer.frame(at: Time(seconds: 0.1), size: size) == frame)
     }
 
-    @Test("a file that is not a video is rejected")
+    @Test("a file that is not a video is rejected in a sentence that names it, without the system's error codes")
     func notAVideo() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-\(UUID().uuidString).mp4")
         try Data("not a video".utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
-        await #expect(throws: (any Error).self) { _ = try await AVFoundationFrameRenderer(url: url) }
+        let error = try #require(await #expect(throws: SourceError.self) { _ = try await AVFoundationFrameRenderer(url: url) })
+        #expect(error.description.hasPrefix("\(url.lastPathComponent) cannot be opened. "))
+        #expect(!error.description.contains("Domain"))
+        #expect(!error.description.contains("\n"))
     }
 }

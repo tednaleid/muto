@@ -8,12 +8,15 @@ import MutoCore
 
 public enum SourceError: Error, CustomStringConvertible {
     case noVideoTrack(URL)
+    /// The file could not be read as a video at all. `reason` is the system's sentence for why.
+    case cannotOpen(URL, reason: String)
     case notAGIF(URL)
     case cannotDecodeFrame(Int)
 
     public var description: String {
         switch self {
         case .noVideoTrack(let url): "\(url.lastPathComponent) has no video track that can be read"
+        case .cannotOpen(let url, let reason): "\(url.lastPathComponent) cannot be opened. \(reason)"
         case .notAGIF(let url): "\(url.lastPathComponent) is not a GIF that can be read"
         case .cannotDecodeFrame(let index): "frame \(index + 1) of the source cannot be decoded"
         }
@@ -27,18 +30,25 @@ public struct AVFoundationFrameRenderer: FrameRenderer {
     /// Reads the source's duration, size and nominal frame rate. Nothing is read per frame.
     public init(url: URL) async throws {
         let asset = AVURLAsset(url: url)
-        guard let track = try await asset.loadTracks(withMediaType: .video).first else {
-            throw SourceError.noVideoTrack(url)
+        do {
+            guard let track = try await asset.loadTracks(withMediaType: .video).first else {
+                throw SourceError.noVideoTrack(url)
+            }
+            let (naturalSize, transform, frameRate) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
+            let duration = try await asset.load(.duration)
+            let rotated = CGRect(origin: .zero, size: naturalSize).applying(transform)
+            self.asset = asset
+            self.info = SourceInfo(
+                duration: Time(seconds: duration.seconds),
+                pixelSize: PixelSize(width: Int(abs(rotated.width).rounded()), height: Int(abs(rotated.height).rounded())),
+                nominalFrameRate: Double(frameRate)
+            )
+        } catch let error as SourceError {
+            throw error
+        } catch {
+            // The system's error prints as its domain, codes and the file's whole URL. Its failure reason is the part worth reading.
+            throw SourceError.cannotOpen(url, reason: (error as NSError).localizedFailureReason ?? error.localizedDescription)
         }
-        let (naturalSize, transform, frameRate) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
-        let duration = try await asset.load(.duration)
-        let rotated = CGRect(origin: .zero, size: naturalSize).applying(transform)
-        self.asset = asset
-        self.info = SourceInfo(
-            duration: Time(seconds: duration.seconds),
-            pixelSize: PixelSize(width: Int(abs(rotated.width).rounded()), height: Int(abs(rotated.height).rounded())),
-            nominalFrameRate: Double(frameRate)
-        )
     }
 
     public func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {

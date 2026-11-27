@@ -284,7 +284,7 @@ final class AppModel {
             do {
                 try await export(to: url)
             } catch {
-                errorMessage = "Export failed: \(error)"
+                errorMessage = "Export failed: \(Self.words(for: error))"
             }
         }
     }
@@ -344,9 +344,16 @@ extension AppModel {
             do {
                 try await open(url)
             } catch {
-                errorMessage = "Cannot open \(url.lastPathComponent): \(error)"
+                errorMessage = Self.words(for: error)
             }
         }
+    }
+
+    /// What went wrong, in words to show. Muto's own errors describe themselves in a sentence; an error of the system's is a class,
+    /// which prints as its domain and codes, so its failure reason is shown.
+    static func words(for error: any Error) -> String {
+        guard type(of: error) is AnyClass else { return "\(error)" }
+        return (error as NSError).localizedFailureReason ?? error.localizedDescription
     }
 
     func chooseSource() {
