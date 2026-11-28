@@ -40,7 +40,8 @@ struct SettingsPanel: View {
         .onDisappear { model.isTyping = false }
     }
 
-    /// A thumbnail of the output, which is dragged out of the window to put the GIF somewhere else, and the output's size.
+    /// A thumbnail of the output, which is dragged out of the window to put the GIF somewhere else, the output's size,
+    /// and a button that copies the GIF.
     private var footer: some View {
         HStack(spacing: 10) {
             if let image = model.previewImage {
@@ -52,9 +53,13 @@ struct SettingsPanel: View {
                     .onDrag { model.outputItemProvider() }
                     .help("Drag the GIF to a folder or another app")
             }
-            Text(model.measureSummary)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+            VStack(alignment: .leading, spacing: 6) {
+                Text(model.measureSummary)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Button("Copy GIF to Clipboard") { model.copyOutput() }
+                    .disabled(model.exportProgress != nil)
+            }
         }
     }
 
