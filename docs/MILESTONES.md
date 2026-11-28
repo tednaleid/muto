@@ -115,6 +115,8 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 ## M12 · Release
 
 - `just bump` and `just retag`, signed and notarised DMG, Homebrew cask. Not before M5 is decided.
+- Built ahead of its turn: `just bump` and `just retag`, the release workflow that signs, notarises and staples a DMG, the app icon, the document types that put Muto under Finder's Open With, and `just install-release`, which installs a release's app into /Applications.
+- Not built, by the owner's decision while the repository is private: the Homebrew cask.
 
 ## Later ideas (not scheduled)
 
