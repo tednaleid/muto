@@ -97,10 +97,10 @@ struct RenderOptionsTests {
         #expect(throws: OptionError.self) { try RenderOptions(loop: "sideways").project() }
     }
 
-    @Test("the default output sits beside the source with -edited added to its name")
+    @Test("the default output sits beside the source with -muto added to its name")
     func defaultOutput() {
         let source = URL(fileURLWithPath: "/Users/me/clips/deploy demo.mp4")
-        #expect(defaultOutputURL(forSource: source, fileExtension: "gif").path == "/Users/me/clips/deploy demo-edited.gif")
+        #expect(defaultOutputURL(forSource: source, fileExtension: "gif").path == "/Users/me/clips/deploy demo-muto.gif")
     }
 
     @Test("a caption is written start:end:text, and its text may hold colons")

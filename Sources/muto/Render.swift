@@ -12,7 +12,7 @@ struct Render: AsyncParsableCommand {
     @Argument(help: "The video or GIF to read.")
     var source: String
 
-    @Option(name: [.short, .long], help: "Where to write. Defaults to <source name>-edited.gif beside the source.")
+    @Option(name: [.short, .long], help: "Where to write. Defaults to <source name>-muto.gif beside the source.")
     var output: String?
 
     @Option(help: "The part to keep, as start:end in seconds. Either side may be omitted.")

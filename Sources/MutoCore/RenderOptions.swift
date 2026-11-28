@@ -141,6 +141,6 @@ public struct RenderOptions: Equatable, Sendable {
 }
 
 public func defaultOutputURL(forSource source: URL, fileExtension: String) -> URL {
-    let name = source.deletingPathExtension().lastPathComponent + "-edited"
+    let name = source.deletingPathExtension().lastPathComponent + "-muto"
     return source.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(fileExtension)
 }
