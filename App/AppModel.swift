@@ -28,8 +28,12 @@ final class AppModel {
     private(set) var source: OpenSource?
     private(set) var previewImage: CGImage?
     private(set) var isPlaying = false
+    /// 0 to 1 while an export encodes.
+    private var encodingExportProgress: Double?
+    /// Whether an export waits for the encoded output that is already being made.
+    private var exportAwaitsEncoding = false
     /// 0 to 1 while an export runs.
-    private(set) var exportProgress: Double?
+    var exportProgress: Double? { exportAwaitsEncoding ? outputMeasure.encodingProgress ?? 0 : encodingExportProgress }
     var errorMessage: String?
     /// A subtitle file found beside the source just opened, until the offer to import it is answered.
     var subtitleOffer: URL?
@@ -282,20 +286,23 @@ final class AppModel {
     /// Writes the current edit to `url`, replacing any file there. The caller has confirmed the destination.
     func export(to url: URL) async throws {
         guard let source, let plan = try plan() else { return }
-        if let encoded = outputMeasure.encodedOutput(of: source.editor.project) {
+        exportAwaitsEncoding = true
+        let encoded = await outputMeasure.encodedOutputWhenReady(of: source.editor.project)
+        exportAwaitsEncoding = false
+        if let encoded {
             try encoded.write(to: url)
             return
         }
         setPlaying(false)
-        exportProgress = 0
-        defer { exportProgress = nil }
+        encodingExportProgress = 0
+        defer { encodingExportProgress = nil }
         let quality = source.editor.project.quality
         let renderer = source.renderer
         try await Task.detached {
             try await MutoCore.export(plan, quality: quality, renderer: renderer, encoder: WholeFileEncoder(MutoGIFEncoder()), to: url) { done, total in
                 // A report can arrive after the export has ended; it must not bring the progress bar back.
                 Task { @MainActor in
-                    if self.exportProgress != nil { self.exportProgress = Double(done) / Double(total) }
+                    if self.encodingExportProgress != nil { self.encodingExportProgress = Double(done) / Double(total) }
                 }
             }
         }.value
