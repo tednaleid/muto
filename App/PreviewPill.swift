@@ -1,5 +1,5 @@
 // ABOUTME: The pill in the preview's corner that says whether the source's frames or the encoded GIF's are on show.
-// ABOUTME: A click asks for the other. It fades after its status changes and returns when the pointer moves over the preview.
+// ABOUTME: A click asks for the other. It fades after its status changes, returns when the pointer moves, and says when the GIF is copied.
 
 import SwiftUI
 
@@ -15,6 +15,8 @@ struct PreviewPill: View {
     /// Changes each time the pointer moves over the preview.
     let pointerMoves: Int
     @State private var isShown = true
+    /// Said in place of the status until the pill next fades or its status changes.
+    @State private var notice: String?
     @State private var fades: Task<Void, Never>?
 
     /// How long the pill stays on show before it fades, and how long the fade takes.
@@ -25,7 +27,7 @@ struct PreviewPill: View {
         Button {
             model.wantsExactPreview.toggle()
         } label: {
-            Text(label)
+            Text(notice ?? label)
                 .font(.callout.weight(.medium))
                 .monospacedDigit()
                 .padding(.horizontal, 10)
@@ -36,7 +38,14 @@ struct PreviewPill: View {
         .buttonStyle(.plain)
         .opacity(isShown ? 1 : 0)
         .onAppear(perform: show)
-        .onChange(of: status) { show() }
+        .onChange(of: status) {
+            notice = nil
+            show()
+        }
+        .onChange(of: model.copiedOutputs) {
+            notice = "GIF copied to clipboard"
+            show()
+        }
         .onChange(of: pointerMoves) { show() }
         .help(model.wantsExactPreview ? "Show the source's frames, which play without the GIF's rounded frame times" : "Show the encoded GIF, as the exported file plays")
     }
@@ -62,11 +71,14 @@ struct PreviewPill: View {
     private func show() {
         withAnimation(.easeOut(duration: 0.1)) { isShown = true }
         fades?.cancel()
-        guard status != .encoding else { return }
+        guard status != .encoding || notice != nil else { return }
         fades = Task {
             try? await Task.sleep(for: Self.linger)
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: Self.fade)) { isShown = false }
+            try? await Task.sleep(for: .seconds(Self.fade))
+            guard !Task.isCancelled else { return }
+            notice = nil
         }
     }
 }

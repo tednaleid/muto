@@ -22,6 +22,7 @@ extension AppModel {
                 let pasteboard = NSPasteboard.general
                 pasteboard.clearContents()
                 pasteboard.setData(data, forType: NSPasteboard.PasteboardType(UTType.gif.identifier))
+                copiedOutputs += 1
             } catch {
                 errorMessage = "Copy failed: \(Self.words(for: error))"
             }

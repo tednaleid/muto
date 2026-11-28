@@ -35,6 +35,8 @@ final class AppModel {
     /// 0 to 1 while an export runs.
     var exportProgress: Double? { exportAwaitsEncoding ? outputMeasure.encodingProgress ?? 0 : encodingExportProgress }
     var errorMessage: String?
+    /// Counts the outputs put on the clipboard.
+    var copiedOutputs = 0
     /// A subtitle file found beside the source just opened, until the offer to import it is answered.
     var subtitleOffer: URL?
     /// Whether the source's sound is heard during playback, and how loud from 0 to 1. Kept between launches.
