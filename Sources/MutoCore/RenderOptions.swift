@@ -84,8 +84,10 @@ public struct RenderOptions: Equatable, Sendable {
         self.scale = scale
     }
 
-    public func project() throws(OptionError) -> Project {
-        var project = Project()
+    /// `base` with what the options name changed. A width, height or scale replaces all three of the base's, since they
+    /// are one choice, and captions replace the base's.
+    public func project(over base: Project = Project()) throws(OptionError) -> Project {
+        var project = base
         if trim != nil, !segments.isEmpty {
             throw OptionError(description: "give --trim or --segment, not both")
         }
@@ -113,16 +115,26 @@ public struct RenderOptions: Equatable, Sendable {
         if let quality {
             project.quality = quality
         }
-        project.crop = try crop.map { text throws(OptionError) in try parseCrop(text) }
-        project.width = width
-        project.height = height
-        project.scale = scale
+        try setFrame(of: &project)
         try addCaptions(to: &project)
         return project
     }
 
+    private func setFrame(of project: inout Project) throws(OptionError) {
+        if let crop {
+            project.crop = try parseCrop(crop)
+        }
+        if width != nil || height != nil || scale != nil {
+            project.width = width
+            project.height = height
+            project.scale = scale
+        }
+    }
+
     private func addCaptions(to project: inout Project) throws(OptionError) {
-        project.captions = try subtitles + captions.map { text throws(OptionError) in try parseCaption(text) }
+        if !subtitles.isEmpty || !captions.isEmpty {
+            project.captions = try subtitles + captions.map { text throws(OptionError) in try parseCaption(text) }
+        }
         if let captionSize {
             project.captionStyle.size = captionSize
         }
@@ -138,6 +150,11 @@ public struct RenderOptions: Equatable, Sendable {
             project.captionStyle.y = y
         }
     }
+}
+
+/// Where the source named in a project file is: at its path when that is absolute, and otherwise from the file's folder.
+public func sourceURL(named source: String, inProjectFileAt file: URL) -> URL {
+    URL(fileURLWithPath: source, relativeTo: file.deletingLastPathComponent()).standardizedFileURL
 }
 
 public func defaultOutputURL(forSource source: URL, fileExtension: String) -> URL {

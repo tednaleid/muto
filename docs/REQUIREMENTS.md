@@ -138,11 +138,11 @@ Binary name `muto`. The CLI is a thin shell over Core and Adapters; it must not 
 muto render <source> [-o <output>] [--project <file>] [options]
 muto plan   <source> [--project <file>] [options] [--json]
 muto info   <source> [--json]
-muto init   <source>            # print a project file with defaults for this source
+muto init   <source>            # print a project file with defaults for this source, naming it by its whole path
 ```
 
 - `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop none|forever|palindrome`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--format`, `--encoder`, `--overwrite`. `--estimate` prints an estimate of the output's size in bytes and writes no output.
-- Precedence: built-in defaults < project file < command-line flags.
+- Precedence: built-in defaults < project file < command-line flags. A flag changes what it names and leaves the rest of the project file's edit. A width, height or scale flag replaces all three of the file's, since they are one choice, and caption or subtitle flags replace the file's captions.
 - With `--project` and no `<source>`, use the `source` named in the project file, resolved relative to that file.
 - Default output path: `<source name>-muto.<ext>` beside the source. Refuse to overwrite unless `--overwrite`.
 - `plan` prints the render plan without decoding frames beyond what is needed for source facts. `--json` output is stable.
@@ -174,4 +174,4 @@ muto init   <source>            # print a project file with defaults for this so
 - Before any public release, check the name "Muto" for conflicts (Homebrew, App Store, GitHub, trademark register).
 - Encoder default and licence position, and open source or App Store (milestone M5).
 - The whole-number divisor ceiling for the default frame rate (milestone M2).
-- TOML or JSON for the project file, and its file name (milestone M10).
+- The project file's name (milestone M10). The file is TOML.

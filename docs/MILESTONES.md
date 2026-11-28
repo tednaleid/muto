@@ -107,7 +107,8 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 
 ## M10 · Project file
 
-- Owner decision: TOML or JSON.
+- Owner decision: TOML or JSON. Decided: TOML, with a reader and writer of our own in Core, since no dependency was wanted for it. Still open: the file's name.
+- Built: reading and writing a project file in Core (`decodeProjectFile`, `encodeProjectFile`), with every problem reported at once by key path; `--project` on `muto render` and `muto plan`, with flags changing what they name; `muto plan`, with `--json` for the whole plan; `muto init`. Checked with the CLI on `meme1.mp4`: a project file and the same edit given as flags print the same plan as JSON, byte for byte. Not built: Save and Open in the app.
 - Save and open a project (F17); `--project` in the CLI; `muto init` and `muto plan`.
 
 **Done when:** an edit saved from the app renders to an identical plan from the CLI.

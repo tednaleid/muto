@@ -134,6 +134,46 @@ struct RenderOptionsTests {
         #expect(try options.project().captions.map(\.text) == ["From the file", "One"])
     }
 
+    @Test("options given over a project change what they name and leave the rest")
+    func overAProject() throws {
+        let base = Project(
+            segments: [TimeRange(start: .zero, end: Time(seconds: 2))], speed: 2, crop: PixelRect(x: 0, y: 0, width: 100, height: 50),
+            captions: [Caption(text: "kept", range: TimeRange(start: .zero, end: Time(seconds: 1)))],
+            captionStyle: CaptionStyle(size: 0.2), fps: .fixed(10), loop: .palindrome, quality: 50, width: 80
+        )
+        #expect(try RenderOptions().project(over: base) == base)
+        var options = RenderOptions(trim: "1:3", quality: 70)
+        options.captionColor = "#FF0000"
+        var expected = base
+        expected.segments = [TimeRange(start: Time(seconds: 1), end: Time(seconds: 3))]
+        expected.quality = 70
+        expected.captionStyle.color = "#FF0000"
+        #expect(try options.project(over: base) == expected)
+    }
+
+    @Test("a width, height or scale given over a project replaces all three of the project's")
+    func sizeOverAProject() throws {
+        let base = Project(width: 80, height: 40)
+        #expect(try RenderOptions(scale: 0.5).project(over: base) == Project(scale: 0.5))
+        #expect(try RenderOptions(height: 20).project(over: Project(scale: 0.5)) == Project(height: 20))
+    }
+
+    @Test("captions given over a project replace the project's")
+    func captionsOverAProject() throws {
+        let base = Project(captions: [Caption(text: "old", range: TimeRange(start: .zero, end: Time(seconds: 1)))])
+        var options = RenderOptions()
+        options.captions = ["0:1:new"]
+        #expect(try options.project(over: base).captions.map(\.text) == ["new"])
+    }
+
+    @Test("a source named in a project file is found from the file's folder, unless its path is absolute")
+    func sourceBesideProjectFile() {
+        let file = URL(fileURLWithPath: "/Users/me/edits/demo.toml")
+        #expect(sourceURL(named: "clips/demo.mp4", inProjectFileAt: file).path == "/Users/me/edits/clips/demo.mp4")
+        #expect(sourceURL(named: "../demo.mp4", inProjectFileAt: file).path == "/Users/me/demo.mp4")
+        #expect(sourceURL(named: "/Volumes/media/demo.mp4", inProjectFileAt: file).path == "/Volumes/media/demo.mp4")
+    }
+
     @Test("a caption position that is not two numbers is rejected", arguments: ["0.5", "a,b", "0.1,0.2,0.3"])
     func notAPosition(text: String) {
         var options = RenderOptions()
