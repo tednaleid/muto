@@ -44,8 +44,9 @@ struct PreviewPill: View {
     /// Unasked, the encoding is made for the size readout. Asked for, it is waited for.
     private var status: Status {
         if model.showsExactPreview { return .gif }
-        guard model.outputMeasure.encodingProgress != nil else { return .source }
-        return model.wantsExactPreview ? .encoding : .estimating
+        let measure = model.outputMeasure
+        if model.wantsExactPreview, measure.encodingProgress != nil { return .encoding }
+        return measure.isEstimating || measure.encodingProgress != nil ? .estimating : .source
     }
 
     private var label: String {

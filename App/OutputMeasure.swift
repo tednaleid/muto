@@ -23,6 +23,8 @@ final class OutputMeasure {
     private var encoded: Data?
     /// How much of the encoding is done, 0 to 1, from when it is asked for until it ends or is stopped.
     private(set) var encodingProgress: Double?
+    /// Whether the estimate is being worked out.
+    private(set) var isEstimating = false
     /// Called when the encoded output of `project` has been made.
     var onEncoded: () -> Void = {}
     /// Whether the encoded output is required. It is then made whatever its size.
@@ -48,6 +50,7 @@ final class OutputMeasure {
         renderer = nil
         encoded = nil
         encodingProgress = nil
+        isEstimating = false
         isRequired = false
     }
 
@@ -75,6 +78,7 @@ final class OutputMeasure {
 
     /// Estimates the export and encodes it, side by side. Whichever ends first is shown: the encoded output
     /// stops the estimate, and an estimate over the limit for encoding without being asked stops the encoding.
+    /// An output that is very likely over that limit is not encoded until its estimate says it is within it.
     func measure(_ project: Project, plan: RenderPlan?, renderer: any FrameRenderer) {
         estimation?.cancel()
         encoding?.cancel()
@@ -86,11 +90,17 @@ final class OutputMeasure {
         isCurrent = false
         encoded = nil
         encodingProgress = nil
+        isEstimating = false
         isRequired = false
         guard let plan else { return }
-        encode(plan, of: project, renderer: renderer, after: Self.delay)
         // A plan of few frames is estimated by encoding it whole, which the encoding does already.
-        guard isSampled(frameCount: forwardFrameCount(of: plan), sampling: .standard) else { return }
+        let isSampled = isSampled(frameCount: forwardFrameCount(of: plan), sampling: .standard)
+        // The likely size: the last one, scaled by what the edit did, or failing that a rough one from the frames and pixels.
+        if !isSampled || encodesInBackground(estimatedBytes: bytes ?? roughBytes(of: plan)) {
+            encode(plan, of: project, renderer: renderer, after: Self.delay)
+        }
+        guard isSampled else { return }
+        isEstimating = true
         estimation = Task.detached(priority: .utility) { [weak self] in
             try? await Task.sleep(for: Self.delay)
             guard !Task.isCancelled else { return }
@@ -124,11 +134,15 @@ final class OutputMeasure {
 
     /// A result that arrives after the project has changed again is dropped.
     private func show(estimate: Int?, of project: Project) {
-        guard project == self.project, encoded == nil, let estimate else { return }
+        guard project == self.project, encoded == nil else { return }
+        isEstimating = false
+        guard let estimate else { return }
         bytes = estimate
         isExact = false
         isCurrent = true
-        if !encodesInBackground(estimatedBytes: estimate), !isRequired {
+        if encodesInBackground(estimatedBytes: estimate) {
+            if encodingProgress == nil, let plan, let renderer { encode(plan, of: project, renderer: renderer, after: .zero) }
+        } else if !isRequired {
             encoding?.cancel()
             encodingProgress = nil
         }
@@ -146,6 +160,7 @@ final class OutputMeasure {
         encodingProgress = nil
         guard let data else { return }
         estimation?.cancel()
+        isEstimating = false
         encoded = data
         bytes = data.count
         isExact = true

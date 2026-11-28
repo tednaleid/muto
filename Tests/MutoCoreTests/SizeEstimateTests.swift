@@ -199,6 +199,73 @@ struct SizeEstimateTests {
         #expect(full?.count == 16)
     }
 
+    /// Sampling that profiles no more than 40 frames, in chunks of 10.
+    private var chunked: SizeSampling {
+        var sampling = sampling
+        sampling.profileFrameLimit = 40
+        sampling.profileChunk = 10
+        return sampling
+    }
+
+    @Test("a plan within the profile's limit is profiled whole, and a longer one in chunks of consecutive frames from its first to its last")
+    func chunks() {
+        #expect(profileChunks(frameCount: 40, sampling: chunked) == [0..<40])
+        #expect(profileChunks(frameCount: 1000, sampling: chunked) == [0..<10, 330..<340, 660..<670, 990..<1000])
+        #expect(profileChunks(frameCount: 41, sampling: chunked) == [0..<10, 10..<20, 20..<30, 31..<41])
+        #expect(profileChunks(frameCount: 5000, sampling: sampling) == [0..<5000])
+    }
+
+    @Test("in a profile of chunks, a run is the plan's frames around the costly frame of its chunk")
+    func chunkedRuns() {
+        let chunks = [0..<10, 330..<340, 660..<670, 990..<1000]
+        var costs = Array(repeating: 0, count: 40)
+        costs[25] = 100
+        #expect(sampleRuns(frameCosts: costs, chunks: chunks, sampling: chunked) == runs([662..<667], shares: [5]))
+    }
+
+    @Test("a run stays within its chunk, and the cost of the jump to a chunk, which its first frames carry, places nothing")
+    func chunkEdges() {
+        let chunks = [0..<10, 330..<340, 660..<670, 990..<1000]
+        var costs = Array(repeating: 0, count: 40)
+        costs[19] = 100
+        costs[20] = 9000
+        costs[21] = 9000
+        #expect(sampleRuns(frameCosts: costs, chunks: chunks, sampling: chunked) == runs([335..<340], shares: [5]))
+    }
+
+    @Test("a profile of one chunk places its runs as a whole profile does")
+    func oneChunk() {
+        var costs = [9000] + Array(repeating: 0, count: 99)
+        costs[40] = 100
+        costs[80] = 900
+        #expect(sampleRuns(frameCosts: costs, chunks: [0..<100], sampling: sampling) == sampleRuns(frameCosts: costs, sampling: sampling))
+    }
+
+    @Test("a plan longer than the profile's limit is read at the profile's size only in its chunks, and is estimated as well")
+    func chunkedEstimate() async throws {
+        let plan = try MutoCore.plan(Project(fps: 10), source: source, timing: .gif)
+        let renderer = RecordingRenderer(info: source)
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let bytes = try await estimateSize(of: plan, quality: 90, renderer: renderer, encoder: SizedEncoder(), scratch: scratch, sampling: chunked)
+
+        #expect(bytes == SizedEncoder.bytes(frameCount: 100, size: plan.outputSize))
+        let profile = try #require(renderer.readerRequests.first { $0.first?.size == PixelSize(width: 16, height: 8) })
+        let chunkFrames = [0..<10, 30..<40, 60..<70, 90..<100].flatMap { Array($0) }
+        #expect(profile.prefix(40).map(\.time) == chunkFrames.map { plan.frames[$0].sourceTime })
+        // After the chunks, the runs: five frames each, every one a frame of a chunk.
+        let runTimes = profile.dropFirst(40).map(\.time)
+        #expect(!runTimes.isEmpty && runTimes.count % 5 == 0)
+        #expect(runTimes.allSatisfy { time in chunkFrames.contains { plan.frames[$0].sourceTime == time } })
+    }
+
+    @Test("a rough size is the plan's frames and pixels at what a pixel of a quiet clip comes to")
+    func rough() throws {
+        let plan = try MutoCore.plan(Project(fps: 10), source: source, timing: .gif)
+        #expect(roughBytes(of: plan) == Int(100 * 64 * 32 * quietBytesPerPixel))
+    }
+
     @Test("a palindrome is measured on its forward frames, and its backward frames cost the same")
     func palindrome() async throws {
         let plan = try MutoCore.plan(Project(fps: 10, loop: .palindrome), source: source, timing: .gif)
