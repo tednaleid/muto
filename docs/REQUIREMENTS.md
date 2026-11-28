@@ -69,7 +69,7 @@ A design canvas with mockups exists at https://claude.ai/artifact/AiiL8pNhREao42
 One window per source, dark appearance, top to bottom:
 
 1. **Title bar:** file name centred; source facts on the right (pixel size, frame rate, duration).
-2. **Preview:** fills all remaining space. A small status pill in its top-left corner reads "Exact preview" or "Draft preview", with "· encoding…" after it while the output is encoded. A click on it switches between the two.
+2. **Preview:** fills all remaining space. A small status pill in its top-left corner reads "GIF preview" while the exact preview is on show and "Source preview" while the draft is. While the output is encoded it reads "Source preview · estimating GIF size", or "Source preview · encoding GIF 61%" when the exact preview has been asked for. A click on it switches between the two.
 3. **Toolbar** (one slim row):
    - Left: tools. Select (A), Blade (B), Crop (C), Text (T). The active tool is highlighted.
    - Centre: play/pause and a monospaced timecode "current / total".
@@ -109,10 +109,10 @@ Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle ·
 
 The viewer shows the real output when asked to, so there is no separate export preview. The draft preview and the export pull frames through the same path, so they cannot disagree. Which of the two is on show is the user's choice, made with the pill: the draft plays more evenly than the output and has all its colours, so a switch made for the user would change how the picture looks and moves a few seconds after every edit.
 
-1. **Draft (instant).** Any edit is reflected immediately by showing source frames according to the current render plan, at reduced size: segments, speed, output frame rate, loop mode, crop, viewport and captions are all visible live. The pill reads "Draft preview".
+1. **Draft (instant).** Any edit is reflected immediately by showing source frames according to the current render plan, at reduced size: segments, speed, output frame rate, loop mode, crop, viewport and captions are all visible live. The pill reads "Source preview".
    Playback shows the plan's frames without the format's rounding of delays, in step with the screen's refresh: a source at 30 frames a second plays evenly, where the GIF made from it mixes delays of 3 and 4 centiseconds and plays with a slight judder. Only the exact preview shows that.
 2. **Background encode.** After settings have been stable for a short debounce, the app encodes the full output in the background with the current settings. Any edit cancels and restarts it.
-3. **Exact.** When the encode finishes, the size readout shows the true size and the encoded bytes are kept in memory. If the exact preview has been asked for, the viewer switches to the decoded frames of the encoded output, played with the output's own delays, and the pill reads "Exact preview". An edit puts the draft back on show until the new output is encoded. The choice lasts until the pill is clicked again or another source is opened. The crop tool shows the whole source frame, which is always the draft.
+3. **Exact.** When the encode finishes, the size readout shows the true size and the encoded bytes are kept in memory. If the exact preview has been asked for, the viewer switches to the decoded frames of the encoded output, played with the output's own delays, and the pill reads "GIF preview". An edit puts the draft back on show until the new output is encoded. The choice lasts until the pill is clicked again or another source is opened. The crop tool shows the whole source frame, which is always the draft.
 4. **Export…** If an exact result exists, open the save panel at once and write those bytes. If not, the Export button becomes a progress indicator until the encode finishes, then the save panel opens. The save panel suggests the source's folder and the name `<source name>-edited.<ext>`, with a number appended if that exists. Never overwrite without the save panel's own confirmation.
 5. **Copy** and **drag-out** use the same bytes and wait in the same way.
 

@@ -1,5 +1,5 @@
-// ABOUTME: The pill in the preview's corner that says whether the draft or the encoded output is on show.
-// ABOUTME: A click asks for the other one; the exact preview comes on when the output has been encoded.
+// ABOUTME: The pill in the preview's corner that says whether the source's frames or the encoded GIF's are on show.
+// ABOUTME: A click asks for the other; the GIF's frames come on when the output has been encoded.
 
 import SwiftUI
 
@@ -19,14 +19,14 @@ struct PreviewPill: View {
                 .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
-        .help(model.wantsExactPreview ? "Show the draft, which plays without the output's rounded frame times" : "Show the encoded output, as the exported file plays")
+        .help(model.wantsExactPreview ? "Show the source's frames, which play without the GIF's rounded frame times" : "Show the encoded GIF, as the exported file plays")
     }
 
     private var label: String {
-        if model.showsExactPreview { return "Exact preview" }
-        guard let progress = model.outputMeasure.encodingProgress else { return "Draft preview" }
-        // The encoding is waited for only when the exact preview has been asked for, and then how far it has got is worth showing.
-        guard model.wantsExactPreview else { return "Draft preview \u{00B7} encoding\u{2026}" }
-        return "Draft preview \u{00B7} encoding \(Int((progress * 100).rounded(.down)))%"
+        if model.showsExactPreview { return "GIF preview" }
+        guard let progress = model.outputMeasure.encodingProgress else { return "Source preview" }
+        // Unasked, the encoding is made for the size readout. Asked for, it is waited for, and how far it has got is worth showing.
+        guard model.wantsExactPreview else { return "Source preview \u{00B7} estimating GIF size" }
+        return "Source preview \u{00B7} encoding GIF \(Int((progress * 100).rounded(.down)))%"
     }
 }
