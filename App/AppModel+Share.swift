@@ -14,14 +14,26 @@ extension AppModel {
         return (measure.isExact ? "" : "\u{2248} ") + Int64(bytes).formatted(.byteCount(style: .file)) + (measure.isCurrent ? "" : "\u{2026}")
     }
 
-    /// Puts the encoded output on the clipboard as a GIF.
+    /// Where the file of the copied output is kept. It holds one file, that of the last copy.
+    private static let copiedOutputFolder = FileManager.default.temporaryDirectory.appendingPathComponent("muto-copied")
+
+    /// Puts the encoded output on the clipboard, as a GIF's bytes and as a file: an app that takes a pasted picture's
+    /// bytes makes a still picture of them, where a pasted file stays the GIF it is.
     func copyOutput() {
         Task {
             do {
-                guard let data = try await outputData() else { return }
+                guard let source, let data = try await outputData() else { return }
+                let folder = Self.copiedOutputFolder
+                try? FileManager.default.removeItem(at: folder)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let file = folder.appendingPathComponent(defaultOutputURL(forSource: source.url, fileExtension: "gif").lastPathComponent)
+                try data.write(to: file)
+                let item = NSPasteboardItem()
+                item.setString(file.absoluteString, forType: .fileURL)
+                item.setData(data, forType: NSPasteboard.PasteboardType(UTType.gif.identifier))
                 let pasteboard = NSPasteboard.general
                 pasteboard.clearContents()
-                pasteboard.setData(data, forType: NSPasteboard.PasteboardType(UTType.gif.identifier))
+                pasteboard.writeObjects([item])
                 copiedOutputs += 1
             } catch {
                 errorMessage = "Copy failed: \(Self.words(for: error))"
