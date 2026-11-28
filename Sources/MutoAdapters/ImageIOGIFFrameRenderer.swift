@@ -9,7 +9,8 @@ import UniformTypeIdentifiers
 
 public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
     public let info: SourceInfo
-    private let url: URL
+    /// Opens the GIF afresh, for a decoder that keeps its own place in it.
+    private let openSource: @Sendable () -> CGImageSource?
     /// The source time at which each frame starts to be displayed.
     private let frameStarts: [Double]
     /// Decodes the frames asked for one at a time, in any order.
@@ -22,14 +23,23 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
     private static let startTolerance = 1e-6
 
     /// Reads the size and every frame's delay. No frame is decoded.
-    public init(url: URL) throws {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+    public convenience init(url: URL) throws {
+        try self.init(failure: .notAGIF(url)) { CGImageSourceCreateWithURL(url as CFURL, nil) }
+    }
+
+    /// The same for a GIF held in memory.
+    public convenience init(data: Data) throws {
+        try self.init(failure: .notGIFData) { CGImageSourceCreateWithData(data as CFData, nil) }
+    }
+
+    private init(failure: SourceError, openSource: @escaping @Sendable () -> CGImageSource?) throws {
+        guard let source = openSource(),
               CGImageSourceGetType(source) as String? == UTType.gif.identifier,
               CGImageSourceGetCount(source) > 0,
               let first = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = first[kCGImagePropertyPixelWidth] as? Int,
               let height = first[kCGImagePropertyPixelHeight] as? Int
-        else { throw SourceError.notAGIF(url) }
+        else { throw failure }
 
         let delays = (0..<CGImageSourceGetCount(source)).map { index -> Double in
             let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
@@ -38,7 +48,7 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
             return stored < Self.shortestHonouredDelay ? Self.delayShownForShorter : stored
         }
         let duration = delays.reduce(0, +)
-        self.url = url
+        self.openSource = openSource
         self.decoder = GIFDecoder(source: source)
         self.frameStarts = delays.indices.map { delays[..<$0].reduce(0, +) }
         self.info = SourceInfo(
@@ -56,7 +66,7 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
     /// A reader with a decoder of its own, so that frames asked of the renderer or of another reader
     /// do not send it back to the start of the file.
     public func makeSequentialReader() -> any SequentialFrameReader {
-        let own = CGImageSourceCreateWithURL(url as CFURL, nil).map { GIFDecoder(source: $0) }
+        let own = openSource().map { GIFDecoder(source: $0) }
         return Reader(renderer: self, decoder: own ?? decoder)
     }
 

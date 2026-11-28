@@ -52,7 +52,7 @@ IDs are for reference in milestones.
 ### Feedback
 
 - **F13 Size estimate** shown at all times, updating as settings change, replaced by the exact size once a full encode of the current settings has finished.
-- **F14 Exact preview.** The main viewer shows the real encoded output once it is ready (section 5).
+- **F14 Exact preview.** The main viewer shows the real encoded output when the user asks for it and it is ready (section 5).
 
 ### Export
 
@@ -69,7 +69,7 @@ A design canvas with mockups exists at https://claude.ai/artifact/AiiL8pNhREao42
 One window per source, dark appearance, top to bottom:
 
 1. **Title bar:** file name centred; source facts on the right (pixel size, frame rate, duration).
-2. **Preview:** fills all remaining space. A small status pill in its top-left corner reads "Exact preview" or "Draft preview · encoding…".
+2. **Preview:** fills all remaining space. A small status pill in its top-left corner reads "Exact preview" or "Draft preview", with "· encoding…" after it while the output is encoded. A click on it switches between the two.
 3. **Toolbar** (one slim row):
    - Left: tools. Select (A), Blade (B), Crop (C), Text (T). The active tool is highlighted.
    - Centre: play/pause and a monospaced timecode "current / total".
@@ -107,16 +107,16 @@ Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle ·
 
 ## 5. Preview and export model
 
-The viewer converges on the real output, so there is no separate export preview. The draft preview and the export pull frames through the same path, so they cannot disagree.
+The viewer shows the real output when asked to, so there is no separate export preview. The draft preview and the export pull frames through the same path, so they cannot disagree. Which of the two is on show is the user's choice, made with the pill: the draft plays more evenly than the output and has all its colours, so a switch made for the user would change how the picture looks and moves a few seconds after every edit.
 
 1. **Draft (instant).** Any edit is reflected immediately by showing source frames according to the current render plan, at reduced size: segments, speed, output frame rate, loop mode, crop, viewport and captions are all visible live. The pill reads "Draft preview".
    Playback shows the plan's frames without the format's rounding of delays, in step with the screen's refresh: a source at 30 frames a second plays evenly, where the GIF made from it mixes delays of 3 and 4 centiseconds and plays with a slight judder. Only the exact preview shows that.
 2. **Background encode.** After settings have been stable for a short debounce, the app encodes the full output in the background with the current settings. Any edit cancels and restarts it.
-3. **Exact.** When the encode finishes, the viewer switches to playing the decoded frames of the encoded output, the pill reads "Exact preview", and the size readout shows the true size. The encoded bytes are kept in memory.
+3. **Exact.** When the encode finishes, the size readout shows the true size and the encoded bytes are kept in memory. If the exact preview has been asked for, the viewer switches to the decoded frames of the encoded output, played with the output's own delays, and the pill reads "Exact preview". An edit puts the draft back on show until the new output is encoded. The choice lasts until the pill is clicked again or another source is opened. The crop tool shows the whole source frame, which is always the draft.
 4. **Export…** If an exact result exists, open the save panel at once and write those bytes. If not, the Export button becomes a progress indicator until the encode finishes, then the save panel opens. The save panel suggests the source's folder and the name `<source name>-edited.<ext>`, with a number appended if that exists. Never overwrite without the save panel's own confirmation.
 5. **Copy** and **drag-out** use the same bytes and wait in the same way.
 
-The background encode and the estimate of section 6 start together. Whichever ends first is shown: an encode that ends first stops the estimate, and an estimate of more than 50 MB stops the encode. Above that size a full background encode is too slow and memory-hungry, so the estimate is kept and the exact preview is made on demand (a button). Encoding takes about a second for each 5 MB of output, whatever the output's length and size in pixels, so the estimate is the measure of how long the encode would take.
+The background encode and the estimate of section 6 start together. Whichever ends first is shown: an encode that ends first stops the estimate, and an estimate of more than 50 MB stops the encode. Above that size a full background encode is too slow and memory-hungry, so the estimate is kept and the output is encoded only when it is asked for: by a click on the pill for the exact preview, which then shows how far the encode has got, or by Export. Encoding takes about a second for each 5 MB of output, whatever the output's length and size in pixels, so the estimate is the measure of how long the encode would take.
 
 ## 6. Size estimate
 

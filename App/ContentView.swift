@@ -126,6 +126,12 @@ struct ContentView: View {
                 withAnimation(.easeOut(duration: 0.6)) { showsScale = false }
             }
         }
+        .overlay(alignment: .topLeading) {
+            if model.hasSource, model.tool != .crop {
+                PreviewPill(model: model)
+                    .padding(10)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             // The panel would cover part of the frame being cropped.
             if model.showsSettings, model.hasSource, model.tool != .crop {

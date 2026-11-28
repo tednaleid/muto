@@ -74,6 +74,13 @@ struct PlaybackScheduleTests {
         #expect(schedule.frame(from: 0, after: 2000 * 1001.0 / 30000) == 2000)
     }
 
+    @Test("a frame comes on when the frames before it have had their time")
+    func starts() {
+        let schedule = PlaybackSchedule(plan(delays: [0.03, 0.04, 0.03]))
+        #expect(schedule.start(of: 0) == Time(seconds: 0))
+        #expect(abs(schedule.start(of: 2).seconds - 0.07) < 0.000_000_1)
+    }
+
     @Test("a plan without frames has none to show")
     func empty() {
         #expect(PlaybackSchedule(plan(delays: [])).frame(from: 0, after: 0) == nil)

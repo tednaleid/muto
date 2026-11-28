@@ -46,6 +46,10 @@ public struct DevState: Codable, Equatable, Sendable {
     public var sizeBytes: Int?
     public var sizeIsExact = false
     public var sizeIsCurrent = false
+    /// Whether the exact preview has been asked for, whether it is on show, and how far the encoding has got, 0 to 1, while it runs.
+    public var wantsExactPreview = false
+    public var showsExactPreview = false
+    public var encodingProgress: Double?
     public var lastError: String?
 
     public init(

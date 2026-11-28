@@ -52,6 +52,19 @@ private func dominantChannel(_ buffer: PixelBuffer, row: Int? = nil, column: Int
 
 @Suite("ImageIO GIF frame renderer")
 struct ImageIOGIFFrameRendererTests {
+    @Test("a GIF held in memory is read as the same GIF in a file is")
+    func fromData() async throws {
+        let url = try writeGIF([frame(red), frame(green), frame(blue)], delays: [0.1, 0.05, 0.2])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let inFile = try ImageIOGIFFrameRenderer(url: url)
+        let inMemory = try ImageIOGIFFrameRenderer(data: Data(contentsOf: url))
+        #expect(inMemory.info == inFile.info)
+        #expect(dominantChannel(try await inMemory.frame(at: Time(seconds: 0.12), size: size)) == "green")
+        let reader = inMemory.makeSequentialReader()
+        #expect(dominantChannel(try await reader.frame(at: Time(seconds: 0.2), size: size)) == "blue")
+        #expect(throws: SourceError.self) { _ = try ImageIOGIFFrameRenderer(data: Data("not a GIF".utf8)) }
+    }
+
     @Test("source facts come from the file, with each frame's own delay")
     func sourceFacts() throws {
         let url = try writeGIF([frame(red), frame(green), frame(blue)], delays: [0.1, 0.05, 0.2])

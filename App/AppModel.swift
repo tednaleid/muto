@@ -82,6 +82,12 @@ final class AppModel {
 
     /// The size of the export, and the encoded output when there is one.
     let outputMeasure = OutputMeasure()
+    /// Whether the preview is to show the encoded output, which it does once that has been made.
+    var wantsExactPreview = false {
+        didSet { if wantsExactPreview != oldValue { updateExactOutput() } }
+    }
+    /// The encoded output as the preview shows it, while it is wanted and has been made.
+    var exactOutput: ExactOutput?
 
     /// The size of a source frame in pixels.
     /// The size of the frame the output is made from: the crop, or the whole source frame.
@@ -180,6 +186,7 @@ final class AppModel {
         if let source, source.editor.project != outputMeasure.project {
             outputMeasure.measure(source.editor.project, plan: try? source.editor.plan(timing: .gif), renderer: source.renderer)
         }
+        updateExactOutput()
         refreshPreview()
     }
 
@@ -204,8 +211,13 @@ final class AppModel {
         let time = source.editor.playhead
         let crop = previewedCrop
         let captions = previewedCaptions
+        let exact = shownExactOutput
         Task {
-            let frame = try? await source.renderer.cropped(to: crop).captioned(captions).frame(at: time, size: size)
+            let frame = if let exact {
+                try? await exact.renderer.frame(at: exact.outputTime(forSourceTime: time), size: size)
+            } else {
+                try? await source.renderer.cropped(to: crop).captioned(captions).frame(at: time, size: size)
+            }
             let image = try? frame?.makeCGImage()
             // Playback that began while this frame was rendered has shown later ones.
             if let image, self.source?.url == source.url, !isPlaying {
@@ -230,8 +242,9 @@ final class AppModel {
         playback = nil
         isPlaying = false
         source?.sound?.stop()
-        // Playback is timed without the format's rounding of delays, which a screen shows as judder.
-        guard playing, let source, let plan = try? source.editor.plan(timing: TimingModel.gif.playback), !plan.frames.isEmpty,
+        // The draft is timed without the format's rounding of delays, which a screen shows as judder. The encoded output has them.
+        let exact = shownExactOutput
+        guard playing, let source, let plan = exact?.plan ?? (try? source.editor.plan(timing: TimingModel.gif.playback)), !plan.frames.isEmpty,
               let view = NSApp.windows.first(where: { $0.isVisible && !($0 is NSPanel) })?.contentView else {
             // Playback may have skipped the frame at the playhead.
             if wasPlaying { refreshPreview() }
@@ -242,8 +255,9 @@ final class AppModel {
         playingProject = editor.project
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
-        let reader = source.renderer.cropped(to: previewedCrop).captioned(previewedCaptions).makeSequentialReader()
-        let run = PlaybackRun(plan: plan, from: index, reader: reader)
+        let reader = exact?.renderer.makeSequentialReader()
+            ?? source.renderer.cropped(to: previewedCrop).captioned(previewedCaptions).makeSequentialReader()
+        let run = PlaybackRun(plan: plan, from: index, reader: reader, readsOutputTime: exact != nil)
         // Where playback last put the playhead. A playhead somewhere else was moved by the user.
         var placed = editor.playhead
         run.size = { [weak self] in self?.previewPixelSize }
@@ -332,6 +346,8 @@ extension AppModel {
         previewImage = nil
         fittedSize = nil
         outputMeasure.reset()
+        outputMeasure.onEncoded = { [weak self] in self?.updateExactOutput() }
+        wantsExactPreview = false
         editorChanged()
         subtitleOffer = Self.subtitles(beside: url)
     }

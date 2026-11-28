@@ -46,6 +46,9 @@ final class AppDevSurface: DevHTTPSurface {
         state.sizeBytes = model.outputMeasure.bytes
         state.sizeIsExact = model.outputMeasure.isExact
         state.sizeIsCurrent = model.outputMeasure.isCurrent
+        state.wantsExactPreview = model.wantsExactPreview
+        state.showsExactPreview = model.showsExactPreview
+        state.encodingProgress = model.outputMeasure.encodingProgress
         return state
     }
 

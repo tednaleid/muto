@@ -19,6 +19,8 @@ final class PlaybackRun: NSObject {
     private let plan: RenderPlan
     private let schedule: PlaybackSchedule
     private let reader: any SequentialFrameReader
+    /// Whether the reader is asked for a frame by its time in the output, as the encoded output is read, and not by its source time.
+    private let readsOutputTime: Bool
     /// The size to read frames at, which follows the window.
     var size: () -> PixelSize? = { nil }
     /// Puts a frame on show. The time is the source time of the frame shown before it, or nil where playback starts afresh.
@@ -42,10 +44,11 @@ final class PlaybackRun: NSObject {
     private var ready: (index: Int, image: CGImage)?
     private var reading: Int?
 
-    init(plan: RenderPlan, from first: Int, reader: any SequentialFrameReader) {
+    init(plan: RenderPlan, from first: Int, reader: any SequentialFrameReader, readsOutputTime: Bool = false) {
         self.plan = plan
         schedule = PlaybackSchedule(plan)
         self.reader = reader
+        self.readsOutputTime = readsOutputTime
         self.first = first
     }
 
@@ -88,7 +91,7 @@ final class PlaybackRun: NSObject {
     private func read(_ index: Int) {
         guard let size = size() else { return }
         reading = index
-        let time = plan.frames[index].sourceTime
+        let time = readsOutputTime ? schedule.start(of: index) : plan.frames[index].sourceTime
         Task {
             let image = try? await reader.frame(at: time, size: size).makeCGImage()
             guard link != nil else { return }

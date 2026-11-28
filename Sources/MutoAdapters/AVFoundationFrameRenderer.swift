@@ -11,6 +11,8 @@ public enum SourceError: Error, CustomStringConvertible {
     /// The file could not be read as a video at all. `reason` is the system's sentence for why.
     case cannotOpen(URL, reason: String)
     case notAGIF(URL)
+    /// Bytes in memory that were to be read as a GIF.
+    case notGIFData
     case cannotDecodeFrame(Int)
 
     public var description: String {
@@ -18,6 +20,7 @@ public enum SourceError: Error, CustomStringConvertible {
         case .noVideoTrack(let url): "\(url.lastPathComponent) has no video track that can be read"
         case .cannotOpen(let url, let reason): "\(url.lastPathComponent) cannot be opened. \(reason)"
         case .notAGIF(let url): "\(url.lastPathComponent) is not a GIF that can be read"
+        case .notGIFData: "the data is not a GIF that can be read"
         case .cannotDecodeFrame(let index): "frame \(index + 1) of the source cannot be decoded"
         }
     }

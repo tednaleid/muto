@@ -50,6 +50,11 @@ public struct PlaybackSchedule: Sendable {
         return low
     }
 
+    /// When frame `index` comes on, counted from the first frame's start: its place in the output's own time.
+    public func start(of index: Int) -> Time {
+        Time(seconds: starts[index])
+    }
+
     /// The frame that follows `index`: the next, or the first after the last of a plan that loops. Nil at the end of one that does not.
     public func frame(after index: Int) -> Int? {
         if index + 1 < starts.count { return index + 1 }

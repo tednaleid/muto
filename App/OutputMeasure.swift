@@ -20,12 +20,19 @@ final class OutputMeasure {
     private(set) var project: Project?
     /// The encoded output of `project`.
     private var encoded: Data?
-    /// How much of the encoding is done, 0 to 1, while it runs.
+    /// How much of the encoding is done, 0 to 1, from when it is asked for until it ends or is stopped.
     private(set) var encodingProgress: Double?
-    /// Whether the encoded output is waited for. It is then made whatever its size.
-    private var isAwaited = false
+    /// Called when the encoded output of `project` has been made.
+    var onEncoded: () -> Void = {}
+    /// Whether the encoded output is required. It is then made whatever its size.
+    private var isRequired = false
+    /// What the encoding is made from.
+    private var plan: RenderPlan?
+    private var renderer: (any FrameRenderer)?
     private var estimation: Task<Void, Never>?
     private var encoding: Task<Void, Never>?
+    /// Counts the encodings started, so that a report from an earlier one is told from the running one's.
+    private var encodingRun = 0
     /// How long the project must stay unchanged before it is measured.
     private static let delay = Duration.milliseconds(400)
 
@@ -36,9 +43,11 @@ final class OutputMeasure {
         isExact = false
         isCurrent = false
         project = nil
+        plan = nil
+        renderer = nil
         encoded = nil
         encodingProgress = nil
-        isAwaited = false
+        isRequired = false
     }
 
     /// The encoded output, when it has been made for this project.
@@ -46,15 +55,21 @@ final class OutputMeasure {
         project == self.project ? encoded : nil
     }
 
-    /// The encoded output of this project, after waiting for an encoding of it that is still running.
-    /// Nil when there is none: the project has changed, or its encoding was stopped or failed.
+    /// The encoded output of this project, after waiting for its encoding.
+    /// Nil when there is none: the project has changed, or its encoding failed.
     func encodedOutputWhenReady(of project: Project) async -> Data? {
         guard project == self.project else { return nil }
-        if encoded == nil, let encoding {
-            isAwaited = true
-            await encoding.value
-        }
+        requireEncoded()
+        if encoded == nil { await encoding?.value }
         return encodedOutput(of: project)
+    }
+
+    /// Asks for the encoded output whatever its size: an encoding that is running is not stopped by the estimate,
+    /// and one that was stopped starts again.
+    func requireEncoded() {
+        isRequired = true
+        guard encoded == nil, encodingProgress == nil, let project, let plan, let renderer else { return }
+        encode(plan, of: project, renderer: renderer, after: .zero)
     }
 
     /// Estimates the export and encodes it, side by side. Whichever ends first is shown: the encoded output
@@ -63,23 +78,14 @@ final class OutputMeasure {
         estimation?.cancel()
         encoding?.cancel()
         self.project = project
+        self.plan = plan
+        self.renderer = renderer
         isCurrent = false
         encoded = nil
         encodingProgress = nil
-        isAwaited = false
+        isRequired = false
         guard let plan else { return }
-        encoding = Task.detached(priority: .utility) { [weak self] in
-            try? await Task.sleep(for: Self.delay)
-            guard !Task.isCancelled else { return }
-            let file = FileManager.default.temporaryDirectory.appendingPathComponent("muto-encode-\(UUID().uuidString).gif")
-            defer { try? FileManager.default.removeItem(at: file) }
-            let encoder = WholeFileEncoder(MutoGIFEncoder())
-            let written: Void? = try? await export(plan, quality: project.quality, renderer: renderer, encoder: encoder, to: file) { done, total in
-                Task { @MainActor in self?.show(progress: Double(done) / Double(total), of: project) }
-            }
-            guard written != nil, let data = try? Data(contentsOf: file) else { return }
-            await self?.show(encoded: data, of: project)
-        }
+        encode(plan, of: project, renderer: renderer, after: Self.delay)
         // A plan of few frames is estimated by encoding it whole, which the encoding does already.
         guard isSampled(frameCount: forwardFrameCount(of: plan), sampling: .standard) else { return }
         estimation = Task.detached(priority: .utility) { [weak self] in
@@ -95,31 +101,52 @@ final class OutputMeasure {
         }
     }
 
+    private func encode(_ plan: RenderPlan, of project: Project, renderer: any FrameRenderer, after delay: Duration) {
+        encodingRun += 1
+        let run = encodingRun
+        encodingProgress = 0
+        encoding = Task.detached(priority: .utility) { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("muto-encode-\(UUID().uuidString).gif")
+            defer { try? FileManager.default.removeItem(at: file) }
+            let encoder = WholeFileEncoder(MutoGIFEncoder())
+            let written: Void? = try? await export(plan, quality: project.quality, renderer: renderer, encoder: encoder, to: file) { done, total in
+                Task { @MainActor in self?.show(progress: Double(done) / Double(total), ofRun: run) }
+            }
+            let data = written == nil ? nil : try? Data(contentsOf: file)
+            await self?.show(encoded: data, ofRun: run)
+        }
+    }
+
     /// A result that arrives after the project has changed again is dropped.
     private func show(estimate: Int?, of project: Project) {
         guard project == self.project, encoded == nil, let estimate else { return }
         bytes = estimate
         isExact = false
         isCurrent = true
-        if !encodesInBackground(estimatedBytes: estimate), !isAwaited {
+        if !encodesInBackground(estimatedBytes: estimate), !isRequired {
             encoding?.cancel()
             encodingProgress = nil
         }
     }
 
-    /// A report can arrive after the encoding has ended; it must not bring the progress back.
-    private func show(progress: Double, of project: Project) {
-        guard project == self.project, encoded == nil, encoding?.isCancelled == false else { return }
+    /// A report can arrive after the encoding has ended or been stopped; it must not bring the progress back.
+    private func show(progress: Double, ofRun run: Int) {
+        guard run == encodingRun, encodingProgress != nil else { return }
         encodingProgress = progress
     }
 
-    private func show(encoded data: Data, of project: Project) {
-        guard project == self.project else { return }
+    /// The end of an encoding that was not stopped: its output, or nil when it failed.
+    private func show(encoded data: Data?, ofRun run: Int) {
+        guard run == encodingRun, encodingProgress != nil else { return }
+        encodingProgress = nil
+        guard let data else { return }
         estimation?.cancel()
         encoded = data
-        encodingProgress = nil
         bytes = data.count
         isExact = true
         isCurrent = true
+        onEncoded()
     }
 }
