@@ -10,7 +10,8 @@ import Observation
 @MainActor
 @Observable
 final class OutputMeasure {
-    /// The size of the export in bytes. It stays on show while a newer one is worked out.
+    /// The size of the export in bytes. While a newer one is worked out, it is the last one scaled by what the edit did
+    /// to the number of frames and their size.
     private(set) var bytes: Int?
     /// Whether `bytes` is the size of the encoded output, not an estimate.
     private(set) var isExact = false
@@ -78,8 +79,10 @@ final class OutputMeasure {
         estimation?.cancel()
         encoding?.cancel()
         self.project = project
+        if let bytes, let old = self.plan, let plan { self.bytes = rescaledBytes(bytes, from: old, to: plan) }
         self.plan = plan
         self.renderer = renderer
+        isExact = false
         isCurrent = false
         encoded = nil
         encodingProgress = nil

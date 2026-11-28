@@ -126,6 +126,7 @@ Encoded size is content-dependent and non-linear, and a few runs of frames taken
 - A palindrome is measured on its forward frames; its backward frames show the same pictures and are counted at the same cost.
 - A plan of few frames is encoded whole, and its estimate is exact.
 - Present it as approximate ("≈ 2.0 MB"). Replace it with the exact size when the background encode completes.
+- While an edit's size is being measured, show the size before the edit scaled by what the edit did to the number of frames and the pixels in each, as approximate and followed by an ellipsis ("≈ 3.0 MB…"): a clip made half as long again shows half as much again at once.
 - Choosing the runs and the arithmetic are pure functions in Core with unit tests; the encodes run through the `Encoder` port.
 - When a size limit is set, show whether the estimate fits, using text and an icon, not colour alone.
 

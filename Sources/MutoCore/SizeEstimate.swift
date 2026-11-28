@@ -135,6 +135,14 @@ public func estimatedBytes(from measurement: SizeMeasurement, frameCount: Int) -
     return measurement.firstFrameBytes + Int((perProfileFrame * laterFrames * scale).rounded())
 }
 
+/// A first guess at the size of an edited output, to show until it has been measured: the size before the edit,
+/// scaled by the number of frames and the pixels in each. An edit that changes neither, as a change of quality does, leaves it as it was.
+public func rescaledBytes(_ bytes: Int, from old: RenderPlan, to new: RenderPlan) -> Int {
+    let before = Double(old.frames.count) * Double(old.outputSize.pixelCount)
+    guard before > 0 else { return bytes }
+    return Int((Double(bytes) * Double(new.frames.count) * Double(new.outputSize.pixelCount) / before).rounded())
+}
+
 /// The largest estimated output, in bytes, that is encoded in full without being asked.
 /// Encoding takes about a second for each 5 MB, and the encoded output is held in memory.
 public let backgroundEncodeLimit = 50_000_000

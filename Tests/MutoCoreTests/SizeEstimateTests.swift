@@ -97,6 +97,20 @@ struct SizeEstimateTests {
         #expect(isSampled(frameCount: 51, sampling: sampling))
     }
 
+    @Test("a first guess at an edited output's size is the size before the edit, scaled by the frames and the pixels the edit changed")
+    func rescaled() {
+        func plan(frames: Int, width: Int, height: Int) -> RenderPlan {
+            let frame = PlannedFrame(sourceTime: .zero, delay: Time(seconds: 0.04))
+            return RenderPlan(outputSize: PixelSize(width: width, height: height), loopsForever: true, frames: Array(repeating: frame, count: frames))
+        }
+        let before = plan(frames: 100, width: 640, height: 360)
+        #expect(rescaledBytes(8_000_000, from: before, to: plan(frames: 150, width: 640, height: 360)) == 12_000_000)
+        #expect(rescaledBytes(8_000_000, from: before, to: plan(frames: 100, width: 320, height: 180)) == 2_000_000)
+        #expect(rescaledBytes(8_000_000, from: before, to: plan(frames: 50, width: 320, height: 180)) == 1_000_000)
+        #expect(rescaledBytes(8_000_000, from: before, to: before) == 8_000_000)
+        #expect(rescaledBytes(8_000_000, from: plan(frames: 0, width: 640, height: 360), to: before) == 8_000_000)
+    }
+
     @Test("an output estimated at no more than the limit is encoded in full without being asked")
     func backgroundEncode() {
         #expect(encodesInBackground(estimatedBytes: 3_000_000))
