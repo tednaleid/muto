@@ -287,6 +287,8 @@ final class AppModel {
         panel.allowedContentTypes = [.gif]
         panel.directoryURL = suggestion.deletingLastPathComponent()
         panel.nameFieldStringValue = suggestion.lastPathComponent
+        // The output is encoded while the name is chosen.
+        outputMeasure.requireEncoded()
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
             do {
@@ -299,15 +301,19 @@ final class AppModel {
 
     /// Writes the current edit to `url`, replacing any file there. The caller has confirmed the destination.
     func export(to url: URL) async throws {
-        guard let source, let plan = try plan() else { return }
+        try await outputData()?.write(to: url)
+    }
+
+    /// The encoded output of the current edit: the one already made or being made, or failing that one encoded here.
+    func outputData() async throws -> Data? {
+        guard let source, let plan = try plan() else { return nil }
         exportAwaitsEncoding = true
         let encoded = await outputMeasure.encodedOutputWhenReady(of: source.editor.project)
         exportAwaitsEncoding = false
-        if let encoded {
-            try encoded.write(to: url)
-            return
-        }
+        if let encoded { return encoded }
         setPlaying(false)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-export-\(UUID().uuidString).gif")
+        defer { try? FileManager.default.removeItem(at: url) }
         encodingExportProgress = 0
         defer { encodingExportProgress = nil }
         let quality = source.editor.project.quality
@@ -320,6 +326,7 @@ final class AppModel {
                 }
             }
         }.value
+        return try Data(contentsOf: url)
     }
 
     func export(toPath path: String, overwrite: Bool) async throws {

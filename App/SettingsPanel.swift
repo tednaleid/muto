@@ -23,6 +23,42 @@ struct SettingsPanel: View {
     private static let speeds: [Double] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            settings
+            Divider()
+            footer
+        }
+        .fixedSize()
+        .padding(14)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .onChange(of: focused) { old, new in
+            if let old, old == draftField { commitDraft(of: old) }
+            draftField = new
+            draft = new.map { String(size(of: $0)) } ?? ""
+            model.isTyping = new != nil
+        }
+        .onDisappear { model.isTyping = false }
+    }
+
+    /// A thumbnail of the output, which is dragged out of the window to put the GIF somewhere else, and the output's size.
+    private var footer: some View {
+        HStack(spacing: 10) {
+            if let image = model.previewImage {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 96, maxHeight: 54)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .onDrag { model.outputItemProvider() }
+                    .help("Drag the GIF to a folder or another app")
+            }
+            Text(model.measureSummary)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+    }
+
+    private var settings: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
             GridRow(alignment: .firstTextBaseline) {
                 Text("Size")
@@ -52,15 +88,6 @@ struct SettingsPanel: View {
                 qualitySlider
             }
         }
-        .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-        .onChange(of: focused) { old, new in
-            if let old, old == draftField { commitDraft(of: old) }
-            draftField = new
-            draft = new.map { String(size(of: $0)) } ?? ""
-            model.isTyping = new != nil
-        }
-        .onDisappear { model.isTyping = false }
     }
 
     /// A field for one side of the output, with the same side of the source under it, lined up with the field's text.

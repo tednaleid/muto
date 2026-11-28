@@ -60,6 +60,24 @@ struct MutoApp: App {
                     .keyboardShortcut("z", modifiers: [.command, .shift])
                     .disabled(!model.canRedo)
             }
+            // The system's Copy would keep Command-C while it is disabled, so these items stand in for the system's:
+            // while text is typed they act on the text, and otherwise Copy copies the output.
+            CommandGroup(replacing: .pasteboard) {
+                Button("Cut") { NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil) }
+                    .keyboardShortcut("x")
+                    .disabled(!model.isTyping)
+                Button(model.isTyping ? "Copy" : "Copy GIF") {
+                    if model.isTyping { NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil) } else { model.copyOutput() }
+                }
+                .keyboardShortcut("c")
+                .disabled(!model.isTyping && (!model.hasSource || model.exportProgress != nil))
+                Button("Paste") { NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil) }
+                    .keyboardShortcut("v")
+                    .disabled(!model.isTyping)
+                Button("Select All") { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
+                    .keyboardShortcut(model.isTyping ? KeyboardShortcut("a") : nil)
+                    .disabled(!model.isTyping)
+            }
             CommandGroup(before: .toolbar) {
                 Button(model.showsSettings ? "Hide Settings" : "Show Settings") { model.showsSettings.toggle() }
                     .keyboardShortcut("i")

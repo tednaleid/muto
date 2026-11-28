@@ -181,7 +181,7 @@ struct ContentView: View {
             .fixedSize()
             .disabled(!model.hasSource)
             Spacer()
-            twoPart(outputSummary, measureSummary, alignment: .trailing)
+            twoPart(outputSummary, model.measureSummary, alignment: .trailing)
                 .foregroundStyle(.secondary)
             if let progress = model.exportProgress {
                 ProgressView(value: progress)
@@ -226,14 +226,6 @@ struct ContentView: View {
     private var outputSummary: String {
         guard let size = model.outputSize else { return "" }
         return String(format: "%.2fs \u{00B7} %d\u{00D7}%d", model.outputDuration?.seconds ?? 0, size.width, size.height)
-    }
-
-    /// The output's size in bytes, as in "5.3 MB" or "\u{2248} 5.3 MB" for an estimate, followed by an ellipsis while a newer one is
-    /// being worked out.
-    private var measureSummary: String {
-        let measure = model.outputMeasure
-        guard model.outputSize != nil, let bytes = measure.bytes else { return "" }
-        return (measure.isExact ? "" : "\u{2248} ") + Int64(bytes).formatted(.byteCount(style: .file)) + (measure.isCurrent ? "" : "\u{2026}")
     }
 
     /// The scale the preview shows the output at, as a percentage, when the output is what it shows.
