@@ -25,7 +25,7 @@ struct PreviewPill: View {
 
     var body: some View {
         Button {
-            model.wantsExactPreview.toggle()
+            model.wantsGIFPreview.toggle()
         } label: {
             Text(notice ?? label)
                 .font(.callout.weight(.medium))
@@ -47,14 +47,14 @@ struct PreviewPill: View {
             show()
         }
         .onChange(of: pointerMoves) { show() }
-        .help(model.wantsExactPreview ? "Show the source's frames, which play without the GIF's rounded frame times" : "Show the encoded GIF, as the exported file plays")
+        .help(model.wantsGIFPreview ? "Show the source's frames, which play without the GIF's rounded frame times" : "Show the encoded GIF, as the exported file plays")
     }
 
     /// Unasked, the encoding is made for the size readout. Asked for, it is waited for.
     private var status: Status {
-        if model.showsExactPreview { return .gif }
+        if model.showsGIFPreview { return .gif }
         let measure = model.outputMeasure
-        if model.wantsExactPreview, measure.encodingProgress != nil { return .encoding }
+        if model.wantsGIFPreview, measure.encodingProgress != nil { return .encoding }
         return measure.isEstimating || measure.encodingProgress != nil ? .estimating : .source
     }
 

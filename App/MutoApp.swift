@@ -85,7 +85,7 @@ struct MutoApp: App {
                 Button(model.previewEnlarges ? "Show at Full Size" : "Enlarge to Fill Window") { model.previewEnlarges.toggle() }
                     .keyboardShortcut("0")
                     .disabled(!model.hasSource)
-                Button(model.wantsExactPreview ? "Show Source Preview" : "Show GIF Preview") { model.wantsExactPreview.toggle() }
+                Button(model.wantsGIFPreview ? "Show Source Preview" : "Show GIF Preview") { model.wantsGIFPreview.toggle() }
                     .keyboardShortcut("g", modifiers: [])
                     .disabled(model.isTyping || !model.hasSource || model.tool == .crop)
             }

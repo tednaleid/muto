@@ -1,4 +1,4 @@
-// ABOUTME: The exact preview: the viewer shows the frames of the encoded output in place of the draft's source frames.
+// ABOUTME: The GIF preview: the viewer shows the frames of the encoded output in place of the source's frames.
 // ABOUTME: It is on show only while it is wanted and the output of the project as it is now has been encoded.
 
 import Foundation
@@ -6,7 +6,7 @@ import MutoAdapters
 import MutoCore
 
 /// An encoded output as a source of frames, with the project and the plan it was made from.
-struct ExactOutput {
+struct GIFOutput {
     let project: Project
     let plan: RenderPlan
     let renderer: ImageIOGIFFrameRenderer
@@ -27,29 +27,29 @@ struct ExactOutput {
 
 extension AppModel {
     /// The encoded output, when the preview shows it. The crop tool shows the whole source frame, which no output has.
-    var shownExactOutput: ExactOutput? {
-        guard tool != .crop, let exactOutput, exactOutput.project == project else { return nil }
-        return exactOutput
+    var shownGIFOutput: GIFOutput? {
+        guard tool != .crop, let gifOutput, gifOutput.project == project else { return nil }
+        return gifOutput
     }
 
-    var showsExactPreview: Bool { shownExactOutput != nil }
+    var showsGIFPreview: Bool { shownGIFOutput != nil }
 
-    /// Takes up the encoded output of the project as it is now when the exact preview is wanted, and lets go of any other.
-    /// A preview that changes from draft to exact, or back, is shown again.
-    func updateExactOutput() {
-        let showed = showsExactPreview
-        if wantsExactPreview, let project {
+    /// Takes up the encoded output of the project as it is now when the GIF preview is wanted, and lets go of any other.
+    /// A preview that changes from the source's frames to the GIF's, or back, is shown again.
+    func updateGIFOutput() {
+        let showed = showsGIFPreview
+        if wantsGIFPreview, let project {
             outputMeasure.requireEncoded()
-            if exactOutput?.project != project {
-                exactOutput = nil
+            if gifOutput?.project != project {
+                gifOutput = nil
                 if let data = outputMeasure.encodedOutput(of: project), let plan = try? plan(), !plan.frames.isEmpty {
-                    exactOutput = try? ExactOutput(project: project, plan: plan, data: data)
+                    gifOutput = try? GIFOutput(project: project, plan: plan, data: data)
                 }
             }
         } else {
-            exactOutput = nil
+            gifOutput = nil
         }
-        guard showsExactPreview != showed else { return }
+        guard showsGIFPreview != showed else { return }
         if isPlaying { setPlaying(true) } else { refreshPreview() }
     }
 }
