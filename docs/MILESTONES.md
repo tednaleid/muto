@@ -124,3 +124,4 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 ## Later ideas (not scheduled)
 
 - Other output formats, if M2 supports them. Finder Quick Action. Sources that AVFoundation cannot open. Batch conversion from the CLI. Per-frame delay editing. Segment reordering.
+- Opening a YouTube video from its URL. Needs research before it is scheduled: how the video would be fetched (YouTube offers no download API, so this most likely means running a tool such as yt-dlp, which would be a dependency or something the user installs), what YouTube's terms of service allow, whether only the wanted part can be fetched, and whether it rules out any way of distributing the app.
