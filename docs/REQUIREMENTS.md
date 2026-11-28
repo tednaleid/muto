@@ -15,7 +15,8 @@ It is a personal tool first. Whether it becomes open source, or closed source on
 - Overlays other than captions (no images, shapes, stickers).
 - Audio in the output. The app plays a source's sound in the preview (F2); an export has none, and nothing about sound is kept in a project.
 - Being the default app for any file type.
-- Presets named after a destination (GitHub, Slack). A generic size limit covers those cases (F16).
+- Presets named after a destination (GitHub, Slack).
+- A size limit that searches for settings to fit under it. The size readout says how large the output will be, and the user changes the settings.
 
 ## 2. Inputs and outputs
 
@@ -57,7 +58,6 @@ IDs are for reference in milestones.
 ### Export
 
 - **F15 Export** through a save panel, **Copy** to the clipboard, and **drag out** of a thumbnail. Nothing is written to a place of the user's until the user confirms a destination. Copy keeps one file of the copied output in the system's temporary folder, replaced by the next copy, because an app such as Slack makes a still picture of a pasted GIF's bytes and keeps a pasted file as it is.
-- **F16 Size limit.** A byte limit; the app searches output size, frame rate and quality for settings that fit under it.
 - **F17 Project file.** The complete edit can be saved to and loaded from a file (see `PROJECT_FORMAT.md`).
 
 ## 4. GUI
@@ -80,7 +80,7 @@ One window per source, dark appearance, top to bottom:
 
 - A floating panel over the right side of the preview. It does not resize the preview.
 - **It is a plain toggle:** the sliders icon or ⌘I shows it, the same again hides it. Pointer position never shows or hides it. The app remembers whether it was open.
-- Contents, top to bottom: Format, Size, Frame rate, Speed (with resulting duration), Loop, Quality, Size limit, then a footer with a drag-out thumbnail, the size and a Copy GIF to Clipboard button.
+- Contents, top to bottom: Format, Size, Frame rate, Speed (with resulting duration), Loop, Quality, then a footer with a drag-out thumbnail, the size and a Copy GIF to Clipboard button.
 - When palindrome is chosen, show a one-line note that file size and duration roughly double.
 
 ### Timeline behaviour
@@ -129,7 +129,6 @@ Encoded size is content-dependent and non-linear, and a few runs of frames taken
 - Present it as approximate ("≈ 2.0 MB"). Replace it with the exact size when the background encode completes.
 - While an edit's size is being measured, show the size before the edit scaled by what the edit did to the number of frames and the pixels in each, as approximate and followed by an ellipsis ("≈ 3.0 MB…"): a clip made half as long again shows half as much again at once.
 - Choosing the runs and the arithmetic are pure functions in Core with unit tests; the encodes run through the `Encoder` port.
-- When a size limit is set, show whether the estimate fits, using text and an icon, not colour alone.
 
 ## 7. CLI
 

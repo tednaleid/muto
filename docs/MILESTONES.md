@@ -102,7 +102,7 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 - Export reuses the encoded bytes (done); Copy and drag-out (F15), built:
   - Copy GIF (⌘C) puts the encoded bytes on the clipboard as a GIF, waiting for the encode as Export does. Checked in the debug app: after ⌘C the clipboard held a GIF of the output's 12,005,940 bytes, and ⌘C in a size field still copied the field's text. The Edit menu's Cut, Copy, Paste and Select All are the app's own items, because the system's Copy keeps ⌘C while it is disabled.
   - The settings panel has a footer with a thumbnail of the output and its size; the thumbnail is dragged out. Not checked: the drag itself, which the dev server's input cannot perform, and pasting the clipboard's GIF into other apps. The owner checked the drag, and found that Slack made a still picture of the pasted bytes, so Copy also puts a file of the output on the clipboard, kept in the system's temporary folder.
-- A byte limit that searches scale, frame rate and quality to fit (F16).
+- Not built, by the owner's decision: a byte limit that searches scale, frame rate and quality to fit (was F16). The size readout says how large the output will be, and that is enough until the limit is asked for again.
 - Measure encode times on the samples and set the threshold for on-demand GIF preview. Done: 50 MB estimated, about 10 s of encoding.
 
 ## M10 · Project file

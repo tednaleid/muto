@@ -110,7 +110,6 @@ The font and the outline are not fields: every caption is bold system text with 
 | `fps` | float or `"source"` | see rule 8 | |
 | `loop` | `"none"`, `"forever"`, `"palindrome"` | `"forever"` | |
 | `quality` | integer 1 to 100 | `90` | |
-| `max_bytes` | integer | none | Size limit for F16. |
 | `encoder` | string | app default | Name of an encoder adapter. |
 | `[export.advanced]` | table | empty | Encoder-specific options (for example `lossy`, `dither`, `colors`). Unknown keys are warnings, not errors. |
 
