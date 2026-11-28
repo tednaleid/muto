@@ -69,7 +69,7 @@ A design canvas with mockups exists at https://claude.ai/artifact/AiiL8pNhREao42
 One window per source, dark appearance, top to bottom:
 
 1. **Title bar:** file name centred; source facts on the right (pixel size, frame rate, duration).
-2. **Preview:** fills all remaining space. A small status pill in its top-left corner reads "GIF preview" while the exact preview is on show and "Source preview" while the draft is. While the output is encoded it reads "Source preview · estimating GIF size", or "Source preview · encoding GIF 61%" when the exact preview has been asked for. A click on it switches between the two.
+2. **Preview:** fills all remaining space. A small status pill in its top-left corner reads "GIF preview" while the exact preview is on show and "Source preview" while the draft is. While the output is encoded it reads "Source preview · estimating GIF size", or "Source preview · encoding GIF 61%" when the exact preview has been asked for. A click on it switches between the two, as do G and the View menu's "Show GIF Preview" and "Show Source Preview". The pill fades a moment after what it says changes and comes back when the pointer moves over the preview; it stays on show while an encode that was asked for runs.
 3. **Toolbar** (one slim row):
    - Left: tools. Select (A), Blade (B), Crop (C), Text (T). The active tool is highlighted.
    - Centre: play/pause and a monospaced timecode "current / total".
@@ -98,7 +98,7 @@ One window per source, dark appearance, top to bottom:
 
 ### Keyboard
 
-Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
+Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · G GIF preview or source preview · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
 
 ### Finder integration
 

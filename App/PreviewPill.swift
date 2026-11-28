@@ -1,10 +1,25 @@
 // ABOUTME: The pill in the preview's corner that says whether the source's frames or the encoded GIF's are on show.
-// ABOUTME: A click asks for the other; the GIF's frames come on when the output has been encoded.
+// ABOUTME: A click asks for the other. It fades after its status changes and returns when the pointer moves over the preview.
 
 import SwiftUI
 
 struct PreviewPill: View {
+    private enum Status {
+        case source
+        case estimating
+        case encoding
+        case gif
+    }
+
     let model: AppModel
+    /// Changes each time the pointer moves over the preview.
+    let pointerMoves: Int
+    @State private var isShown = true
+    @State private var fades: Task<Void, Never>?
+
+    /// How long the pill stays on show before it fades, and how long the fade takes.
+    private static let linger = Duration.seconds(1.5)
+    private static let fade = 2.0
 
     var body: some View {
         Button {
@@ -19,14 +34,38 @@ struct PreviewPill: View {
                 .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
+        .opacity(isShown ? 1 : 0)
+        .onAppear(perform: show)
+        .onChange(of: status) { show() }
+        .onChange(of: pointerMoves) { show() }
         .help(model.wantsExactPreview ? "Show the source's frames, which play without the GIF's rounded frame times" : "Show the encoded GIF, as the exported file plays")
     }
 
+    /// Unasked, the encoding is made for the size readout. Asked for, it is waited for.
+    private var status: Status {
+        if model.showsExactPreview { return .gif }
+        guard model.outputMeasure.encodingProgress != nil else { return .source }
+        return model.wantsExactPreview ? .encoding : .estimating
+    }
+
     private var label: String {
-        if model.showsExactPreview { return "GIF preview" }
-        guard let progress = model.outputMeasure.encodingProgress else { return "Source preview" }
-        // Unasked, the encoding is made for the size readout. Asked for, it is waited for, and how far it has got is worth showing.
-        guard model.wantsExactPreview else { return "Source preview \u{00B7} estimating GIF size" }
-        return "Source preview \u{00B7} encoding GIF \(Int((progress * 100).rounded(.down)))%"
+        switch status {
+        case .gif: "GIF preview"
+        case .source: "Source preview"
+        case .estimating: "Source preview \u{00B7} estimating GIF size"
+        case .encoding: "Source preview \u{00B7} encoding GIF \(Int(((model.outputMeasure.encodingProgress ?? 0) * 100).rounded(.down)))%"
+        }
+    }
+
+    /// Brings the pill up, to fade after a moment. It stays while an encoding that was asked for runs, since that is waited for.
+    private func show() {
+        withAnimation(.easeOut(duration: 0.1)) { isShown = true }
+        fades?.cancel()
+        guard status != .encoding else { return }
+        fades = Task {
+            try? await Task.sleep(for: Self.linger)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: Self.fade)) { isShown = false }
+        }
     }
 }

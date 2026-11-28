@@ -67,6 +67,9 @@ struct MutoApp: App {
                 Button(model.previewEnlarges ? "Show at Full Size" : "Enlarge to Fill Window") { model.previewEnlarges.toggle() }
                     .keyboardShortcut("0")
                     .disabled(!model.hasSource)
+                Button(model.wantsExactPreview ? "Show Source Preview" : "Show GIF Preview") { model.wantsExactPreview.toggle() }
+                    .keyboardShortcut("g", modifiers: [])
+                    .disabled(model.isTyping || !model.hasSource || model.tool == .crop)
             }
             CommandMenu("Playback") {
                 Button(model.isPlaying ? "Pause" : "Play") { model.setPlaying(!model.isPlaying) }

@@ -13,6 +13,8 @@ struct ContentView: View {
     @State private var hidesScale: Task<Void, Never>?
     /// Whether the pointer is over the corner of the preview where the scale is shown.
     @State private var hoversScale = false
+    /// Counts the pointer's moves over the preview, which bring the pill back.
+    @State private var pointerMoves = 0
 
     /// How long the preview's scale stays on show after it last changed.
     private static let scaleLinger = Duration.seconds(1.2)
@@ -113,6 +115,7 @@ struct ContentView: View {
                 hoversScale = false
                 return
             }
+            pointerMoves += 1
             hoversScale = point.x < Self.scaleCorner.width && point.y > model.previewArea.height - Self.scaleCorner.height
         }
         .onChange(of: previewPercent) { old, new in
@@ -128,7 +131,7 @@ struct ContentView: View {
         }
         .overlay(alignment: .topLeading) {
             if model.hasSource, model.tool != .crop {
-                PreviewPill(model: model)
+                PreviewPill(model: model, pointerMoves: pointerMoves)
                     .padding(10)
             }
         }
