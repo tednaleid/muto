@@ -4,7 +4,7 @@
 # dependencies = ["Pillow", "click"]
 # ///
 
-# ABOUTME: Generates all macOS app icon sizes from a 1024x1024 source PNG.
+# ABOUTME: Generates all macOS app icon sizes from a square source PNG of 1024 pixels a side or more.
 # ABOUTME: Rounds the corners to the macOS icon shape, writes the asset catalog's Contents.json and checks the result.
 
 import json
@@ -34,11 +34,11 @@ ICON_SLOTS = [
 
 
 def validate_source(path: Path) -> Image.Image:
-    """Open and validate the source image is 1024x1024 PNG."""
+    """Open the source image and check that it is square and large enough for the largest icon."""
     img = Image.open(path)
-    if img.size != (1024, 1024):
+    if img.size[0] != img.size[1] or img.size[0] < 1024:
         raise click.ClickException(
-            f"Source must be 1024x1024, got {img.size[0]}x{img.size[1]}"
+            f"Source must be square and at least 1024x1024, got {img.size[0]}x{img.size[1]}"
         )
     return img
 
@@ -141,7 +141,7 @@ def validate_output() -> None:
 @click.command()
 @click.argument("source", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 def main(source: Path) -> None:
-    """Generate macOS app icon sizes from a 1024x1024 source PNG."""
+    """Generate macOS app icon sizes from a square source PNG of 1024 pixels a side or more."""
     source = source.resolve()
     click.echo(f"Source: {source}")
 

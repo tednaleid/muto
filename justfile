@@ -20,7 +20,7 @@ default:
 generate:
     xcodegen generate --quiet
 
-# Write the app icon's sizes into App/Assets.xcassets from SOURCE, a 1024x1024 PNG, replacing the ones there
+# Write the app icon's sizes into App/Assets.xcassets from SOURCE, a square PNG of 1024 pixels a side or more, replacing the ones there
 [group('setup')]
 icon SOURCE:
     ./scripts/generate-app-icon.py '{{SOURCE}}'
