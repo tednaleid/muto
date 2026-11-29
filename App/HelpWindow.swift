@@ -50,7 +50,7 @@ struct HelpWindow: View {
         case .select: "drag a segment's grabbers on the timeline to trim it, and click a segment or a cut to select it."
         case .blade: "click the timeline to split a segment there. Delete a segment to cut it out."
         case .crop: "drag the rectangle on the preview to keep part of the frame."
-        case .text: "click the preview to add a caption, drag a caption to move it, and set its text, size and colour under the preview. "
+        case .text: "click the preview to add a caption, drag a caption to move it, and set its text, size and color under the preview. "
             + "A drag on one of several selected captions moves them all. Drop an SRT or json3 file on the window to import captions."
         case .zoom: "drag a corner of the rectangle inward to zoom in from the playhead, and drag a region's bar on the zoom track to move it in time."
         }

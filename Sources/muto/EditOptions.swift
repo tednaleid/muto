@@ -51,10 +51,10 @@ struct EditOptions: ParsableArguments {
     @Option(help: "The height of caption text as a fraction of the output's height, 0.02 to 0.5. Defaults to 0.08.")
     var captionSize: Double?
 
-    @Option(help: "The colour of caption text, as #RRGGBB. Defaults to white.")
+    @Option(help: "The color of caption text, as #RRGGBB. Defaults to white.")
     var captionColor: String?
 
-    @Option(help: "The centre of caption text, as x,y fractions of the frame from its top left. Defaults to 0.5,0.9.")
+    @Option(help: "The center of caption text, as x,y fractions of the frame from its top left. Defaults to 0.5,0.9.")
     var captionPosition: String?
 
     /// The source to read and the edit to make of it: the project file's, changed by the flags.

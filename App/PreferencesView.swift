@@ -22,9 +22,9 @@ struct PreferencesView: View {
             Section("Preview") {
                 Toggle("Enlarge the output to fill the window", isOn: Binding(get: { model.previewEnlarges }, set: { model.previewEnlarges = $0 }))
             }
-            Section {
+            Section("Defaults") {
                 Picker("Frame rate", selection: $frameRate) {
-                    Text("The source's own").tag(Preferences.Initial.frameRate)
+                    Text("Match source").tag(Preferences.Initial.frameRate)
                     Divider()
                     ForEach(SettingsPanel.rates, id: \.self) { rate in
                         Text("\(rate.formatted(.number.precision(.fractionLength(0...2)))) fps").tag(rate)
@@ -44,19 +44,19 @@ struct PreferencesView: View {
                     Text("None").tag(LoopMode.none.rawValue)
                     Text("Palindrome").tag(LoopMode.palindrome.rawValue)
                 }
-            } header: {
-                Text("New edits")
-            } footer: {
-                Text("A video or GIF opened without a project file starts with these. A project file keeps its own.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
-            Section("Captions in new edits") {
+            Section("Caption defaults") {
                 LabeledContent("Size") {
-                    Slider(value: $captionSize, in: CaptionBar.sizes)
-                        .frame(width: 160)
+                    HStack(spacing: 8) {
+                        Slider(value: $captionSize, in: CaptionBar.sizes)
+                            .frame(width: 160)
+                        // A caption's size is its text's height as a share of the frame's, so it is the same at any output size.
+                        Text("\(Int((captionSize * 100).rounded()))% of frame height")
+                            .monospacedDigit()
+                            .frame(width: 130, alignment: .trailing)
+                    }
                 }
-                Picker("Colour", selection: $captionColor) {
+                Picker("Color", selection: $captionColor) {
                     ForEach(CaptionBar.colors, id: \.1) { name, hex in
                         Text(name).tag(hex)
                     }

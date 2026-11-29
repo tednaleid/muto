@@ -61,7 +61,7 @@ struct CaptionTests {
             Problem(severity: .error, keyPath: "captions[0].x", message: "must be from 0 to 1"),
             Problem(severity: .error, keyPath: "captions[0].y", message: "must be from 0 to 1"),
             Problem(severity: .error, keyPath: "captions[0].size", message: "must be from 0.02 to 0.5"),
-            Problem(severity: .error, keyPath: "captions[0].color", message: "must be a colour written as #RRGGBB")
+            Problem(severity: .error, keyPath: "captions[0].color", message: "must be a color written as #RRGGBB")
         ])
         #expect(errors(Project(captionStyle: CaptionStyle(x: 0.5, y: 0.9, size: 0.01, color: "#FFFFFF"))) == [
             Problem(severity: .error, keyPath: "caption_style.size", message: "must be from 0.02 to 0.5")

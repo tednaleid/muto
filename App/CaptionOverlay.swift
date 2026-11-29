@@ -225,7 +225,7 @@ struct CaptionBar: View {
 
     private func colorMenu(of caption: PlannedCaption) -> some View {
         let current = hex(caption.color)
-        return Picker("Colour", selection: Binding(get: { current }, set: { model.perform(.setCaptionColor(.selected, $0)) })) {
+        return Picker("Color", selection: Binding(get: { current }, set: { model.perform(.setCaptionColor(.selected, $0)) })) {
             ForEach(Self.colors, id: \.1) { name, hex in
                 Text(name).tag(hex)
             }
@@ -242,7 +242,7 @@ struct CaptionBar: View {
         let shown = Color(
             .sRGB, red: Double(caption.color.red) / 255, green: Double(caption.color.green) / 255, blue: Double(caption.color.blue) / 255
         )
-        return ColorPicker("Any colour", selection: Binding(get: { shown }, set: { pick($0) }), supportsOpacity: false)
+        return ColorPicker("Any color", selection: Binding(get: { shown }, set: { pick($0) }), supportsOpacity: false)
             .labelsHidden()
     }
 

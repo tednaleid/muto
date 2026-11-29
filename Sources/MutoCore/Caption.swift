@@ -144,7 +144,7 @@ private func styleProblems(x: Double?, y: Double?, size: Double?, color: String?
         ))
     }
     if let color, CaptionColor(hex: color) == nil {
-        problems.append(Problem(severity: .error, keyPath: keyPath + ".color", message: "must be a colour written as #RRGGBB"))
+        problems.append(Problem(severity: .error, keyPath: keyPath + ".color", message: "must be a color written as #RRGGBB"))
     }
     return problems
 }

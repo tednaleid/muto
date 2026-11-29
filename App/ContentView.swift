@@ -242,7 +242,7 @@ struct ContentView: View {
         guard model.hasSource else { return "" }
         if model.tool == .crop { return "Drag the rectangle, an edge or a corner \u{00B7} Return applies \u{00B7} Escape cancels" }
         if model.selectedCaptions.count > 1 {
-            return "\(model.selectedCaptions.count) captions selected \u{00B7} size and colour change for all of them \u{00B7} \u{232B} to delete"
+            return "\(model.selectedCaptions.count) captions selected \u{00B7} size and color change for all of them \u{00B7} \u{232B} to delete"
         }
         if let caption = model.selectedCaption, model.captions.indices.contains(caption) {
             let length = String(format: "%.2f s", model.captions[caption].range.duration.seconds)
