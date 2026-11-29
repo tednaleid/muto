@@ -150,9 +150,13 @@ final class CaptionTrackView: NSView {
             model?.toggleCaptionSelection(index)
             return
         }
-        // A double click on a bar is for typing its text.
+        // A double click on a bar is for typing its text, and a third click selects every caption, as it selects the line in text.
         if event.clickCount == 2 {
             model?.editCaptionText(index, .selectingAll)
+            return
+        }
+        if event.clickCount >= 3 {
+            model?.selectAllCaptions()
             return
         }
         let part = part(of: bar(of: captions[index], layout), atX: x)

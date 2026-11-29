@@ -13,11 +13,12 @@ struct CaptionOverlay: View {
         let rect: CGRect
     }
 
-    /// The caption being dragged and where it was when the drag began.
+    /// The caption being dragged, where it was when the drag began, and the captions that go where it goes.
     private struct Move {
         let index: Int
         let x: Double
         let y: Double
+        let scope: CaptionScope
     }
 
     let model: AppModel
@@ -91,15 +92,17 @@ struct CaptionOverlay: View {
                         missed = true
                         return
                     }
-                    model.selectCaption(hit.id)
+                    // One of several selected captions takes the rest with it, so that all can be put in one place.
+                    let together = model.selectedCaptions.count > 1 && model.selectedCaptions.contains(hit.id)
+                    if !together { model.selectCaption(hit.id) }
                     model.beginGesture()
-                    move = Move(index: hit.id, x: hit.caption.x, y: hit.caption.y)
+                    move = Move(index: hit.id, x: hit.caption.x, y: hit.caption.y, scope: together ? .selected : .caption(hit.id))
                 }
                 // A caption deleted in the middle of its drag leaves another at its index.
-                guard let move, model.selectedCaption == move.index,
+                guard let move, model.selectedCaptions.contains(move.index),
                       hypot(value.translation.width, value.translation.height) >= Self.clickDistance else { return }
                 model.perform(.setCaptionPosition(
-                    .caption(move.index),
+                    move.scope,
                     x: move.x + value.translation.width / shown.width, y: move.y + value.translation.height / shown.height
                 ))
             }
@@ -182,11 +185,16 @@ struct CaptionBar: View {
             // reports that it has it and receives nothing, so the asking waits; the field's editor is in place a moment later again.
             Task {
                 try? await Task.sleep(for: Self.settleTime)
+                // The text typed is one caption's, so a selection that has grown since the asking is left alone.
+                guard model.selectedCaptions.count == 1 else { return }
                 typing = true
                 try? await Task.sleep(for: Self.settleTime)
                 let action = focus == .selectingAll ? #selector(NSText.selectAll(_:)) : #selector(NSResponder.moveToEndOfDocument(_:))
                 NSApp.sendAction(action, to: nil, from: nil)
             }
+        }
+        .onChange(of: model.selectedCaptions.count) { _, count in
+            if count > 1 { typing = false }
         }
         .onDisappear { model.setTyping(false, in: .captionRow) }
     }
