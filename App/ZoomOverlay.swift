@@ -1,5 +1,5 @@
-// ABOUTME: The zoom tool over the preview: the selected region's viewport as a rectangle on the whole crop, with the rest dimmed.
-// ABOUTME: A drag inside moves it and a drag of a corner resizes it in the crop's shape; the edits are the editor's.
+// ABOUTME: The zoom tool over the preview: the viewport of the frame at the playhead as a rectangle on the whole crop, with the rest dimmed,
+// ABOUTME: and the selected region's own viewport with handles. A drag inside moves that and a drag of a corner resizes it; the edits are the editor's.
 
 import MutoCore
 import SwiftUI
@@ -34,15 +34,24 @@ struct ZoomOverlay: View {
         GeometryReader { geometry in
             if let output = model.outputSize {
                 let shown = model.previewRect(of: output, in: geometry.size)
-                let part = selectedPart
+                // While frames play, the rectangle follows them, and nothing is held.
+                let part = model.isPlaying ? nil : selectedPart
                 let rect = part.map { Self.rect(of: $0, in: shown) }
+                // What the frame at the playhead shows, which eases between the whole crop and a region's viewport.
+                let current = model.zoomViewportAtPlayhead.map {
+                    Self.rect(of: CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height), in: shown)
+                }
                 ZStack {
-                    if let rect {
+                    if let lit = current ?? rect {
                         Path { path in
                             path.addRect(shown)
-                            path.addRect(rect)
+                            path.addRect(lit)
                         }
                         .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
+                        Path { $0.addRect(lit) }
+                            .stroke(Color.white, lineWidth: 1)
+                    }
+                    if let rect {
                         Path { $0.addRect(rect) }
                             .stroke(Color(nsColor: TimelineBarView.selectionColor), lineWidth: 2)
                         ForEach(Array(Self.corners(of: rect).enumerated()), id: \.offset) { corner in

@@ -79,6 +79,13 @@ final class AppDevSurface: DevHTTPSurface {
         try await model.export(toPath: path, overwrite: overwrite)
     }
 
+    func setTool(_ name: String) -> Bool {
+        let tools: [EditTool] = [.select, .blade, .crop, .text, .zoom]
+        guard model.hasSource, let tool = tools.first(where: { String(describing: $0) == name }) else { return false }
+        model.tool = tool
+        return true
+    }
+
     func saveProject(toPath path: String, overwrite: Bool) throws {
         try model.saveProject(toPath: path, overwrite: overwrite)
     }

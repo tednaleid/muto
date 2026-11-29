@@ -21,6 +21,7 @@ final class FakeSurface: DevHTTPSurface {
     private(set) var playing: [Bool] = []
     private(set) var exported: [String] = []
     private(set) var savedProjects: [String] = []
+    private(set) var tools: [String] = []
     private(set) var sent: [DevInput] = []
 
     func state() -> DevState {
@@ -52,6 +53,11 @@ final class FakeSurface: DevHTTPSurface {
 
     func setPlaying(_ playing: Bool) {
         self.playing.append(playing)
+    }
+
+    func setTool(_ name: String) -> Bool {
+        tools.append(name)
+        return name != "hammer"
     }
 
     func saveProject(toPath path: String, overwrite: Bool) throws {

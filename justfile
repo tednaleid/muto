@@ -370,6 +370,11 @@ inspect-play:
 inspect-pause:
     @curl -s --max-time 300 -X POST {{dev}}/pause | jq .
 
+# Choose the tool: select, blade, crop, text or zoom. Unlike a key, this works while the window is behind another app's.
+[group('inspect')]
+inspect-tool NAME:
+    @curl -s --max-time 60 -X POST {{dev}}/tool -d '{{NAME}}' | jq .
+
 # Save the current edit as a project file at PATH; pass OVERWRITE=1 to replace an existing file
 [group('inspect')]
 inspect-save-project PATH OVERWRITE="":

@@ -87,6 +87,8 @@ public protocol DevHTTPSurface: AnyObject {
     func perform(_ action: EditorAction) -> Bool
     func setPlaying(_ playing: Bool)
     func export(toPath path: String, overwrite: Bool) async throws
+    /// Chooses the tool by its name: select, blade, crop, text or zoom. Returns false when there is no such tool.
+    func setTool(_ name: String) -> Bool
     /// Writes the edit as a project file.
     func saveProject(toPath path: String, overwrite: Bool) throws
     /// A PNG of the window's content, or nil when there is no window.

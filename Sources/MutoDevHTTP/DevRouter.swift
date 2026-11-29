@@ -77,6 +77,9 @@ public final class DevRouter {
         case "/export":
             try await surface.export(toPath: request.bodyText, overwrite: request.query["overwrite"] == "1")
             return .ok
+        case "/tool":
+            let name = request.bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
+            return surface.setTool(name) ? .json(surface.state()) : .error(400, "no tool is named '\(name)'")
         case "/save-project":
             try surface.saveProject(toPath: request.bodyText, overwrite: request.query["overwrite"] == "1")
             return .ok
