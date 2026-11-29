@@ -71,7 +71,9 @@ final class AppModel {
     var previewArea = PointSize(width: 0, height: 0) {
         didSet {
             guard previewArea != oldValue else { return }
-            keepPreviewHeight()
+            // The view reports its size from inside the window's layout. A window resized there asks for another layout
+            // pass while one runs, which AppKit ends the app for, so the resize waits for the pass to end.
+            Task { @MainActor in self.keepPreviewHeight() }
             refreshPreview()
         }
     }
