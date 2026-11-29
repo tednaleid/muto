@@ -98,27 +98,16 @@ struct ContentView: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            // The scale is a fact about the preview, so it is shown on it: while the window or the output changes size,
+            // The scale is a fact about the preview, so it is shown on it: for a moment after the user changes it,
             // and while the pointer is over this corner, where a click switches between full size and filling the window.
             if let percent = previewPercent {
-                Button {
-                    model.previewEnlarges.toggle()
-                } label: {
-                    Text("Shown at \(percent)%")
-                        .font(.body.weight(.medium))
-                        .monospacedDigit()
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(.black.opacity(0.6), in: Capsule())
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain)
-                .help(model.previewEnlarges ? "Show at full size" : "Enlarge to fill the window")
-                .padding(10)
-                // The status pill has the corner itself, except with the crop tool, which has no status pill.
-                .padding(.top, model.tool == .crop ? 0 : Self.scaleDrop)
-                .opacity(showsScale || hoversScale ? 1 : 0)
-                .animation(.easeOut(duration: 0.15), value: hoversScale)
+                PreviewScaleButton(model: model, percent: percent)
+                    .padding(10)
+                    // The status pill has the corner itself, except with the crop tool, which has no status pill.
+                    .padding(.top, model.tool == .crop ? 0 : Self.scaleDrop)
+                    // Full size is what is expected, so the pointer does not bring it up.
+                    .opacity(showsScale || (hoversScale && percent != 100) ? 1 : 0)
+                    .animation(.easeOut(duration: 0.15), value: hoversScale)
             }
         }
         .onContinuousHover { phase in
@@ -130,15 +119,9 @@ struct ContentView: View {
             hoversScale = point.x < Self.scaleCorner.width && point.y < Self.scaleCorner.height
         }
         .onChange(of: previewPercent) { old, new in
-            // Opening a source sets a scale; only a change from one scale to another is worth showing.
-            guard old != nil, new != nil else { return }
-            withAnimation(.easeOut(duration: 0.1)) { showsScale = true }
-            hidesScale?.cancel()
-            hidesScale = Task {
-                try? await Task.sleep(for: Self.scaleLinger)
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.6)) { showsScale = false }
-            }
+            // Opening a source sets a scale, and fitting the window changes it; only a change the user makes is worth showing.
+            guard old != nil, new != nil, !model.isFittingWindow else { return }
+            showScaleForAMoment()
         }
         .overlay(alignment: .topLeading) {
             if model.hasSource, model.tool != .crop {
@@ -248,6 +231,16 @@ struct ContentView: View {
     private var outputSummary: String {
         guard let size = model.outputSize else { return "" }
         return String(format: "%.2fs \u{00B7} %d\u{00D7}%d", model.outputDuration?.seconds ?? 0, size.width, size.height)
+    }
+
+    private func showScaleForAMoment() {
+        withAnimation(.easeOut(duration: 0.1)) { showsScale = true }
+        hidesScale?.cancel()
+        hidesScale = Task {
+            try? await Task.sleep(for: Self.scaleLinger)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.6)) { showsScale = false }
+        }
     }
 
     /// The scale the preview shows the output at, as a percentage, when the output is what it shows.

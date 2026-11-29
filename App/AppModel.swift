@@ -83,6 +83,8 @@ final class AppModel {
     var displayScale = 2.0
     /// The output size the window was last fitted to.
     private var fittedSize: PixelSize?
+    /// Whether the window is being fitted to the output's size, which changes the preview's scale without the user changing it.
+    var isFittingWindow = false
 
     /// The size of the export, and the encoded output when there is one.
     let outputMeasure = OutputMeasure()

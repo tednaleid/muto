@@ -23,7 +23,9 @@ extension AppModel {
         var origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - size.height)
         origin.x = max(visible.minX, min(origin.x, visible.maxX - size.width))
         origin.y = max(visible.minY, min(origin.y, visible.maxY - size.height))
+        isFittingWindow = true
         window.setFrame(NSRect(origin: origin, size: size), display: true, animate: true)
+        isFittingWindow = false
     }
 
     /// Makes the window taller or shorter by `change` points, as far as the screen and the window's least height allow.
