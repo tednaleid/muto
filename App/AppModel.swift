@@ -58,8 +58,6 @@ final class AppModel {
     var cropAspect = CropAspect.free
     /// Set when a caption's text is to be typed, so that its text field takes the keyboard.
     var captionTextFocus: CaptionTextFocus?
-    /// The preview's height before rows were added to or taken from the window, until the window has made up for them.
-    var previewHeightToKeep: Double?
     /// Which rows were under the preview when last looked at: the caption row, the caption track and the zoom track.
     var rowsUnderPreview: [Bool] = []
 
@@ -79,9 +77,6 @@ final class AppModel {
     var previewArea = PointSize(width: 0, height: 0) {
         didSet {
             guard previewArea != oldValue else { return }
-            // The view reports its size from inside the window's layout. A window resized there asks for another layout
-            // pass while one runs, which AppKit ends the app for, so the resize waits for the pass to end.
-            Task { @MainActor in self.keepPreviewHeight() }
             refreshPreview()
         }
     }

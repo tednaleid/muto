@@ -168,6 +168,8 @@ struct CaptionBar: View {
         }
         .padding(.horizontal, 12)
         .padding(.top, 10)
+        // The window makes room for the row by this height.
+        .frame(height: AppModel.captionRowHeight)
         .onChange(of: typing) { _, isTyping in
             model.setTyping(isTyping, in: .captionRow)
             // Everything typed until the field gives up the keyboard is one undo step.

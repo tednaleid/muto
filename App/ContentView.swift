@@ -30,15 +30,15 @@ struct ContentView: View {
             transport
             if model.showsCaptionTrack {
                 CaptionTrack(model: model)
-                    .frame(height: 22)
+                    .frame(height: AppModel.trackHeight)
                     .padding(.horizontal, 12)
-                    .padding(.bottom, 3)
+                    .padding(.bottom, AppModel.trackGap)
             }
             if model.showsZoomTrack {
                 ZoomTrack(model: model)
-                    .frame(height: 22)
+                    .frame(height: AppModel.trackHeight)
                     .padding(.horizontal, 12)
-                    .padding(.bottom, 3)
+                    .padding(.bottom, AppModel.trackGap)
             }
             TimelineBar(model: model)
                 .frame(height: 68)

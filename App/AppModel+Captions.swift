@@ -37,12 +37,24 @@ extension AppModel {
     /// The row with a caption's text, size and colour is shown while the text tool has a caption selected.
     var showsCaptionRow: Bool { tool == .text && selectedCaption != nil }
 
-    /// When a row under the preview is about to come or go, remembers the preview's height so the window can make up for it.
+    /// The heights of the rows that come and go under the preview, in points: the caption row, and a track with its gap.
+    static let captionRowHeight = 40.0
+    static let trackHeight = 22.0
+    static let trackGap = 3.0
+
+    /// When a row under the preview comes or goes, makes the window taller or shorter by the row's height, so that the preview
+    /// keeps its size. The window changes before the row is laid out, so the frame is never shown at a size between.
     func noteRowsUnderPreview() {
         let rows = [showsCaptionRow, showsCaptionTrack, showsZoomTrack]
         guard rows != rowsUnderPreview else { return }
+        let heights = [Self.captionRowHeight, Self.trackHeight + Self.trackGap, Self.trackHeight + Self.trackGap]
+        var change = 0.0
+        for (index, height) in heights.enumerated() {
+            let was = rowsUnderPreview.indices.contains(index) && rowsUnderPreview[index]
+            if rows[index] != was { change += rows[index] ? height : -height }
+        }
         rowsUnderPreview = rows
-        if previewHeightToKeep == nil { previewHeightToKeep = previewArea.height }
+        changeWindowHeight(by: change)
     }
 
     /// Selects a caption along with those already selected, or takes it out of the selection, with the text tool.
