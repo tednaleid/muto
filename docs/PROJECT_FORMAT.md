@@ -140,13 +140,14 @@ These rules define the planner. Each needs unit tests.
 
 12. **Order of operations per frame:** source frame → rotation transform → crop → viewport → scale to output size → captions.
 13. **Crop** must lie within the source frame and have positive size.
+    - Every number in a project is finite; `nan` and `inf` are errors where they are. The segments must keep some part of the source. An output is at most 65535 pixels along a side, which is the most a GIF can have.
 14. **Output size.** Start from the crop size. If only `width` or only `height` is given, compute the other from the crop's aspect ratio, rounded to the nearest integer. If both are given, their aspect ratio must match the crop's within one pixel, otherwise it is a validation error (no stretching, no letterboxing). `scale` multiplies the crop size. Minimum 1×1.
 15. **A zoom region's viewport.** At full zoom, it is a rectangle of size `crop size / scale` centred at `center`, then shifted the minimum distance needed to lie entirely inside the crop. Its aspect ratio therefore always equals the output's.
 16. **Viewport over time.** Outside all zoom regions the viewport is the whole crop. Within a region, the viewport eases from the previous state to the region's viewport during `[start, start + ease]`, holds, and eases back to the whole crop during `[end - ease, end]`. If `2 * ease` exceeds the region length, each transition takes half the region.
 17. **Adjacent regions.** If one region's `end` equals the next region's `start`, there is no ease-out and ease-in between them; instead the viewport eases directly from the first region's viewport to the second's during the first `ease` seconds of the second region.
 18. **Easing function:** smoothstep, `3u² − 2u³` for `u` in 0 to 1, applied to the viewport's centre and size together.
 19. **The viewport is evaluated on source time.** A zoom region that spans a cut is simply evaluated at each planned frame's source time; nothing special happens at the cut.
-20. Zoom regions must not overlap; `start < end`; `scale ≥ 1`.
+20. Zoom regions must not overlap; `start < end`; `scale ≥ 1`; `center` is from 0 to 1 in x and in y, and when given has both; `ease ≥ 0`. A region that lies outside the source, and one whose viewport has fewer source pixels than the output is wide, are warnings.
 21. **Pixel snapping.** The plan stores the viewport as a rectangle in source pixels with fractional coordinates. The compositor resamples; the planner does not round viewports to whole pixels.
 
 ### Captions

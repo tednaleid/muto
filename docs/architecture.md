@@ -21,10 +21,9 @@ All are protocols. All except `DevHTTPSurface` are declared in Core.
 
 | Port | Responsibility | Adapters |
 |---|---|---|
-| `FrameRenderer` | Source facts (duration, pixel size, nominal frame rate) and the composed frame for a source time at an output size. Decoding, rotation, colour conversion, crop, viewport, scaling and captions all happen behind it. | AVFoundation video; ImageIO GIF. `openSource` in the adapters picks one by the file's contents |
+| `FrameRenderer` | Source facts (duration, pixel size, nominal frame rate), the source frame for a source time scaled to a size, a reader of frames in order, the drawing of captions on a frame, and the resampling of a part of a frame. Decoding, rotation, colour conversion and scaling happen behind it. The crop, the viewport and the choice of captions are Core's, which wraps a renderer in others that use these. | AVFoundation video; ImageIO GIF. `openSource` in the adapters picks one by the file's contents |
 | `Encoder` | Consume composed frames with delays, produce bytes | One per encoder |
 | `SoundPlayer` | Play a source's sound for the preview from a source time, at a speed, with the pitch kept. When it plays is Core's `soundCue` | AVFoundation, the audio track alone; `openSound` gives none for a source without sound |
-| `ProjectStore` | Load and save a project | File system |
 | `DevHTTPSurface` | Everything the dev server may read or do | The app |
 
 ### The encoder boundary
@@ -33,7 +32,7 @@ A session also reports the bytes it has written so far, which the size estimate 
 
 ## The planner
 
-`plan(project, sourceInfo) -> RenderPlan` is a pure function. Each output frame in a `RenderPlan` names the source time to sample and the display delay. The plan carries the zoom regions and the captions, and a frame's viewport, in source pixels, and its captions are found from its source time (`PlannedZoom.viewport(at:)`, `RenderPlan.captions(at:)`), so the preview can ask for them at any time, not only at a planned frame's. The rules are numbered in `PROJECT_FORMAT.md`.
+`plan(_:source:timing:) -> RenderPlan` is a pure function. Each output frame in a `RenderPlan` names the source time to sample and the display delay. The plan carries the zoom regions and the captions, and a frame's viewport, in source pixels, and its captions are found from its source time (`PlannedZoom.viewport(at:)`, `RenderPlan.captions(at:)`), so the preview can ask for them at any time, not only at a planned frame's. The rules are numbered in `PROJECT_FORMAT.md`.
 
 - All rounding lives in the planner: frame sampling, delay quantisation, output size.
 - Delay quantisation depends on the output format. The planner takes a timing model (delay unit and minimum delay) for the format; the GIF rules apply only to GIF.
@@ -53,8 +52,8 @@ A source may be hours long while the edit keeps seconds of it. Cost must follow 
 
 `Editor` is the sole mutator of a `Project`. It is Foundation-only and lives in Core.
 
-- Document state is the `Project` value. Each edit produces a new value; undo and redo are stacks of values.
-- Session state (playhead, selection, active tool) is held by the editor and is not part of undo.
+- What is undone and redone is the `Project` value. Each edit produces a new value; undo and redo are stacks of values.
+- The playhead and the selection are held by the editor and are not part of undo. The tool in use is held by the app's model.
 - Views and the dev server call the same editor methods. A view holds no edit logic.
 
 ## Testing
@@ -78,7 +77,8 @@ Present only in debug builds, and only when the app is launched with `--dev`.
 
 - Every file in `MutoDevHTTP` is wrapped in `#if DEBUG`.
 - It binds to loopback, port 9876.
-- Routes call `DevHTTPSurface`, which the app implements over `Editor`. Tests use a recording fake of the surface.
+- Routes call `DevHTTPSurface`, which the app implements over its model and `Editor`. Tests use a recording fake of the surface. The routes are `GET /state`, `/project`, `/plan` and `/screenshot`, and `POST /open`, `/action`, `/play`, `/pause`, `/tool`, `/export`, `/save-project`, `/key`, `/type`, `/click` and `/drag`. Only `/action` performs an `EditorAction`; the others read or act on the app's model.
+- A request that carries an `Origin` header is refused, since that is what a page in a web browser sends and the tools this server is for do not.
 - Each route has a `just inspect-*` recipe. Screenshots are written to `.llm/inspect/` and the recipe prints the path.
 - Input routes (`key`, `type`, `click`, `drag`) are the exception to calling `Editor`: they post keyboard and pointer events to the window, so the views, focus and menu shortcuts are what is exercised. Points are measured from the top left of the window's content.
 - Input is refused unless the app is in front of every other app. AppKit drops part of the input to a window behind another app (the first click on a view, and keys meant for a text field), so a result from there would mislead. `just inspect-front` brings it forward; `just run-bg` launches it behind.
@@ -95,7 +95,7 @@ The app is not sandboxed and is signed with Developer ID. It is written so the s
 
 ## Licensing
 
-- GIF is written by `MutoGIF`, which is ours. gifski (AGPL-3.0, with a commercial licence available from its author) is not linked, bundled or run. See `docs/adr/0003-gif-encoder-written-here.md`.
+- GIF is written by `MutoGIF`, which is ours. gifski (AGPL-3.0, with a commercial licence available from its author) is not linked or bundled. The bake-off script runs gifski and gifsicle as separate programs when they are installed, to compare their output. See `docs/adr/0003-gif-encoder-written-here.md`.
 - Do not copy, paste, port or closely translate source from AGPL or GPL projects (gifski, libimagequant, gifsicle and others). Reading their documentation, public API descriptions and published papers is fine.
 - An encoder written here must be written from the format specification and published algorithms.
 - Code from MIT, BSD or Apache projects may be used with attribution, after asking the owner.

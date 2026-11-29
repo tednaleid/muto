@@ -71,9 +71,9 @@ One window per source, dark appearance, top to bottom:
 1. **Title bar:** file name centred; source facts on the right (pixel size, frame rate, duration).
 2. **Preview:** fills all remaining space. A small status pill in its top-left corner reads "GIF preview" while the GIF preview is on show and "Source preview" while the source preview is. While the output is encoded it reads "Source preview · estimating GIF size", or "Source preview · encoding GIF 61%" when the GIF preview has been asked for. A click on it switches between the two, as do G and the View menu's "Show GIF Preview" and "Show Source Preview". The pill fades a moment after what it says changes and comes back when the pointer moves over the preview; it stays on show while an encode that was asked for runs.
 3. **Toolbar** (one slim row):
-   - Left: tools. Select (A), Blade (B), Crop (C), Text (T). The active tool is highlighted.
+   - Left: tools. Select (A), Blade (B), Crop (C), Text (T), Zoom (Z). The active tool is highlighted.
    - Centre: play/pause and a monospaced timecode "current / total".
-   - Right: size readout ("2.31 MB exact" or "≈ 2.0 MB estimate"), settings toggle (sliders icon), Export… button (accent colour).
+   - Right: size readout ("2.3 MB" when it is the encoded output's size, "≈ 2.0 MB" when it is an estimate), settings toggle (sliders icon), Export… button (accent colour).
 4. **Timeline:** a time ruler; a caption track and a zoom track (each present once it has content or the user adds to it); a filmstrip track of thumbnails of the whole source, on which each segment has a frame with a grabber at each end and each cut is dimmed and without colour; a playhead spanning the tracks. A one-line hint under the tracks describes the selection ("Segment 2 of 3 selected · 1.9 s · ⌫ to delete").
 
 ### Settings panel
@@ -98,7 +98,7 @@ One window per source, dark appearance, top to bottom:
 
 ### Keyboard
 
-Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · Z zoom · G GIF preview or source preview · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
+Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · Z zoom · G GIF preview or source preview · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘O open · ⌘0 full size or enlarged · ⌘B split at the playhead · Return and Escape apply and cancel a crop · ⌘Z/⇧⌘Z undo/redo.
 
 ### Finder integration
 
@@ -142,7 +142,7 @@ muto info   <source> [--json]
 muto init   <source>            # print a project file with defaults for this source, naming it by its whole path
 ```
 
-- `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop none|forever|palindrome`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--format`, `--encoder`, `--overwrite`. `--estimate` prints an estimate of the output's size in bytes and writes no output.
+- `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop none|forever|palindrome`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--caption <start:end:text>` (repeatable), `--srt <file>`, `--caption-size`, `--caption-color`, `--caption-position x,y`, `--encoder muto|imageio`, `--overwrite`. `--trim` and `--segment` are not given together. Zoom regions have no flag; they come from a project file. `--estimate` prints an estimate of the output's size in bytes and writes no output.
 - Precedence: built-in defaults < project file < command-line flags. A flag changes what it names and leaves the rest of the project file's edit. A width, height or scale flag replaces all three of the file's, since they are one choice, and caption or subtitle flags replace the file's captions.
 - With `--project` and no `<source>`, use the `source` named in the project file, resolved relative to that file.
 - Default output path: `<source name>-muto.<ext>` beside the source. Refuse to overwrite unless `--overwrite`.
@@ -172,6 +172,8 @@ muto init   <source>            # print a project file with defaults for this so
 
 ## 10. Open questions for the owner
 
+What this document asks for and is not built is listed under "Not built from the requirements" in `MILESTONES.md`.
+
 - Before any public release, check the name "Muto" for conflicts (Homebrew, App Store, GitHub, trademark register).
-- Encoder default and licence position, and open source or App Store (milestone M5).
+- Open source or App Store. The encoder is decided: Muto's own (`docs/adr/0003-gif-encoder-written-here.md`).
 - The whole-number divisor ceiling for the default frame rate (milestone M2).

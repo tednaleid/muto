@@ -12,7 +12,7 @@
 | Command | Does |
 |---|---|
 | `just check` | Core tests, contract tests, lint and build. The CI gate and the pre-commit hook. |
-| `just test` | Unit tests: Core, and dev server routing against a fake. Under 5 seconds. |
+| `just test` | Unit tests: Core, the GIF encoder, and dev server routing against a fake. Under 5 seconds. |
 | `just test-contract` | Adapter contract tests, with a time budget. |
 | `just test-only NAME` | The tests whose name contains NAME. |
 | `just lint` | SwiftLint plus the Core import check. |
@@ -28,7 +28,7 @@
 | `just bakeoff-only PREFIX` | Run again only the encoders whose name starts with PREFIX, such as `'gif muto'`, keeping the other results. |
 | `just bakeoff-clip CLIP` | Run every encoder on one clip, such as `talk-30`, keeping the results for the other clips. |
 | `just bakeoff-rank` | Rebuild the page for ranking the bake-off GIFs by eye and serve it on `localhost:8765` until stopped. |
-| `just clean` | Remove build output. Use this, never a bare `rm -rf`. |
+| `just clean` | Remove build output and the generated Xcode project. Use this, never a bare `rm -rf`. |
 | `just install-hooks` | Install the pre-commit hook. |
 
 ## Architecture
@@ -40,7 +40,7 @@ Hexagonal. `MutoCore` holds the project model, the planner, the editor and the p
 | Path | Holds |
 |---|---|
 | `Sources/MutoCore/` | Model, validation, planner, editor, ports |
-| `Sources/MutoAdapters/` | AVFoundation frame renderer, ImageIO GIF encoder |
+| `Sources/MutoAdapters/` | AVFoundation and ImageIO frame renderers, caption drawing, the sound player, the ImageIO GIF encoder, `WholeFileEncoder` |
 | `Sources/MutoGIF/` | Muto's own GIF encoder, Foundation only |
 | `Sources/MutoDevHTTP/` | Debug-only HTTP server, its router and its surface port |
 | `Sources/muto/` | CLI |

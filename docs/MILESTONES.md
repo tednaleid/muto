@@ -121,6 +121,32 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 - Built in the editor and the app: zoom region edits in `Editor` (add, select, move, either end, scale, centre, delete), the zoom tool, the zoom track with a bar for each region labelled with its percentage, the viewport rectangle on the preview, the zoomed result in the preview and in playback with any other tool, and the soft-frames warning in the hint line. Checked in the running app on `meme1.mp4`: adding by action, by a click on the preview and by a double-click on the track; dragging the rectangle, a corner and a bar; undo; playback through a region; and an edit with two regions saved and exported from the app, which `muto render --project` rendered to the same bytes and the app opened again. Not checked: the pointer's shapes over the rectangle, which a screenshot does not show.
 - Zoom track, region bars, viewport rectangle on the preview locked to the output aspect ratio, whole-frame and zoomed toggle, upscaling warning (F9).
 
+## Not built from the requirements
+
+Found by a review of the documents against the code at 0.4.0. Each is asked for in `REQUIREMENTS.md` and is in no milestone above.
+
+- The title bar's file name and source facts; the window's title is always "Muto".
+- One window per source. There is one window, and opening a source replaces the edit without asking.
+- J/K/L shuttle.
+- The Format row of the settings panel, and the note that a palindrome roughly doubles size and duration.
+- Advanced encoder options (F11): lossy level, dithering, colour count.
+- A number appended to the suggested export name when that name exists.
+- The warning above about 1600 px of width, and the stop above an estimated 1 GB (the app's confirmation and the CLI's `--force`).
+- `--format` on the CLI, which has one format to offer.
+
+## Found by the review and left as they are
+
+- A new source opened while another is still opening can leave playback or the crop tool on the old one for a moment; the window between is short.
+- A drag keeps the index of what it holds, so deleting a caption or region with the keyboard in the middle of dragging it moves the next one.
+- The colour panel's pause timer can end the undo step of a drag begun within 600 ms of choosing a colour.
+- Cancelling the export panel does not withdraw the encode it asked for, so a large output is still encoded and held.
+- With the GIF preview wanted on an output over the encoding limit, each step of a drag starts an encode at once.
+- The TOML reader accepts some text that is not TOML (`007`, `1.`, a table header after an inline table of the same name) and refuses a multi-line string that ends in a quotation mark. None of it is text Muto writes.
+- Identical frames that add up to more than 655 seconds are shortened to that without a word.
+- A video reader that fails partway is now reported, but there is no contract test of it, nor of a rotated video or an HDR one through the reader.
+- `scripts/push-apple-secrets.sh` exports every identity in the login keychain into the `APPLE_CERTIFICATE` secret, not only the Developer ID one, and the release workflow gives that secret to every step of the job, including third-party actions pinned by tag.
+- `CFBundleVersion` stays at 1 from release to release.
+
 ## M12 · Release
 
 - `just bump` and `just retag`, signed and notarised DMG, Homebrew cask. Not before M5 is decided.
