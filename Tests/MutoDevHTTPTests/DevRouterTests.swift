@@ -31,6 +31,14 @@ struct HTTPRequestParsingTests {
         #expect(HTTPRequest.parse(Data("POST /action HTTP/1.1\r\nContent-Length: 14\r\n\r\ntrim".utf8)) == nil)
     }
 
+    @Test("a length that is missing its value or is below zero is read as no body, and the origin a browser sends is kept")
+    func oddHeaders() {
+        #expect(HTTPRequest.parse(Data("POST /play HTTP/1.1\r\nContent-Length:\r\n\r\n".utf8))?.body.isEmpty == true)
+        #expect(HTTPRequest.parse(Data("POST /play HTTP/1.1\r\nContent-Length: -1\r\n\r\nabc".utf8))?.body.isEmpty == true)
+        #expect(HTTPRequest.parse(Data("POST /play HTTP/1.1\r\nOrigin: https://example.com\r\n\r\n".utf8))?.origin == "https://example.com")
+        #expect(HTTPRequest.parse(Data("GET /state HTTP/1.1\r\nHost: localhost\r\n\r\n".utf8))?.origin == nil)
+    }
+
     @Test("a response is serialised with its status, type and length")
     func response() {
         let text = String(bytes: HTTPResponse.error(404, "nope").serialized(), encoding: .utf8) ?? ""
@@ -116,6 +124,13 @@ struct DevRouterTests {
         #expect(await post("/tool", "zoom\n").status == 200)
         #expect(await post("/tool", "hammer").status == 400)
         #expect(surface.tools == ["zoom", "hammer"])
+    }
+
+    @Test("a request a web page makes is refused, so that no page in a browser can drive the app")
+    func fromBrowser() async {
+        let request = HTTPRequest(method: "POST", path: "/export", body: Data("/tmp/out.gif".utf8), origin: "https://example.com")
+        #expect(await router.handle(request).status == 403)
+        #expect(surface.exported.isEmpty)
     }
 
     @Test("a failure on the surface becomes a server error carrying its message")

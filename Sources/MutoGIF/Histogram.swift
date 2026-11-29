@@ -9,19 +9,20 @@ private func exactColors(of frame: [UInt8], drawing mask: [Bool], limit: Int) ->
         counts[key, default: 0] += 1
         if counts.count > limit { return nil }
     }
-    return counts.map { key, count in
+    // In order of colour, so that the same frame gives the same palette in every run.
+    return counts.sorted { $0.key < $1.key }.map { key, count in
         WeightedColor(red: Float(key >> 16), green: Float(key >> 8 & 0xFF), blue: Float(key & 0xFF), weight: Float(count))
     }
 }
 
 /// Groups colours into cells 8 levels wide per channel and returns each cell's mean colour.
 private func groupedColors(of frame: [UInt8], drawing mask: [Bool]) -> [WeightedColor] {
-    var sums = [SIMD4<Int32>](repeating: .zero, count: 1 << 15)
+    var sums = [SIMD4<Int64>](repeating: .zero, count: 1 << 15)
     for pixel in mask.indices where mask[pixel] {
         let offset = pixel * 4
-        let red = Int32(frame[offset])
-        let green = Int32(frame[offset + 1])
-        let blue = Int32(frame[offset + 2])
+        let red = Int64(frame[offset])
+        let green = Int64(frame[offset + 1])
+        let blue = Int64(frame[offset + 2])
         let cell = Int(red >> 3) << 10 | Int(green >> 3) << 5 | Int(blue >> 3)
         sums[cell] &+= SIMD4(red, green, blue, 1)
     }

@@ -26,6 +26,10 @@ struct Render: AsyncParsableCommand {
     func run() async throws {
         let (sourceURL, project) = try options.edit()
         let outputURL = output.map { URL(fileURLWithPath: $0) } ?? defaultOutputURL(forSource: sourceURL, fileExtension: "gif")
+        var isFolder: ObjCBool = false
+        if !estimate, FileManager.default.fileExists(atPath: outputURL.path, isDirectory: &isFolder), isFolder.boolValue {
+            throw ValidationError("\(outputURL.path) is a folder. Give the output a file name.")
+        }
         if !estimate, FileManager.default.fileExists(atPath: outputURL.path), !overwrite {
             throw ValidationError("\(outputURL.path) exists. Pass --overwrite to replace it.")
         }

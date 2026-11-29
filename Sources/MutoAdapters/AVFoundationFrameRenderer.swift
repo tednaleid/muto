@@ -14,6 +14,8 @@ public enum SourceError: Error, CustomStringConvertible {
     /// Bytes in memory that were to be read as a GIF.
     case notGIFData
     case cannotDecodeFrame(Int)
+    /// Reading the video's frames in order stopped before its end. `reason` is the system's sentence for why.
+    case readingStopped(afterSeconds: Double, reason: String)
 
     public var description: String {
         switch self {
@@ -22,6 +24,8 @@ public enum SourceError: Error, CustomStringConvertible {
         case .notAGIF(let url): "\(url.lastPathComponent) is not a GIF that can be read"
         case .notGIFData: "the data is not a GIF that can be read"
         case .cannotDecodeFrame(let index): "frame \(index + 1) of the source cannot be decoded"
+        case .readingStopped(let seconds, let reason):
+            "the video cannot be read past \(String(format: "%.2f", seconds)) seconds. \(reason)"
         }
     }
 }

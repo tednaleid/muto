@@ -9,12 +9,15 @@ public struct HTTPRequest: Equatable, Sendable {
     public var path: String
     public var query: [String: String]
     public var body: Data
+    /// The Origin header, which a web browser sends with a request a page makes and command-line tools do not.
+    public var origin: String?
 
-    public init(method: String, path: String, query: [String: String] = [:], body: Data = Data()) {
+    public init(method: String, path: String, query: [String: String] = [:], body: Data = Data(), origin: String? = nil) {
         self.method = method
         self.path = path
         self.query = query
         self.body = body
+        self.origin = origin
     }
 
     public var bodyText: String {
@@ -29,9 +32,12 @@ public struct HTTPRequest: Equatable, Sendable {
         let lines = header.components(separatedBy: "\r\n")
         let requestLine = lines[0].split(separator: " ")
         guard requestLine.count >= 2 else { return nil }
-        let contentLength = lines.dropFirst()
-            .first { $0.lowercased().hasPrefix("content-length:") }
-            .flatMap { Int($0.split(separator: ":")[1].trimmingCharacters(in: .whitespaces)) } ?? 0
+        func value(of name: String) -> String? {
+            lines.dropFirst().first { $0.lowercased().hasPrefix(name + ":") }
+                .map { $0.dropFirst(name.count + 1).trimmingCharacters(in: .whitespaces) }
+        }
+        // A length that cannot be read, or is below zero, is taken as no body.
+        let contentLength = max(0, value(of: "content-length").flatMap { Int($0) } ?? 0)
         let body = data[headerEnd.upperBound...]
         guard body.count >= contentLength else { return nil }
         let target = URLComponents(string: String(requestLine[1]))
@@ -40,7 +46,7 @@ public struct HTTPRequest: Equatable, Sendable {
         )
         return HTTPRequest(
             method: String(requestLine[0]), path: target?.path ?? String(requestLine[1]), query: query,
-            body: Data(body.prefix(contentLength))
+            body: Data(body.prefix(contentLength)), origin: value(of: "origin")
         )
     }
 }
@@ -68,7 +74,7 @@ public struct HTTPResponse: Equatable, Sendable {
     }
 
     public func serialized() -> Data {
-        let reasons = [200: "OK", 400: "Bad Request", 404: "Not Found", 409: "Conflict", 500: "Internal Server Error"]
+        let reasons = [200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 500: "Internal Server Error"]
         var data = Data("""
         HTTP/1.1 \(status) \(reasons[status] ?? "Status")\r
         Content-Type: \(contentType)\r

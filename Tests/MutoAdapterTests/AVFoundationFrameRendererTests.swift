@@ -38,8 +38,9 @@ private func solidPixelBuffer(_ color: Color, width: Int, height: Int) throws ->
 }
 
 /// Writes an H.264 video whose frames are solid colours, one tenth of a second each unless another length is given.
+/// With `starts`, each frame begins at its own time in seconds, and the last one lasts a tenth of a second.
 private func writeVideo(
-    colors: [Color], width: Int = 64, height: Int = 48, frameDuration: CMTime = CMTime(value: 1, timescale: 10)
+    colors: [Color], width: Int = 64, height: Int = 48, frameDuration: CMTime = CMTime(value: 1, timescale: 10), starts: [Double]? = nil
 ) async throws -> URL {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-\(UUID().uuidString).mp4")
     let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
@@ -47,7 +48,7 @@ private func writeVideo(
         AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height
     ])
     // The track's own timescale, so that frame times are not rounded to the file's default one.
-    input.mediaTimeScale = frameDuration.timescale
+    input.mediaTimeScale = starts == nil ? frameDuration.timescale : 600
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
     writer.add(input)
     writer.startWriting()
@@ -57,10 +58,12 @@ private func writeVideo(
         while !input.isReadyForMoreMediaData {
             try await Task.sleep(for: .milliseconds(5))
         }
-        adaptor.append(buffer, withPresentationTime: CMTimeMultiply(frameDuration, multiplier: Int32(index)))
+        let time = starts.map { CMTime(seconds: $0[index], preferredTimescale: 600) } ?? CMTimeMultiply(frameDuration, multiplier: Int32(index))
+        adaptor.append(buffer, withPresentationTime: time)
     }
     input.markAsFinished()
-    writer.endSession(atSourceTime: CMTimeMultiply(frameDuration, multiplier: Int32(colors.count)))
+    let end = starts.map { CMTime(seconds: ($0.last ?? 0) + 0.1, preferredTimescale: 600) } ?? CMTimeMultiply(frameDuration, multiplier: Int32(colors.count))
+    writer.endSession(atSourceTime: end)
     await writer.finishWriting()
     return url
 }
@@ -148,6 +151,18 @@ struct AVFoundationFrameRendererTests {
         #expect(frame.size == size)
         #expect(dominantChannel(frame) == "green")
         #expect(try await renderer.frame(at: Time(seconds: 0.1), size: size) == frame)
+    }
+
+    @Test("frames of unequal length are chosen by their own times, by the renderer and by a sequential reader alike")
+    func unevenFrames() async throws {
+        let url = try await writeVideo(colors: [red, green, blue, red], starts: [0, 0.1, 0.5, 0.55])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let renderer = try await AVFoundationFrameRenderer(url: url)
+        let reader = renderer.makeSequentialReader()
+        for (seconds, color) in [(0.05, "red"), (0.12, "green"), (0.3, "green"), (0.48, "green"), (0.51, "blue"), (0.56, "red")] {
+            #expect(dominantChannel(try await renderer.frame(at: Time(seconds: seconds), size: fullSize)) == color, "renderer at \(seconds)")
+            #expect(dominantChannel(try await reader.frame(at: Time(seconds: seconds), size: fullSize)) == color, "reader at \(seconds)")
+        }
     }
 
     @Test("a file that is not a video is rejected in a sentence that names it, without the system's error codes")

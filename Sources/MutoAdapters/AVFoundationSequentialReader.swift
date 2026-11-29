@@ -44,7 +44,7 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
         }
         while let following = next, following.time <= time + Self.timeTolerance {
             current = following
-            next = readSample()
+            next = try readSample()
         }
         guard let pixels = (current ?? next)?.pixels else { throw SourceError.cannotDecodeFrame(0) }
         var image: CGImage?
@@ -88,11 +88,19 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
         self.reader = reader
         self.output = output
         readingSize = size
-        next = readSample()
+        next = try readSample()
     }
 
-    private func readSample() -> Sample? {
-        guard let buffer = output?.copyNextSampleBuffer(), let pixels = CMSampleBufferGetImageBuffer(buffer) else { return nil }
+    /// The next frame, or nil at the end of the video. A reader that stopped because it failed gives no frame either,
+    /// and that is an error: taken for the end, it would leave the last good frame in place of every later one.
+    private func readSample() throws -> Sample? {
+        guard let buffer = output?.copyNextSampleBuffer(), let pixels = CMSampleBufferGetImageBuffer(buffer) else {
+            if let reader, reader.status == .failed {
+                let reason = (reader.error as NSError?)?.localizedFailureReason ?? reader.error?.localizedDescription ?? "The file may be damaged."
+                throw SourceError.readingStopped(afterSeconds: (next ?? current)?.time ?? 0, reason: reason)
+            }
+            return nil
+        }
         return Sample(time: CMSampleBufferGetPresentationTimeStamp(buffer).seconds, pixels: pixels)
     }
 }

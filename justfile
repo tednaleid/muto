@@ -131,6 +131,11 @@ bump VERSION="":
         version="${major}.${minor}.$((patch + 1))"
     fi
 
+    if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "The version must be three numbers, as in 0.5.0, and '$version' is not." >&2
+        exit 1
+    fi
+
     echo "Bumping to version $version"
 
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" Resources/Info.plist

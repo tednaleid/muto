@@ -22,6 +22,8 @@ public final class DevRouter {
     }
 
     public func handle(_ request: HTTPRequest) async -> HTTPResponse {
+        // A page in a browser can reach a server on this machine. Its requests carry an origin, and the tools this server is for send none.
+        guard request.origin == nil else { return .error(403, "requests from a web page are refused") }
         do {
             return try await route(request)
         } catch let failure as ValidationFailure {
