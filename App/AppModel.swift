@@ -296,6 +296,8 @@ extension AppModel {
     func open(_ url: URL) async throws {
         if url.pathExtension.lowercased() == projectFileExtension {
             try await openProject(at: url)
+        } else if Self.isSubtitles(url) {
+            try await openSubtitles(at: url)
         } else {
             try await open(url, editing: Project())
             projectFile = nil
@@ -343,7 +345,7 @@ extension AppModel {
 
     func chooseSource() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie, .gif] + Self.projectFileTypes
+        panel.allowedContentTypes = [.movie, .gif] + Self.projectFileTypes + Self.subtitleFileTypes
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
             openChosen(url)

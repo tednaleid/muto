@@ -47,6 +47,8 @@ extension AppModel {
 
     /// Opens a file the user chose, after asking about changes that opening it would lose.
     func openChosen(_ url: URL) {
+        // Subtitles are added to the edit that is open, so nothing is lost by opening them.
+        guard !Self.isSubtitles(url) else { return openReportingErrors(url) }
         guard mayDiscardEdit() else { return }
         NSDocumentController.shared.noteNewRecentDocumentURL(url)
         recentFiles = NSDocumentController.shared.recentDocumentURLs
