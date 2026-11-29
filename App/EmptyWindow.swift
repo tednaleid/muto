@@ -15,8 +15,6 @@ struct EmptyWindow: View {
                 .resizable()
                 .frame(width: 96, height: 96)
                 .accessibilityHidden(true)
-            Text("Make a GIF from a video, or edit one you have")
-                .font(.title3)
             Text("Drop a video or GIF on this window")
                 .foregroundStyle(.secondary)
             Button("Open\u{2026}") { model.chooseSource() }

@@ -7,6 +7,8 @@ import MutoCore
 extension AppModel {
     /// Resizes the window so the preview shows one output pixel per screen pixel, or as near as the screen allows.
     func fitWindow(to outputSize: PixelSize) {
+        // The fit chooses the preview's size, so a height remembered for rows that came or went is not put back after it.
+        previewHeightToKeep = nil
         guard let window = NSApp.windows.first(where: { $0.isVisible && !($0 is NSPanel) }),
               let content = window.contentView, let screen = window.screen, previewArea.height > 0 else { return }
         // Everything in the window that is not the preview: the title bar, the transport and the timeline.
