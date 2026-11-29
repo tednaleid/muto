@@ -82,10 +82,17 @@ public struct MutoGIFEncoder: Encoder {
         }
 
         private mutating func writeHeld() throws {
-            guard let frame = held else { return }
-            let data = Data(GIFFormat.frame(frame, compressor: &compressor))
-            try handle.write(contentsOf: data)
-            bytesWritten += data.count
+            guard var frame = held else { return }
+            // A frame can last no longer than its delay can count. The rest of a longer one is given to frames that draw nothing.
+            var remaining = frame.delayCentiseconds
+            repeat {
+                frame.delayCentiseconds = min(remaining, GIFFormat.longestDelayCentiseconds)
+                remaining -= frame.delayCentiseconds
+                let data = Data(GIFFormat.frame(frame, compressor: &compressor))
+                try handle.write(contentsOf: data)
+                bytesWritten += data.count
+                frame = .drawingNothing
+            } while remaining > 0
             held = nil
         }
 

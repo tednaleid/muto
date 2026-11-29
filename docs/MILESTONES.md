@@ -139,7 +139,6 @@ Found by a review of the documents against the code at 0.4.0. Each is asked for 
 - A new source opened while another is still opening can leave playback or the crop tool on the old one for a moment; the window between is short.
 - The colour panel's pause timer can end the undo step of a drag begun within 600 ms of choosing a colour.
 - The TOML reader accepts some text that is not TOML (`007`, `1.`, a table header after an inline table of the same name) and refuses a multi-line string that ends in a quotation mark. None of it is text Muto writes.
-- Identical frames that add up to more than 655 seconds are shortened to that without a word.
 
 ## M13 · Polish: the window as a document
 

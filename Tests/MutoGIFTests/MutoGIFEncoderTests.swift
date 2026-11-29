@@ -109,6 +109,15 @@ struct MutoGIFEncoderTests {
         #expect(gif.frames.map(\.delayCentiseconds) == [10, 5])
     }
 
+    @Test("identical frames that last longer together than one frame can are written as frames that draw nothing, and no time is lost")
+    func longerThanAFrameCanLast() throws {
+        let gif = try encode([(quadrants(), 60000), (quadrants(), 60000), (quadrants(), 30000), (quadrants(squareX: 2), 5)])
+        #expect(gif.frames.map(\.delayCentiseconds) == [65535, 65535, 18930, 5])
+        #expect(gif.frames[1].width * gif.frames[1].height == 1)
+        #expect(gif.frames[2].canvas == quadrants().bytes)
+        #expect(gif.frames[3].canvas == quadrants(squareX: 2).bytes)
+    }
+
     @Test("only the part of a frame that changed is written, and the result is still exact")
     func changedPart() throws {
         let gif = try encode([(quadrants(), 4), (quadrants(squareX: 9), 4)])

@@ -14,10 +14,17 @@ struct GIFFrame {
     var indices: [UInt8]
     var transparentIndex: UInt8?
     var delayCentiseconds: Int
+
+    /// One transparent pixel, which leaves the canvas as it is. It only takes up time.
+    static let drawingNothing = GIFFrame(
+        left: 0, top: 0, width: 1, height: 1, palette: [RGB(red: 0, green: 0, blue: 0)], indices: [0], transparentIndex: 0, delayCentiseconds: 0
+    )
 }
 
 enum GIFFormat {
     static let trailer: [UInt8] = [0x3B]
+    /// A frame's delay is written in 16 bits, so one frame lasts 655.35 seconds at most.
+    static let longestDelayCentiseconds = 0xFFFF
 
     private static func word(_ value: Int) -> [UInt8] {
         [UInt8(value & 0xFF), UInt8(value >> 8 & 0xFF)]
@@ -42,7 +49,7 @@ enum GIFFormat {
         // Disposal 1: the frame stays on the canvas, so later frames draw only what changes.
         let flags: UInt8 = 0x04 | (frame.transparentIndex == nil ? 0 : 0x01)
         var bytes: [UInt8] = [0x21, 0xF9, 0x04, flags]
-        bytes += word(min(max(frame.delayCentiseconds, 0), 0xFFFF)) + [frame.transparentIndex ?? 0, 0x00]
+        bytes += word(min(max(frame.delayCentiseconds, 0), longestDelayCentiseconds)) + [frame.transparentIndex ?? 0, 0x00]
 
         let bits = tableBits(forColorCount: frame.palette.count)
         bytes += [0x2C] + word(frame.left) + word(frame.top) + word(frame.width) + word(frame.height)
