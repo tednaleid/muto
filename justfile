@@ -139,6 +139,8 @@ bump VERSION="":
     echo "Bumping to version $version"
 
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" Resources/Info.plist
+    # The build number is the number of commits the release holds, so each release has a higher one than the last.
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(($(git rev-list --count HEAD) + 1))" Resources/Info.plist
     sed -i '' -E "s/version: \"[0-9.]+\"/version: \"$version\"/" Sources/muto/Muto.swift
     git add Resources/Info.plist Sources/muto/Muto.swift
     # The files may already hold this version, as they do before the first tag.

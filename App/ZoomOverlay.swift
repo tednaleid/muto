@@ -121,7 +121,9 @@ struct ZoomOverlay: View {
                     model.beginGesture()
                     drag = Drag(index: index, hold: hold, rect: part)
                 }
-                guard let drag, hypot(value.translation.width, value.translation.height) >= Self.clickDistance else { return }
+                // A region deleted in the middle of its drag leaves another at its index.
+                guard let drag, model.selectedZoom == drag.index,
+                      hypot(value.translation.width, value.translation.height) >= Self.clickDistance else { return }
                 let across = value.translation.width / shown.width
                 let down = value.translation.height / shown.height
                 switch drag.hold {

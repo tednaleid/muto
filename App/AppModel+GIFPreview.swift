@@ -39,7 +39,8 @@ extension AppModel {
     func updateGIFOutput() {
         let showed = showsGIFPreview
         if wantsGIFPreview, let project {
-            outputMeasure.requireEncoded()
+            // Each step of a drag is a project of its own; the encoding waits for the edit to settle, as the measure does.
+            outputMeasure.requireEncoded(after: OutputMeasure.delay)
             if gifOutput?.project != project {
                 gifOutput = nil
                 if let data = outputMeasure.encodedOutput(of: project), let plan = try? plan(), !plan.frames.isEmpty {

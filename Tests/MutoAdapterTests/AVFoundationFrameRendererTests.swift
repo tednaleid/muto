@@ -42,30 +42,14 @@ private func solidPixelBuffer(_ color: Color, width: Int, height: Int) throws ->
 private func writeVideo(
     colors: [Color], width: Int = 64, height: Int = 48, frameDuration: CMTime = CMTime(value: 1, timescale: 10), starts: [Double]? = nil
 ) async throws -> URL {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-\(UUID().uuidString).mp4")
-    let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
-    let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
-        AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height
-    ])
-    // The track's own timescale, so that frame times are not rounded to the file's default one.
-    input.mediaTimeScale = starts == nil ? frameDuration.timescale : 600
-    let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
-    writer.add(input)
-    writer.startWriting()
-    writer.startSession(atSourceTime: .zero)
+    var frames: [(pixels: CVPixelBuffer, start: CMTime)] = []
     for (index, color) in colors.enumerated() {
-        let buffer = try solidPixelBuffer(color, width: width, height: height)
-        while !input.isReadyForMoreMediaData {
-            try await Task.sleep(for: .milliseconds(5))
-        }
         let time = starts.map { CMTime(seconds: $0[index], preferredTimescale: 600) } ?? CMTimeMultiply(frameDuration, multiplier: Int32(index))
-        adaptor.append(buffer, withPresentationTime: time)
+        frames.append((try solidPixelBuffer(color, width: width, height: height), time))
     }
-    input.markAsFinished()
     let end = starts.map { CMTime(seconds: ($0.last ?? 0) + 0.1, preferredTimescale: 600) } ?? CMTimeMultiply(frameDuration, multiplier: Int32(colors.count))
-    writer.endSession(atSourceTime: end)
-    await writer.finishWriting()
-    return url
+    let fixture = VideoFixture(width: width, height: height, timescale: starts == nil ? frameDuration.timescale : 600)
+    return try await fixture.write(frames, end: end)
 }
 
 /// The strongest channel of the buffer's centre pixel.

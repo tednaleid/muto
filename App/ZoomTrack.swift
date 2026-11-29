@@ -138,7 +138,8 @@ final class ZoomTrackView: NSView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let drag else { return }
+        // A region deleted in the middle of its drag leaves another at its index.
+        guard let drag, model?.selectedZoom == drag.index else { return }
         let time = layout.time(drag.from, movedBy: convert(event.locationInWindow, from: nil).x - drag.downX)
         switch drag.part {
         case .start: model?.perform(.setZoomStart(index: drag.index, time))

@@ -37,7 +37,7 @@ final class OutputMeasure {
     /// Counts the encodings started, so that a report from an earlier one is told from the running one's.
     private var encodingRun = 0
     /// How long the project must stay unchanged before it is measured.
-    private static let delay = Duration.milliseconds(400)
+    static let delay = Duration.milliseconds(400)
 
     func reset() {
         estimation?.cancel()
@@ -63,17 +63,28 @@ final class OutputMeasure {
     /// Nil when there is none: the project has changed, or its encoding failed.
     func encodedOutputWhenReady(of project: Project) async -> Data? {
         guard project == self.project else { return nil }
-        requireEncoded()
+        requireEncoded(after: .zero)
         if encoded == nil { await encoding?.value }
         return encodedOutput(of: project)
     }
 
     /// Asks for the encoded output whatever its size: an encoding that is running is not stopped by the estimate,
-    /// and one that was stopped starts again.
-    func requireEncoded() {
+    /// and one that was stopped starts again after `delay`.
+    func requireEncoded(after delay: Duration) {
         isRequired = true
         guard encoded == nil, encodingProgress == nil, let project, let plan, let renderer else { return }
-        encode(plan, of: project, renderer: renderer, after: .zero)
+        encode(plan, of: project, renderer: renderer, after: delay)
+    }
+
+    /// Takes back the asking. An encoding that only the asking kept running is stopped, and an output that only
+    /// the asking had made is let go.
+    func withdrawRequirement() {
+        isRequired = false
+        // While the estimate is worked out, its arrival decides.
+        guard let bytes, isCurrent, !encodesInBackground(estimatedBytes: bytes) else { return }
+        encoding?.cancel()
+        encodingProgress = nil
+        encoded = nil
     }
 
     /// Estimates the export and encodes it, side by side. Whichever ends first is shown: the encoded output

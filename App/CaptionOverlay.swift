@@ -95,7 +95,9 @@ struct CaptionOverlay: View {
                     model.beginGesture()
                     move = Move(index: hit.id, x: hit.caption.x, y: hit.caption.y)
                 }
-                guard let move, hypot(value.translation.width, value.translation.height) >= Self.clickDistance else { return }
+                // A caption deleted in the middle of its drag leaves another at its index.
+                guard let move, model.selectedCaption == move.index,
+                      hypot(value.translation.width, value.translation.height) >= Self.clickDistance else { return }
                 model.perform(.setCaptionPosition(
                     .caption(move.index),
                     x: move.x + value.translation.width / shown.width, y: move.y + value.translation.height / shown.height
