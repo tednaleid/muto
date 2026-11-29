@@ -141,13 +141,16 @@ struct CaptionBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            if let index = model.selectedCaption, model.captions.indices.contains(index) {
+            let index = model.selectedCaption.flatMap { model.captions.indices.contains($0) ? $0 : nil }
+            // With no caption selected the controls show the caption style and do nothing.
+            let shown = index.map { model.drawnCaptions[$0] } ?? styleCaption
+            Group {
                 // The binding can be read once more after its caption has been deleted.
                 let text = Binding(
-                    get: { model.captions.indices.contains(index) ? model.captions[index].text : "" },
-                    set: { model.perform(.setCaptionText(index: index, $0)) }
+                    get: { index.flatMap { model.captions.indices.contains($0) ? model.captions[$0].text : nil } ?? "" },
+                    set: { text in index.map { model.perform(.setCaptionText(index: $0, text)) } }
                 )
-                TextField("Caption text", text: text)
+                TextField(index == nil ? "No caption selected" : "Caption text", text: text)
                     .textFieldStyle(.roundedBorder)
                     .focused($typing)
                     .onSubmit {
@@ -156,18 +159,19 @@ struct CaptionBar: View {
                         NSApp.keyWindow?.makeFirstResponder(nil)
                     }
                     .frame(minWidth: 140)
-                sizeSlider(of: model.drawnCaptions[index])
-                colorMenu(of: model.drawnCaptions[index])
-                colorWell(of: model.drawnCaptions[index])
+                sizeSlider(of: shown)
+                colorMenu(of: shown)
+                colorWell(of: shown)
                 Button {
                     model.perform(.deleteSelection)
                 } label: {
                     Image(systemName: "trash")
                 }
                 .accessibilityLabel(model.deleteLabel)
-                Button("Done") { model.tool = .select }
-                    .keyboardShortcut(.cancelAction)
             }
+            .disabled(index == nil)
+            Button("Done") { model.tool = .select }
+                .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, 12)
         .padding(.top, 10)
@@ -197,6 +201,15 @@ struct CaptionBar: View {
             if count > 1 { typing = false }
         }
         .onDisappear { model.setTyping(false, in: .captionRow) }
+    }
+
+    /// A caption with the caption style's size and colour, for the controls to show while no caption is selected.
+    private var styleCaption: PlannedCaption {
+        let style = model.project?.captionStyle ?? CaptionStyle()
+        return PlannedCaption(
+            text: "", range: TimeRange(start: .zero, end: .zero), x: style.x, y: style.y, size: style.size,
+            color: CaptionColor(hex: style.color) ?? .white
+        )
     }
 
     /// The size and colour are set for every selected caption; they are shown for the one selected last.

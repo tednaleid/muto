@@ -34,8 +34,9 @@ extension AppModel {
     /// The caption track is shown once there is a caption, and while the text tool could add one.
     var showsCaptionTrack: Bool { hasSource && (tool == .text || !captions.isEmpty) }
 
-    /// The row with a caption's text, size and colour is shown while the text tool has a caption selected.
-    var showsCaptionRow: Bool { tool == .text && selectedCaption != nil }
+    /// The row with a caption's text, size and colour is shown for as long as the text tool is chosen, so that selecting
+    /// a caption moves nothing in the window. Its controls wait for a caption to be selected.
+    var showsCaptionRow: Bool { tool == .text && hasSource }
 
     /// The heights of the rows that come and go under the preview, in points: the caption row, and a track with its gap.
     static let captionRowHeight = 40.0
