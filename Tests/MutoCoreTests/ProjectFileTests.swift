@@ -240,3 +240,12 @@ struct ProjectFileTests {
         #expect(decoded.warnings.isEmpty)
     }
 }
+
+@Suite("Project file: numbers")
+struct ProjectFileNumberTests {
+    @Test("a number that is not finite is refused where it is", arguments: ["nan", "inf", "-inf"])
+    func notFinite(value: String) {
+        let failure = #expect(throws: ValidationFailure.self) { try decodeProjectFile("version = 1\n[timeline]\nspeed = \(value)\n") }
+        #expect(failure?.problems == [Problem(severity: .error, keyPath: "timeline.speed", message: "must be a finite number")])
+    }
+}

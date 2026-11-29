@@ -76,10 +76,8 @@ struct ZoomOverlay: View {
 
     /// The selected region's viewport, as fractions of the crop.
     private var selectedPart: CGRect? {
-        guard let index = model.selectedZoom, model.zoomRegions.indices.contains(index) else { return nil }
-        let region = model.zoomRegions[index]
-        let side = 1 / max(region.scale, 1)
-        return CGRect(x: region.centerX - side / 2, y: region.centerY - side / 2, width: side, height: side)
+        guard let index = model.selectedZoom, let viewport = model.zoomViewport(ofRegion: index) else { return nil }
+        return CGRect(x: viewport.x, y: viewport.y, width: viewport.width, height: viewport.height)
     }
 
     private static func rect(of part: CGRect, in shown: CGRect) -> CGRect {

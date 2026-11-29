@@ -43,7 +43,8 @@ public struct RenderPlan: Equatable, Codable, Sendable {
 
 extension RenderPlan {
     /// The index of the last frame whose source time is at or before `sourceTime`, or 0 if none is.
+    /// A palindrome's frames are looked for among those that go forward, so that playback from the one found goes forward too.
     public func frameIndex(forSourceTime sourceTime: Time) -> Int {
-        frames.lastIndex { $0.sourceTime <= sourceTime } ?? 0
+        frames.prefix(forwardFrameCount(of: self)).lastIndex { $0.sourceTime <= sourceTime } ?? 0
     }
 }

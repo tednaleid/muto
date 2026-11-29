@@ -19,18 +19,26 @@ func outputSize(of project: Project, frame: PixelSize) -> PixelSize {
     }
 }
 
+/// The most pixels a GIF can have along a side.
+public let largestOutputSide = 65535
+
 func outputSizeProblems(_ project: Project, frame: PixelSize) -> [Problem] {
     var problems: [Problem] = []
     func error(_ key: String, _ message: String) {
         problems.append(Problem(severity: .error, keyPath: "export.\(key)", message: message))
     }
+    let tooLarge = "gives an output larger than a GIF can be, \(largestOutputSide) pixels along a side"
     if let width = project.width, width <= 0 { error("width", "must be greater than zero") }
     if let height = project.height, height <= 0 { error("height", "must be greater than zero") }
+    if let width = project.width, width > largestOutputSide { error("width", tooLarge) }
+    if let height = project.height, height > largestOutputSide { error("height", tooLarge) }
     if let scale = project.scale {
         if project.width != nil || project.height != nil {
             error("scale", "give a scale, or a width and height, and not both")
         } else if !(scale > 0) {
             error("scale", "must be greater than zero")
+        } else if Double(max(frame.width, frame.height)) * scale > Double(largestOutputSide) {
+            error("scale", tooLarge)
         }
     }
     guard problems.isEmpty, let width = project.width, let height = project.height else { return problems }

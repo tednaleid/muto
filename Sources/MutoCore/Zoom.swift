@@ -51,6 +51,13 @@ public struct Viewport: Equatable, Codable, Sendable {
         self.init(x: Double(rect.x), y: Double(rect.y), width: Double(rect.width), height: Double(rect.height))
     }
 
+    /// This viewport as fractions of `frame`, measured from the frame's top left.
+    public func asFractions(of frame: PixelRect) -> Viewport {
+        let width = Double(max(frame.width, 1))
+        let height = Double(max(frame.height, 1))
+        return Viewport(x: (x - Double(frame.x)) / width, y: (y - Double(frame.y)) / height, width: self.width / width, height: self.height / height)
+    }
+
     /// The viewport `amount` of the way from this one to `other`, its corner and size moving together.
     func eased(to other: Viewport, amount: Double) -> Viewport {
         func between(_ from: Double, _ target: Double) -> Double { from + (target - from) * amount }
@@ -106,10 +113,29 @@ private func smoothstep(_ amount: Double) -> Double {
 }
 
 func zoomProblems(of project: Project, source: SourceInfo, frame: PixelSize, output: PixelSize?) -> [Problem] {
-    var problems: [Problem] = []
+    // A region that begins before an earlier one ends overlaps it. Regions are judged in order of time and reported in the project's order.
+    var overlapping: Set<Int> = []
     var previousEnd: Time?
-    for (index, region) in zip(project.zoom.indices, project.zoom).sorted(by: { $0.1.range.start < $1.1.range.start }) {
+    for (index, region) in zip(project.zoom.indices, project.zoom).sorted(by: { $0.1.range.start < $1.1.range.start }) where !region.range.isEmpty {
+        if let previousEnd, region.range.start < previousEnd { overlapping.insert(index) }
+        previousEnd = max(previousEnd ?? region.range.end, region.range.end)
+    }
+    var problems: [Problem] = []
+    for (index, region) in project.zoom.enumerated() {
         let keyPath = "zoom[\(index)]"
+        if region.range.isEmpty {
+            problems.append(Problem(severity: .error, keyPath: keyPath, message: "the end must be after the start"))
+        } else if overlapping.contains(index) {
+            problems.append(Problem(severity: .error, keyPath: keyPath, message: "overlaps the zoom region before it"))
+        } else if region.range.start >= source.duration || region.range.end <= .zero {
+            problems.append(Problem(severity: .warning, keyPath: keyPath, message: "lies outside the source and is never shown"))
+        }
+        if !(0...1).contains(region.centerX) || !(0...1).contains(region.centerY) {
+            problems.append(Problem(severity: .error, keyPath: keyPath + ".center", message: "must be from 0 to 1 in x and in y"))
+        }
+        if region.ease < 0 {
+            problems.append(Problem(severity: .error, keyPath: keyPath + ".ease", message: "must be 0 or more"))
+        }
         if region.scale < 1 {
             problems.append(Problem(severity: .error, keyPath: keyPath + ".scale", message: "must be 1 or more"))
         } else if let output, Double(frame.width) / region.scale < Double(output.width) - 0.5 {
@@ -118,22 +144,6 @@ func zoomProblems(of project: Project, source: SourceInfo, frame: PixelSize, out
                 severity: .warning, keyPath: keyPath + ".scale", message: "enlarges \(shown) source pixels to \(output.width), so its frames are soft"
             ))
         }
-        if !(0...1).contains(region.centerX) || !(0...1).contains(region.centerY) {
-            problems.append(Problem(severity: .error, keyPath: keyPath + ".center", message: "must be from 0 to 1 in x and in y"))
-        }
-        if region.ease < 0 {
-            problems.append(Problem(severity: .error, keyPath: keyPath + ".ease", message: "must be 0 or more"))
-        }
-        if region.range.isEmpty {
-            problems.append(Problem(severity: .error, keyPath: keyPath, message: "the end must be after the start"))
-            continue
-        }
-        if let previousEnd, region.range.start < previousEnd {
-            problems.append(Problem(severity: .error, keyPath: keyPath, message: "overlaps the zoom region before it"))
-        } else if region.range.start >= source.duration || region.range.end <= .zero {
-            problems.append(Problem(severity: .warning, keyPath: keyPath, message: "lies outside the source and is never shown"))
-        }
-        previousEnd = max(previousEnd ?? region.range.end, region.range.end)
     }
-    return problems.sorted { $0.keyPath < $1.keyPath }
+    return problems
 }

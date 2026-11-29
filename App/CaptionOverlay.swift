@@ -167,7 +167,7 @@ struct CaptionBar: View {
         .padding(.horizontal, 12)
         .padding(.top, 10)
         .onChange(of: typing) { _, isTyping in
-            model.isTyping = isTyping
+            model.setTyping(isTyping, in: .captionRow)
             // Everything typed until the field gives up the keyboard is one undo step.
             if isTyping { model.beginGesture() } else { model.endGesture() }
         }
@@ -184,7 +184,7 @@ struct CaptionBar: View {
                 NSApp.sendAction(action, to: nil, from: nil)
             }
         }
-        .onDisappear { model.isTyping = false }
+        .onDisappear { model.setTyping(false, in: .captionRow) }
     }
 
     /// The size and colour are set for every selected caption; they are shown for the one selected last.

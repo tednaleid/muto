@@ -68,7 +68,10 @@ private struct ProjectFileReader {
     private mutating func number(_ keys: inout Keys, _ key: String) -> Double? {
         switch keys.value(key) {
         case nil: return nil
-        case .float(let number): return number
+        case .float(let number) where number.isFinite: return number
+        case .float:
+            error(keys.path(key), "must be a finite number")
+            return nil
         case .integer(let number): return Double(number)
         default:
             error(keys.path(key), "must be a number")

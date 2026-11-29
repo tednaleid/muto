@@ -35,9 +35,9 @@ struct SettingsPanel: View {
             if let old, old == draftField { commitDraft(of: old) }
             draftField = new
             draft = new.map { String(size(of: $0)) } ?? ""
-            model.isTyping = new != nil
+            model.setTyping(new != nil, in: .settings)
         }
-        .onDisappear { model.isTyping = false }
+        .onDisappear { model.setTyping(false, in: .settings) }
     }
 
     /// A thumbnail of the output, which is dragged out of the window to put the GIF somewhere else, the output's size,

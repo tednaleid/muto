@@ -35,6 +35,12 @@ struct ZoomViewportTests {
         #expect(region(1, 5, scale: 2).viewport(in: crop) == Viewport(x: 200, y: 90, width: 200, height: 100))
     }
 
+    @Test("a viewport is given as fractions of the crop it is in")
+    func fractions() {
+        let crop = PixelRect(x: 100, y: 40, width: 400, height: 200)
+        #expect(Viewport(x: 200, y: 90, width: 200, height: 100).asFractions(of: crop) == Viewport(x: 0.25, y: 0.25, width: 0.5, height: 0.5))
+    }
+
     @Test("a viewport that would leave the crop is moved the least distance that brings it inside")
     func shifted() {
         #expect(region(1, 5, scale: 2, x: 0, y: 1).viewport(in: wholeFrame) == Viewport(x: 0, y: 180, width: 320, height: 180))

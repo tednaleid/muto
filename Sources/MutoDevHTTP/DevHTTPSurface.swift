@@ -15,7 +15,7 @@ public struct DevState: Codable, Equatable, Sendable {
     public var selectedSegment: Int?
     /// The position of the selected cut among the cuts.
     public var selectedCut: Int?
-    /// The timeline tool: `select` or `blade`.
+    /// The tool in use: `select`, `blade`, `crop`, `text` or `zoom`.
     public var tool: String
     public var canUndo: Bool
     public var canRedo: Bool

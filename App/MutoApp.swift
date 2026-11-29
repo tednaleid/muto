@@ -51,7 +51,7 @@ struct MutoApp: App {
                     .disabled(!model.hasSource)
                 Button("Export…") { model.chooseExportDestination() }
                     .keyboardShortcut("e")
-                    .disabled(!model.hasSource)
+                    .disabled(!model.hasSource || model.exportProgress != nil)
                 Button("Import Subtitles…") { model.chooseSubtitles() }
                     .disabled(!model.hasSource)
             }

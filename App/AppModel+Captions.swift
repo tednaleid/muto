@@ -11,7 +11,21 @@ enum CaptionTextFocus {
     case selectingAll
 }
 
+/// A part of the window with text fields in it.
+enum TypingPlace {
+    case settings
+    case captionRow
+}
+
 extension AppModel {
+    /// Whether a text field has the keyboard.
+    var isTyping: Bool { !typingIn.isEmpty }
+
+    /// Notes that a part of the window's text field took the keyboard or gave it up. Each part answers only for its own field.
+    func setTyping(_ typing: Bool, in place: TypingPlace) {
+        if typing { typingIn.insert(place) } else { typingIn.remove(place) }
+    }
+
     var captions: [Caption] { project?.captions ?? [] }
 
     /// The captions as they are drawn, in the project's order.

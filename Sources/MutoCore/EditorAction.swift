@@ -53,6 +53,7 @@ public enum EditorAction: Equatable, Sendable {
     /// `width` and `height` take pixels, `scale` a multiple of the source's size, `speed` a multiple of the source's speed, and `fps` a rate or no value for the default.
     /// `crop` takes x, y, width and height in source pixels, or no values to remove the crop.
     public init?(name: String, values: [Double]) {
+        guard values.allSatisfy(\.isFinite) else { return nil }
         if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values)
             ?? Self.outputAction(name: name, values: values) ?? Self.cropAction(name: name, values: values)
             ?? Self.captionAction(name: name, values: values) ?? Self.zoomAction(name: name, values: values) {
@@ -64,7 +65,9 @@ public enum EditorAction: Equatable, Sendable {
         case "trim-start": self = .setTrimStart(Time(seconds: values[0]))
         case "trim-end": self = .setTrimEnd(Time(seconds: values[0]))
         case "playhead": self = .setPlayhead(Time(seconds: values[0]))
-        case "step": self = .step(frames: Int(values[0]))
+        case "step":
+            guard let frames = Int(exactly: values[0]) else { return nil }
+            self = .step(frames: frames)
         case "split": self = .split(Time(seconds: values[0]))
         default: return nil
         }

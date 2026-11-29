@@ -18,14 +18,15 @@ extension AppModel {
 
     /// The viewport of the frame at the playhead, as fractions of the crop, or nil where the whole crop is shown.
     var zoomViewportAtPlayhead: Viewport? {
-        guard let source, let project, let zoom = plannedZoom(of: project, in: source.renderer.info),
-              let viewport = zoom.viewport(at: playhead) else { return nil }
-        let width = Double(max(zoom.frame.width, 1))
-        let height = Double(max(zoom.frame.height, 1))
-        return Viewport(
-            x: (viewport.x - Double(zoom.frame.x)) / width, y: (viewport.y - Double(zoom.frame.y)) / height,
-            width: viewport.width / width, height: viewport.height / height
-        )
+        guard let source, let project, let zoom = plannedZoom(of: project, in: source.renderer.info) else { return nil }
+        return zoom.viewport(at: playhead).map { $0.asFractions(of: zoom.frame) }
+    }
+
+    /// The viewport of the region at `index` once it has eased in, as fractions of the crop.
+    func zoomViewport(ofRegion index: Int) -> Viewport? {
+        guard let source, let project, project.zoom.indices.contains(index),
+              let zoom = plannedZoom(of: project, in: source.renderer.info) else { return nil }
+        return project.zoom[index].viewport(in: zoom.frame).asFractions(of: zoom.frame)
     }
 
     /// A renderer of the frames the preview shows of `source`.

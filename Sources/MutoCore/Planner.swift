@@ -21,8 +21,8 @@ public func sourceTime(atEditedTime editedTime: Time, in segments: [TimeRange]) 
     var remaining = editedTime.seconds
     for segment in segments {
         let length = segment.duration.seconds
-        if remaining < length {
-            return Time(seconds: segment.start.seconds + remaining)
+        if remaining < length - frameCountTolerance {
+            return Time(seconds: segment.start.seconds + max(remaining, 0))
         }
         remaining -= length
     }

@@ -88,7 +88,6 @@ final class AppModel {
     /// The encoded output as the preview shows it, while it is wanted and has been made.
     var gifOutput: GIFOutput?
 
-    /// The size of a source frame in pixels.
     /// The size of the frame the output is made from: the crop, or the whole source frame.
     var frameSize: PixelSize? { editor?.frameSize }
 
@@ -120,8 +119,8 @@ final class AppModel {
     var showsSettings = UserDefaults.standard.bool(forKey: "showsSettings") {
         didSet { UserDefaults.standard.set(showsSettings, forKey: "showsSettings") }
     }
-    /// Whether a text field has the keyboard, so single-key shortcuts must not take what is typed.
-    var isTyping = false
+    /// The parts of the window whose text fields have the keyboard, so single-key shortcuts must not take what is typed.
+    var typingIn: Set<TypingPlace> = []
 
     private var editor: Editor? {
         _ = revision
@@ -300,12 +299,14 @@ final class AppModel {
 
     /// Writes the current edit to `url`, replacing any file there. The caller has confirmed the destination.
     func export(to url: URL) async throws {
-        try await outputData()?.write(to: url)
+        try await outputData()?.write(to: url, options: .atomic)
     }
 
     /// The encoded output of the current edit: the one already made or being made, or failing that one encoded here.
     func outputData() async throws -> Data? {
+        // The edit as it is now is the one exported, whatever is changed while it encodes.
         guard let source, let plan = try plan() else { return nil }
+        let quality = source.editor.project.quality
         exportAwaitsEncoding = true
         let encoded = await outputMeasure.encodedOutputWhenReady(of: source.editor.project)
         exportAwaitsEncoding = false
@@ -315,7 +316,6 @@ final class AppModel {
         defer { try? FileManager.default.removeItem(at: url) }
         encodingExportProgress = 0
         defer { encodingExportProgress = nil }
-        let quality = source.editor.project.quality
         let renderer = source.renderer
         try await Task.detached {
             try await MutoCore.export(plan, quality: quality, renderer: renderer, encoder: WholeFileEncoder(MutoGIFEncoder()), to: url) { done, total in

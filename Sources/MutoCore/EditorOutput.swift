@@ -64,9 +64,13 @@ extension Editor {
         edit { $0.speed = min(max(speed, speedRange.lowerBound), speedRange.upperBound) }
     }
 
-    /// Nil puts back the default for the source.
+    /// Nil puts back the default for the source. A rate the source cannot have is not set.
     public func setFrameRate(_ rate: FrameRate?) {
-        edit { $0.fps = rate }
+        switch rate {
+        case .fixed(let fps) where !(fps.isFinite && fps > 0): return
+        case .source where source.frameDurations == nil: return
+        default: edit { $0.fps = rate }
+        }
     }
 
     public func setLoop(_ loop: LoopMode) {

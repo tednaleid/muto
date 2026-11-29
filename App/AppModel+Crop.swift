@@ -44,6 +44,8 @@ extension AppModel {
 
     /// The crop tool starts from the project's crop and shows the whole frame; the other tools show the output.
     func toolChanged(from old: EditTool) {
+        // A drag or a run of typing that the old tool's views began ends with them; they are gone before they could end it.
+        endGesture()
         textToolChanged(from: old)
         zoomToolChanged(from: old)
         guard tool == .crop || old == .crop else { return }

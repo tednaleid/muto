@@ -30,8 +30,31 @@ func describe(_ number: Double) -> String {
     number == number.rounded() ? String(Int(number)) : String(number)
 }
 
+/// Every place in the project that holds a number that is not finite.
+private func nonFiniteProblems(of project: Project) -> [Problem] {
+    let style = project.captionStyle
+    var places: [(keyPath: String, numbers: [Double?])] = [
+        ("timeline.speed", [project.speed]), ("export.scale", [project.scale]), ("caption_style", [style.x, style.y, style.size])
+    ]
+    if case .fixed(let fps) = project.fps { places.append(("export.fps", [fps])) }
+    for (index, segment) in (project.segments ?? []).enumerated() {
+        places.append(("timeline.segments[\(index)]", [segment.start.seconds, segment.end.seconds]))
+    }
+    for (index, region) in project.zoom.enumerated() {
+        let range = region.range
+        places.append(("zoom[\(index)]", [range.start.seconds, range.end.seconds, region.scale, region.centerX, region.centerY, region.ease]))
+    }
+    for (index, caption) in project.captions.enumerated() {
+        places.append(("captions[\(index)]", [caption.range.start.seconds, caption.range.end.seconds, caption.x, caption.y, caption.size]))
+    }
+    return places.filter { $0.numbers.contains { $0?.isFinite == false } }
+        .map { Problem(severity: .error, keyPath: $0.keyPath, message: "holds a number that is not finite") }
+}
+
 public func validate(_ project: Project, source: SourceInfo, timing: TimingModel) -> [Problem] {
-    var problems: [Problem] = []
+    // Nothing else can be judged of a project with such a number in it.
+    var problems = nonFiniteProblems(of: project)
+    guard problems.isEmpty else { return problems }
     let segments = project.segments ?? []
     let indexed = zip(segments.indices, segments).sorted { $0.1.start < $1.1.start }
     var previousEnd: Time?
@@ -47,6 +70,9 @@ public func validate(_ project: Project, source: SourceInfo, timing: TimingModel
             problems.append(Problem(severity: .warning, keyPath: keyPath, message: "lies outside the source and is ignored"))
         }
         previousEnd = max(previousEnd ?? segment.end, segment.end)
+    }
+    if project.segments != nil, !problems.contains(where: { $0.severity == .error }), normalizedSegments(of: project, in: source).isEmpty {
+        problems.append(Problem(severity: .error, keyPath: "timeline.segments", message: "keep no part of the source"))
     }
     if !speedRange.contains(project.speed) {
         problems.append(Problem(severity: .error, keyPath: "timeline.speed", message: "must be from 0.25 to 4"))
