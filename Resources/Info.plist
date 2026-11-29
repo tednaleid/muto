@@ -50,7 +50,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>SubRip subtitles</string>
+			<string>Subtitles</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -58,6 +58,7 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>com.naleid.muto.subrip</string>
+				<string>com.naleid.muto.youtube-captions</string>
 			</array>
 		</dict>
 	</array>
@@ -95,6 +96,23 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>srt</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>YouTube captions</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.naleid.muto.youtube-captions</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>json3</string>
 				</array>
 			</dict>
 		</dict>

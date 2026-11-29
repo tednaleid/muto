@@ -45,8 +45,8 @@ struct EditOptions: ParsableArguments {
     @Option(help: "Text drawn over the output, as start:end:text with the times in source seconds. Give it again for each caption.")
     var caption: [String] = []
 
-    @Option(help: "An SRT subtitle file whose entries become captions, with their times in source seconds.")
-    var srt: String?
+    @Option(help: "A subtitle file whose entries become captions, with their times in source seconds: SRT, or YouTube's json3, which gives a caption for each word.")
+    var subtitles: String?
 
     @Option(help: "The height of caption text as a fraction of the output's height, 0.02 to 0.5. Defaults to 0.08.")
     var captionSize: Double?
@@ -73,7 +73,7 @@ struct EditOptions: ParsableArguments {
                 trim: trim, segments: segment, speed: speed, crop: crop, fps: fps, loop: loopMode, quality: quality, width: width, height: height, scale: scale
             )
             options.captions = caption
-            options.subtitles = try srt.map(readSubtitles) ?? []
+            options.subtitles = try subtitles.map(readSubtitles) ?? []
             options.captionSize = captionSize
             options.captionColor = captionColor
             options.captionPosition = captionPosition
@@ -98,14 +98,15 @@ struct EditOptions: ParsableArguments {
         }
     }
 
-    /// The captions in an SRT file. Entries that cannot be read are reported and left out; a file with none that can is an error.
+    /// The captions in a subtitle file, read as its extension says. Entries that cannot be read are reported and left out;
+    /// a file with none that can is an error.
     private func readSubtitles(_ path: String) throws -> [Caption] {
         guard let data = FileManager.default.contents(atPath: path) else {
             throw ValidationError("cannot read \(path)")
         }
-        let file = parseSRT(data)
+        let file = parseSubtitles(data, fileExtension: URL(fileURLWithPath: path).pathExtension)
         guard !file.captions.isEmpty else {
-            throw ValidationError("\(path) has no subtitles that can be read; it must be an SRT file")
+            throw ValidationError("\(path) has no subtitles that can be read; it must be an SRT file, or a json3 file named .json3")
         }
         if file.skipped > 0 {
             FileHandle.standardError.write(Data("\(path): \(file.skipped) entries could not be read and were left out\n".utf8))
