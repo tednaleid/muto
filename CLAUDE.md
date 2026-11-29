@@ -16,5 +16,5 @@ Read before working: `docs/REQUIREMENTS.md` (what it does), `docs/PROJECT_FORMAT
 - Verify running-app behaviour with the `just inspect-*` recipes, not by reasoning about it.
 - Ask Ted before adding a dependency and record it in `docs/DEPENDENCIES.md`. Never copy, port or closely translate GPL or AGPL source (gifski, libimagequant, gifsicle).
 - A project stores source time only. Changing the project format needs Ted's approval and an update to `docs/PROJECT_FORMAT.md` in the same change.
-- Never overwrite a file without an explicit instruction (`--overwrite`, or a save panel's own confirmation).
+- Never overwrite a file without an explicit instruction: `--overwrite`, a save panel's own confirmation, or Save Project on an edit that was opened from a project file or already saved to one, which writes to that file.
 - If a decision contradicts a doc, stop and raise it.

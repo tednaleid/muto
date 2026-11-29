@@ -47,12 +47,28 @@ extension AppModel {
         errorMessage = decoded.warnings.isEmpty ? nil : ProjectFileProblems(file: name, problems: decoded.warnings).description
     }
 
-    /// Writes the edit as a project file at `url`, replacing any file there. The caller has confirmed the destination.
+    /// Writes the edit as a project file at `url`, replacing any file there. The caller has confirmed the destination,
+    /// or it is the file the edit was opened from or last saved to.
     func saveProject(to url: URL) throws {
         guard let source, let project else { return }
         let file = ProjectFile(source: sourceName(of: source.url, inProjectFileAt: url), project: project)
-        try Data(encodeProjectFile(file).utf8).write(to: url)
+        try Data(encodeProjectFile(file).utf8).write(to: url, options: .atomic)
         projectFile = url
+    }
+
+    /// Saves to the file the edit was opened from or last saved to, and asks for a destination when there is none.
+    func saveProject() {
+        guard let projectFile else { return chooseProjectDestination() }
+        save(to: projectFile)
+    }
+
+    private func save(to url: URL) {
+        do {
+            try saveProject(to: url)
+            errorMessage = nil
+        } catch {
+            errorMessage = "Saving the project failed: \(Self.words(for: error))"
+        }
     }
 
     func saveProject(toPath path: String, overwrite: Bool) throws {
@@ -71,11 +87,6 @@ extension AppModel {
         panel.directoryURL = suggestion.deletingLastPathComponent()
         panel.nameFieldStringValue = suggestion.lastPathComponent
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try saveProject(to: url)
-            errorMessage = nil
-        } catch {
-            errorMessage = "Saving the project failed: \(Self.words(for: error))"
-        }
+        save(to: url)
     }
 }

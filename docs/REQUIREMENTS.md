@@ -58,7 +58,7 @@ IDs are for reference in milestones.
 ### Export
 
 - **F15 Export** through a save panel, **Copy** to the clipboard, and **drag out** of a thumbnail. Nothing is written to a place of the user's until the user confirms a destination. Copy keeps one file of the copied output in the system's temporary folder, replaced by the next copy, because an app such as Slack makes a still picture of a pasted GIF's bytes and keeps a pasted file as it is.
-- **F17 Project file.** The complete edit can be saved to and loaded from a file (see `PROJECT_FORMAT.md`). Save Project asks for the destination every time, offering `<source name>.muto` beside the source, or the file the edit was opened from or last saved to. Opening a project file opens the source it names with its edit; when the file or its source cannot be used, what is open stays as it was and every problem is shown.
+- **F17 Project file.** The complete edit can be saved to and loaded from a file (see `PROJECT_FORMAT.md`). Save Project (⌘S) writes to the file the edit was opened from or last saved to, without asking, as a Mac app's Save does; an edit with no such file is asked for a destination, with `<source name>.muto` beside the source offered. Save Project As (⇧⌘S) always asks. Opening a project file opens the source it names with its edit; when the file or its source cannot be used, what is open stays as it was and every problem is shown.
 
 ## 4. GUI
 
