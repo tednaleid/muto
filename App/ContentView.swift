@@ -123,7 +123,7 @@ struct ContentView: View {
                 return
             }
             pointerMoves += 1
-            hoversScale = point.x < Self.scaleCorner.width && point.y > model.previewArea.height - Self.scaleCorner.height
+            hoversScale = point.x < Self.scaleCorner.width && point.y > model.previewArea.height + 2 * AppModel.previewMargin - Self.scaleCorner.height
         }
         .onChange(of: previewPercent) { old, new in
             // Opening a source sets a scale; only a change from one scale to another is worth showing.
@@ -156,7 +156,8 @@ struct ContentView: View {
             if model.hasSource, model.tool == .select || model.tool == .blade { model.setPlaying(!model.isPlaying) }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-            model.previewArea = PointSize(width: size.width, height: size.height)
+            let margin = 2 * AppModel.previewMargin
+            model.previewArea = PointSize(width: max(size.width - margin, 0), height: max(size.height - margin, 0))
             model.displayScale = displayScale
         }
     }

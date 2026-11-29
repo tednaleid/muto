@@ -74,7 +74,8 @@ final class AppModel {
     private var isRenderingPreview = false
     private var previewIsStale = false
 
-    /// The preview's area in the window, in points, and the screen pixels per point. Set by the view.
+    /// The room the preview has for the frame, in points, which is its area in the window less the margin, and the screen pixels
+    /// per point. Set by the view.
     var previewArea = PointSize(width: 0, height: 0) {
         didSet {
             guard previewArea != oldValue else { return }
@@ -117,9 +118,14 @@ final class AppModel {
         return previewEnlarges ? fitting : min(fitting, 1)
     }
 
-    /// Where a frame of `size` is shown inside the preview's `area`, in points.
+    /// The space kept clear around the frame in the preview, in points, so that a handle on the frame's edge can be taken hold of.
+    static let previewMargin = 12.0
+
+    /// Where a frame of `size` is shown inside the preview's `area`, in points. The margin is left clear around it.
     func previewRect(of size: PixelSize, in area: CGSize) -> CGRect {
-        fittedRect(of: size, in: area, largestScale: previewEnlarges ? nil : 1 / displayScale)
+        let margin = Self.previewMargin
+        let inside = CGSize(width: max(area.width - 2 * margin, 0), height: max(area.height - 2 * margin, 0))
+        return fittedRect(of: size, in: inside, largestScale: previewEnlarges ? nil : 1 / displayScale).offsetBy(dx: margin, dy: margin)
     }
 
     var hasSource: Bool { source != nil }

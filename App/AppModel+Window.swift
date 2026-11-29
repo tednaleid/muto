@@ -10,10 +10,10 @@ extension AppModel {
         // The fit chooses the preview's size, so a height remembered for rows that came or went is not put back after it.
         previewHeightToKeep = nil
         guard let window = NSApp.windows.first(where: { $0.isVisible && !($0 is NSPanel) }),
-              let content = window.contentView, let screen = window.screen, previewArea.height > 0 else { return }
-        // Everything in the window that is not the preview: the title bar, the transport and the timeline.
+              let screen = window.screen, previewArea.height > 0 else { return }
+        // Everything in the window that is not the frame's room: the title bar, the transport, the timeline and the preview's margin.
         let chromeHeight = window.frame.height - previewArea.height
-        let chromeWidth = window.frame.width - content.frame.width
+        let chromeWidth = window.frame.width - previewArea.width
         let visible = screen.visibleFrame
         let limit = PointSize(width: visible.width - chromeWidth, height: visible.height - chromeHeight)
         let preview = PreviewFit.pointSize(of: outputSize, displayScale: window.backingScaleFactor, limit: limit)
