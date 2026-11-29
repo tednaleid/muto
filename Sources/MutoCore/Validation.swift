@@ -57,8 +57,11 @@ public func validate(_ project: Project, source: SourceInfo, timing: TimingModel
     let crop = cropProblems(project.crop, frame: source.pixelSize)
     // A crop that cannot be used gives no shape to hold a width and height to.
     let frame = crop.isEmpty ? frameSize(of: project, in: source) : source.pixelSize
-    return problems + frameRateProblems(project.fps, source: source, timing: timing) + crop + outputSizeProblems(project, frame: frame)
-        + captionProblems(of: project, source: source)
+    let size = outputSizeProblems(project, frame: frame)
+    // An output size that cannot be used gives nothing to measure a viewport against.
+    let output = crop.isEmpty && !size.contains { $0.severity == .error } ? outputSize(of: project, frame: frame) : nil
+    return problems + frameRateProblems(project.fps, source: source, timing: timing) + crop + size
+        + zoomProblems(of: project, source: source, frame: frame, output: output) + captionProblems(of: project, source: source)
 }
 
 private func cropProblems(_ crop: PixelRect?, frame: PixelSize) -> [Problem] {

@@ -27,6 +27,7 @@ struct Plan: AsyncParsableCommand {
             print("size      \(plan.outputSize.width)x\(plan.outputSize.height)")
             print("loop      \(plan.loopsForever ? "forever" : "none")")
             print("captions  \(plan.captions.count)")
+            print("zoom      \(plan.zoom?.regions.count ?? 0)")
         }
     }
 }

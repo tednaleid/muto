@@ -31,6 +31,10 @@ struct ImageSequenceRenderer: FrameRenderer {
     func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
         try drawCaptions(captions, on: frame)
     }
+
+    func resampling(_ frame: PixelBuffer, part: Viewport, to size: PixelSize) throws -> PixelBuffer {
+        try frame.resampled(part: part, to: size)
+    }
 }
 
 struct EncodeFrames: AsyncParsableCommand {

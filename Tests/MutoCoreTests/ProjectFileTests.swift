@@ -154,10 +154,39 @@ struct ProjectFileTests {
         #expect(problems(of: "version = 1\nsource = ") == [Problem(severity: .error, keyPath: "line 2", message: "expected a value")])
     }
 
-    @Test("zoom regions are refused, since leaving them out would change the output")
+    @Test("zoom regions are read, each with its own centre and ease or the defaults")
+    func zoomRegions() throws {
+        let project = try decodeProjectFile("""
+        version = 1
+
+        [[zoom]]
+        start = 6.4
+        end = 11.3
+        scale = 1.4
+        center = { x = 0.62, y = 0.35 }
+        ease = 0.2
+
+        [[zoom]]
+        start = 12
+        end = 12.4
+        scale = 2
+        """).file.project
+        #expect(project.zoom == [
+            ZoomRegion(range: seconds(6.4, 11.3), scale: 1.4, centerX: 0.62, centerY: 0.35, ease: 0.2),
+            ZoomRegion(range: seconds(12, 12.4), scale: 2, centerX: 0.5, centerY: 0.5, ease: 0.4)
+        ])
+    }
+
+    @Test("a zoom region needs its start, end and scale, and its centre needs both x and y")
     func zoom() {
-        #expect(problems(of: "version = 1\n[[zoom]]\nstart = 1\nend = 2\nscale = 2") == [
-            Problem(severity: .error, keyPath: "zoom", message: "zoom regions are not in this version of muto")
+        #expect(problems(of: "version = 1\n[[zoom]]\nstart = 1\ncenter = { x = 0.5 }\nzoom = 2") == [
+            Problem(severity: .error, keyPath: "zoom[0].end", message: "is required"),
+            Problem(severity: .error, keyPath: "zoom[0].scale", message: "is required"),
+            Problem(severity: .error, keyPath: "zoom[0].center.y", message: "is required"),
+            Problem(severity: .error, keyPath: "zoom[0].zoom", message: "is not a key of a project file")
+        ])
+        #expect(problems(of: "version = 1\nzoom = 2") == [
+            Problem(severity: .error, keyPath: "zoom", message: "must be given as [[zoom]] tables")
         ])
     }
 
@@ -196,7 +225,11 @@ struct ProjectFileTests {
                 Caption(text: "styled", range: seconds(6, 8), x: 0.2, y: 0.1, size: 0.05, color: "#000000")
             ],
             captionStyle: CaptionStyle(x: 0.4, y: 0.8, size: 0.1, color: "#FFE000"),
-            fps: .fixed(12.5), loop: LoopMode.none, quality: 55, width: 320, height: 180
+            fps: .fixed(12.5), loop: LoopMode.none, quality: 55, width: 320, height: 180,
+            zoom: [
+                ZoomRegion(range: seconds(1, 2), scale: 1.5),
+                ZoomRegion(range: seconds(2, 4.5), scale: 3, centerX: 0.1, centerY: 0.9, ease: 0)
+            ]
         ),
         Project(segments: [], fps: .source, loop: .palindrome, scale: 1.0 / 3)
     ])

@@ -22,6 +22,10 @@ private final class PositionRenderer: FrameRenderer, @unchecked Sendable {
     func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
         frame
     }
+
+    func resampling(_ frame: PixelBuffer, part: Viewport, to size: PixelSize) throws -> PixelBuffer {
+        frame
+    }
 }
 
 private func positions(_ size: PixelSize) -> PixelBuffer {

@@ -16,6 +16,8 @@ public struct Project: Equatable, Codable, Sendable {
     public var speed: Double
     /// The part of the source frame to keep, in source pixels. Nil keeps the whole frame.
     public var crop: PixelRect?
+    /// Ranges of source time during which a smaller part of the crop is shown.
+    public var zoom: [ZoomRegion]
     /// Text drawn over the output, each for a range of source time.
     public var captions: [Caption]
     /// Where and how a caption is drawn unless it sets its own.
@@ -33,7 +35,8 @@ public struct Project: Equatable, Codable, Sendable {
 
     public init(
         segments: [TimeRange]? = nil, speed: Double = 1, crop: PixelRect? = nil, captions: [Caption] = [], captionStyle: CaptionStyle = CaptionStyle(),
-        fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90, width: Int? = nil, height: Int? = nil, scale: Double? = nil
+        fps: FrameRate? = nil, loop: LoopMode = .forever, quality: Int = 90, width: Int? = nil, height: Int? = nil, scale: Double? = nil,
+        zoom: [ZoomRegion] = []
     ) {
         self.segments = segments
         self.speed = speed
@@ -46,5 +49,6 @@ public struct Project: Equatable, Codable, Sendable {
         self.width = width
         self.height = height
         self.scale = scale
+        self.zoom = zoom
     }
 }

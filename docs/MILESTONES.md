@@ -117,6 +117,7 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 ## M11 · Zoom regions
 
 - Space rules 15 to 21 in the planner.
+- Built in Core and the CLI: zoom regions in the project and the project file, their validation, the viewport at a source time (`PlannedZoom`), and a renderer that reads every frame of a zoomed plan at one size and has the adapter resample each frame's viewport (`FrameRenderer.resampling`), so a reader of frames in order never starts again during a transition. A region whose viewport has fewer pixels than the output is a warning. Checked with the CLI on `meme1.mp4`: two adjacent regions ease in, pan from one to the other, and ease out. Not built: zoom regions in the editor and the app.
 - Zoom track, region bars, viewport rectangle on the preview locked to the output aspect ratio, whole-frame and zoomed toggle, upscaling warning (F9).
 
 ## M12 · Release

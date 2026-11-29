@@ -12,6 +12,9 @@ public protocol FrameRenderer: Sendable {
 
     /// `frame` with `captions` drawn over it, each placed and sized as a fraction of the frame.
     func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer
+
+    /// The part of `frame` inside `part`, which is in the frame's own pixels and need not be whole ones, scaled to `size`.
+    func resampling(_ frame: PixelBuffer, part: Viewport, to size: PixelSize) throws -> PixelBuffer
 }
 
 /// Frames asked for one after another in increasing source time, as playback asks for them.

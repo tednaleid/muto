@@ -74,6 +74,10 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
         try drawCaptions(captions, on: frame)
     }
 
+    public func resampling(_ frame: PixelBuffer, part: Viewport, to size: PixelSize) throws -> PixelBuffer {
+        try frame.resampled(part: part, to: size)
+    }
+
     private func index(at sourceTime: Time) -> Int {
         frameStarts.lastIndex { $0 <= sourceTime.seconds + Self.startTolerance } ?? 0
     }

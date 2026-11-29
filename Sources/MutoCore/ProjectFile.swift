@@ -136,7 +136,7 @@ private struct ProjectFileReader {
             project.crop = crop(&frame)
             reportUnread(frame)
         }
-        if keys.value("zoom") != nil { error("zoom", "zoom regions are not in this version of muto") }
+        project.zoom = zoom(&keys)
         if var style = table(&keys, "caption_style") {
             project.captionStyle.x = number(&style, "x") ?? project.captionStyle.x
             project.captionStyle.y = number(&style, "y") ?? project.captionStyle.y
@@ -222,6 +222,35 @@ private struct ProjectFileReader {
         return captions
     }
 
+    private mutating func zoom(_ keys: inout Keys) -> [ZoomRegion] {
+        guard let value = keys.value("zoom") else { return [] }
+        guard case .array(let items) = value, items.allSatisfy({ $0.table != nil }) else {
+            error("zoom", "must be given as [[zoom]] tables")
+            return []
+        }
+        var regions: [ZoomRegion] = []
+        for (index, item) in items.enumerated() {
+            guard let table = item.table else { continue }
+            var region = Keys(table, at: "zoom[\(index)]")
+            let start = required(&region, "start") { $0.number(&$1, $2) }
+            let end = required(&region, "end") { $0.number(&$1, $2) }
+            let scale = required(&region, "scale") { $0.number(&$1, $2) }
+            var centre: (x: Double?, y: Double?) = (0.5, 0.5)
+            if var center = self.table(&region, "center") {
+                centre.x = required(&center, "x") { $0.number(&$1, $2) }
+                centre.y = required(&center, "y") { $0.number(&$1, $2) }
+                reportUnread(center)
+            }
+            let ease = number(&region, "ease") ?? ZoomRegion.defaultEase
+            reportUnread(region)
+            guard let start, let end, let scale, let x = centre.x, let y = centre.y else { continue }
+            regions.append(ZoomRegion(
+                range: TimeRange(start: Time(seconds: start), end: Time(seconds: end)), scale: scale, centerX: x, centerY: y, ease: ease
+            ))
+        }
+        return regions
+    }
+
     private mutating func readExport(_ export: inout Keys, into project: inout Project) {
         if let format = export.value("format"), format != .string("gif") { error(export.path("format"), "must be \"gif\"") }
         project.width = whole(&export, "width")
@@ -271,6 +300,9 @@ public func encodeProjectFile(_ file: ProjectFile) -> String {
         root["frame"] = .table(frame)
     }
 
+    if !project.zoom.isEmpty {
+        root["zoom"] = .array(project.zoom.map { .table(table(of: $0)) })
+    }
     if !project.captions.isEmpty || project.captionStyle != CaptionStyle() {
         var style = TOMLTable()
         style["x"] = .float(project.captionStyle.x)
@@ -284,6 +316,19 @@ public func encodeProjectFile(_ file: ProjectFile) -> String {
     }
     root["export"] = .table(exportTable(of: project))
     return tomlText(of: root)
+}
+
+private func table(of region: ZoomRegion) -> TOMLTable {
+    var center = TOMLTable()
+    center["x"] = .float(region.centerX)
+    center["y"] = .float(region.centerY)
+    var table = TOMLTable()
+    table["start"] = .float(region.range.start.seconds)
+    table["end"] = .float(region.range.end.seconds)
+    table["scale"] = .float(region.scale)
+    table["center"] = .table(center)
+    table["ease"] = .float(region.ease)
+    return table
 }
 
 private func table(of caption: Caption) -> TOMLTable {

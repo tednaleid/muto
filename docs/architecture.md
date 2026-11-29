@@ -33,7 +33,7 @@ A session also reports the bytes it has written so far, which the size estimate 
 
 ## The planner
 
-`plan(project, sourceInfo) -> RenderPlan` is a pure function. Each output frame in a `RenderPlan` names the source time to sample, the viewport in source pixels, the display delay and any captions. The rules are numbered in `PROJECT_FORMAT.md`.
+`plan(project, sourceInfo) -> RenderPlan` is a pure function. Each output frame in a `RenderPlan` names the source time to sample and the display delay. The plan carries the zoom regions and the captions, and a frame's viewport, in source pixels, and its captions are found from its source time (`PlannedZoom.viewport(at:)`, `RenderPlan.captions(at:)`), so the preview can ask for them at any time, not only at a planned frame's. The rules are numbered in `PROJECT_FORMAT.md`.
 
 - All rounding lives in the planner: frame sampling, delay quantisation, output size.
 - Delay quantisation depends on the output format. The planner takes a timing model (delay unit and minimum delay) for the format; the GIF rules apply only to GIF.

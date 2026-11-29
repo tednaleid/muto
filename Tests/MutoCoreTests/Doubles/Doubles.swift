@@ -35,6 +35,10 @@ final class RecordingRenderer: FrameRenderer, @unchecked Sendable {
         return PixelBuffer(size: frame.size, bytes: Array(repeating: Self.drawnValue, count: frame.bytes.count))!
     }
 
+    func resampling(_ frame: PixelBuffer, part: Viewport, to size: PixelSize) throws -> PixelBuffer {
+        frame
+    }
+
     /// Each frame made is filled with its number, counting from 1.
     private func nextFrame(size: PixelSize) -> PixelBuffer {
         framesMade += 1

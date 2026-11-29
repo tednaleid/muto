@@ -14,9 +14,9 @@ extension FrameRenderer {
         captions.isEmpty ? self : CaptionedRenderer(renderer: self, captions: captions)
     }
 
-    /// A renderer of the plan's frames as they are exported: inside its crop, with its captions over them.
+    /// A renderer of the plan's frames as they are exported: each one's viewport of the crop, with its captions over it.
     public func composed(for plan: RenderPlan) -> any FrameRenderer {
-        cropped(to: plan.crop).captioned(plan.captions)
+        (plan.zoom.map { zoomed(by: $0) } ?? cropped(to: plan.crop)).captioned(plan.captions)
     }
 }
 
@@ -36,6 +36,10 @@ private struct CaptionedRenderer<Renderer: FrameRenderer>: FrameRenderer {
 
     func drawing(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
         captions.isEmpty ? frame : try renderer.drawing(captions, on: frame)
+    }
+
+    func resampling(_ frame: PixelBuffer, part: Viewport, to size: PixelSize) throws -> PixelBuffer {
+        try renderer.resampling(frame, part: part, to: size)
     }
 
     func shown(at sourceTime: Time) -> [PlannedCaption] {

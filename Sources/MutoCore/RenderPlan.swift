@@ -17,14 +17,20 @@ public struct RenderPlan: Equatable, Codable, Sendable {
     public var outputSize: PixelSize
     /// The part of the source frame that is scaled to the output size. Nil is the whole frame.
     public var crop: PixelRect?
+    /// The zoom regions, which give each frame its viewport by its source time. Nil when every frame shows the whole crop.
+    public var zoom: PlannedZoom?
     /// Drawn over each frame whose source time is in the caption's range.
     public var captions: [PlannedCaption]
     public var loopsForever: Bool
     public var frames: [PlannedFrame]
 
-    public init(outputSize: PixelSize, crop: PixelRect? = nil, captions: [PlannedCaption] = [], loopsForever: Bool, frames: [PlannedFrame]) {
+    public init(
+        outputSize: PixelSize, crop: PixelRect? = nil, zoom: PlannedZoom? = nil, captions: [PlannedCaption] = [], loopsForever: Bool,
+        frames: [PlannedFrame]
+    ) {
         self.outputSize = outputSize
         self.crop = crop
+        self.zoom = zoom
         self.captions = captions
         self.loopsForever = loopsForever
         self.frames = frames
