@@ -14,6 +14,8 @@ enum EditTool: Equatable {
     case crop
     /// Adds captions and moves them over the preview. The timeline behaves as it does for select.
     case text
+    /// Adds zoom regions and moves their viewports over the preview. The timeline behaves as it does for select.
+    case zoom
 }
 
 struct TimelineBar: NSViewRepresentable {

@@ -32,6 +32,12 @@ struct ContentView: View {
                     .padding(.horizontal, 12)
                     .padding(.bottom, 3)
             }
+            if model.showsZoomTrack {
+                ZoomTrack(model: model)
+                    .frame(height: 22)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 3)
+            }
             TimelineBar(model: model)
                 .frame(height: 68)
                 .padding(.horizontal, 12)
@@ -88,6 +94,7 @@ struct ContentView: View {
         .overlay {
             if model.tool == .crop { CropOverlay(model: model) }
             if model.tool == .text { CaptionOverlay(model: model) }
+            if model.tool == .zoom { ZoomOverlay(model: model) }
         }
         .overlay(alignment: .bottomLeading) {
             // The scale is a fact about the preview, so it is shown on it: while the window or the output changes size,
@@ -175,6 +182,7 @@ struct ContentView: View {
                 Text("Blade").tag(EditTool.blade)
                 Text("Crop").tag(EditTool.crop)
                 Text("Text").tag(EditTool.text)
+                Text("Zoom").tag(EditTool.zoom)
             }
             .pickerStyle(.segmented)
             .tint(selectionTint)
@@ -247,6 +255,7 @@ struct ContentView: View {
             let length = String(format: "%.2f s", model.captions[caption].range.duration.seconds)
             return "Caption \(caption + 1) of \(model.captions.count) selected \u{00B7} \(length) \u{00B7} drag it on the preview or on its track \u{00B7} Command-click another to select both"
         }
+        if let hint = zoomHint { return hint }
         if model.tool == .text { return "Click the preview to add a caption at the playhead, or double-click the caption track \u{00B7} click a caption to type in it" }
         let segments = model.segments
         if let cut = model.selectedCut, model.cuts.indices.contains(cut) {

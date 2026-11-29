@@ -45,6 +45,7 @@ extension AppModel {
     /// The crop tool starts from the project's crop and shows the whole frame; the other tools show the output.
     func toolChanged(from old: EditTool) {
         textToolChanged(from: old)
+        zoomToolChanged(from: old)
         guard tool == .crop || old == .crop else { return }
         cropDraft = tool == .crop ? (project?.crop ?? wholeFrame) : nil
         cropAspect = .free

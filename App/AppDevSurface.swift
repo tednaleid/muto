@@ -33,6 +33,7 @@ final class AppDevSurface: DevHTTPSurface {
         )
         state.cropDraft = model.cropDraft
         state.selectedCaption = model.selectedCaption
+        state.selectedZoom = model.selectedZoom
         state.selectedCaptions = model.selectedCaptions.sorted()
         state.subtitleOffer = model.subtitleOffer?.path
         state.hasSound = model.hasSound

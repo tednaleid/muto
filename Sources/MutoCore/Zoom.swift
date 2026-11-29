@@ -95,6 +95,12 @@ public struct PlannedZoom: Equatable, Codable, Sendable {
     }
 }
 
+/// The zoom regions of a project as a plan carries them, or nil when it has none.
+public func plannedZoom(of project: Project, in source: SourceInfo) -> PlannedZoom? {
+    let whole = PixelRect(x: 0, y: 0, width: source.pixelSize.width, height: source.pixelSize.height)
+    return project.zoom.isEmpty ? nil : PlannedZoom(frame: project.crop ?? whole, regions: project.zoom)
+}
+
 private func smoothstep(_ amount: Double) -> Double {
     amount * amount * (3 - 2 * amount)
 }

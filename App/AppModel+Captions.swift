@@ -25,7 +25,7 @@ extension AppModel {
 
     /// When a row under the preview is about to come or go, remembers the preview's height so the window can make up for it.
     func noteRowsUnderPreview() {
-        let rows = [showsCaptionRow, showsCaptionTrack]
+        let rows = [showsCaptionRow, showsCaptionTrack, showsZoomTrack]
         guard rows != rowsUnderPreview else { return }
         rowsUnderPreview = rows
         if previewHeightToKeep == nil { previewHeightToKeep = previewArea.height }
@@ -73,11 +73,12 @@ extension AppModel {
 
     /// What the delete key does to the selection, as the menu names it.
     var deleteLabel: String {
+        if selectedZoom != nil { return "Delete Zoom Region" }
         if selectedCaption != nil { return selectedCaptions.count > 1 ? "Delete Captions" : "Delete Caption" }
         return selectedCut == nil ? "Delete Segment" : "Restore Cut"
     }
 
     var canDeleteSelection: Bool {
-        selectedCaption != nil || selectedCut != nil || (selectedSegment != nil && segments.count > 1)
+        selectedZoom != nil || selectedCaption != nil || selectedCut != nil || (selectedSegment != nil && segments.count > 1)
     }
 }

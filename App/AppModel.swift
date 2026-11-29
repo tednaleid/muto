@@ -53,8 +53,8 @@ final class AppModel {
     var captionTextFocus: CaptionTextFocus?
     /// The preview's height before rows were added to or taken from the window, until the window has made up for them.
     var previewHeightToKeep: Double?
-    /// Which rows were under the preview when last looked at: the caption row and the caption track.
-    var rowsUnderPreview: [Bool] = [false, false]
+    /// Which rows were under the preview when last looked at: the caption row, the caption track and the zoom track.
+    var rowsUnderPreview: [Bool] = []
 
     /// Bumped on every editor change, so views that read editor state are redrawn.
     private var revision = 0
@@ -94,9 +94,9 @@ final class AppModel {
 
     /// What the preview shows: the output, or the whole source frame while the crop tool is in use.
     var previewedSize: PixelSize? { tool == .crop ? source?.renderer.info.pixelSize : outputSize }
-    private var previewedCrop: PixelRect? { tool == .crop ? nil : source?.editor.project.crop }
+    var previewedCrop: PixelRect? { tool == .crop ? nil : source?.editor.project.crop }
     /// Captions belong to the output, so they are left off the whole frame the crop tool shows.
-    private var previewedCaptions: [PlannedCaption] { tool == .crop ? [] : (source?.editor.project).map { plannedCaptions(of: $0) } ?? [] }
+    var previewedCaptions: [PlannedCaption] { tool == .crop ? [] : (source?.editor.project).map { plannedCaptions(of: $0) } ?? [] }
 
     /// Whether a frame smaller than the preview's area is enlarged to fill it. Otherwise it is shown at full size, in the middle.
     var previewEnlarges = false {
@@ -134,6 +134,7 @@ final class AppModel {
     var selectedCut: Int? { editor?.selectedCut }
     var selectedCaption: Int? { editor?.selectedCaption }
     var selectedCaptions: Set<Int> { editor?.selectedCaptions ?? [] }
+    var selectedZoom: Int? { editor?.selectedZoom }
     var cuts: [TimeRange] { editor?.cuts ?? [] }
     var duration: Time { editor?.source.duration ?? .zero }
     var canUndo: Bool { editor?.canUndo ?? false }
@@ -208,14 +209,13 @@ final class AppModel {
         guard let source, let size = previewPixelSize else { return }
         isRenderingPreview = true
         let time = source.editor.playhead
-        let crop = previewedCrop
-        let captions = previewedCaptions
+        let renderer = previewRenderer(of: source)
         let gif = shownGIFOutput
         Task {
             let frame = if let gif {
                 try? await gif.renderer.frame(at: gif.outputTime(forSourceTime: time), size: size)
             } else {
-                try? await source.renderer.cropped(to: crop).captioned(captions).frame(at: time, size: size)
+                try? await renderer.frame(at: time, size: size)
             }
             let image = try? frame?.makeCGImage()
             // Playback that began while this frame was rendered has shown later ones.
@@ -255,7 +255,7 @@ final class AppModel {
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
         if index == plan.frames.count - 1 { index = 0 }
         let reader = gif?.renderer.makeSequentialReader()
-            ?? source.renderer.cropped(to: previewedCrop).captioned(previewedCaptions).makeSequentialReader()
+            ?? previewRenderer(of: source).makeSequentialReader()
         let run = PlaybackRun(plan: plan, from: index, reader: reader, readsOutputTime: gif != nil)
         // Where playback last put the playhead. A playhead somewhere else was moved by the user.
         var placed = editor.playhead

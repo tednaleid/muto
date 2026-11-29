@@ -39,6 +39,14 @@ public enum EditorAction: Equatable, Sendable {
     case setCaptionColor(CaptionScope, String)
     case importCaptions([Caption])
     case selectAllCaptions
+    case addZoom
+    case selectZoom(Int?)
+    case moveZoom(index: Int, Time)
+    case setZoomStart(index: Int, Time)
+    case setZoomEnd(index: Int, Time)
+    case setZoomScale(index: Int, Double)
+    case setZoomCenter(index: Int, x: Double, y: Double)
+    case setZoomViewport(index: Int, scale: Double, x: Double, y: Double)
 
     /// Trim and split actions with no value act at the playhead. `step` with no value steps one frame forward.
     /// `select` with no value selects nothing. `select-cut` and `join` take an index. `segment-start` and `segment-end` take an index, then seconds.
@@ -47,7 +55,7 @@ public enum EditorAction: Equatable, Sendable {
     public init?(name: String, values: [Double]) {
         if let action = Self.withoutValues(name: name, values: values) ?? Self.segmentAction(name: name, values: values)
             ?? Self.outputAction(name: name, values: values) ?? Self.cropAction(name: name, values: values)
-            ?? Self.captionAction(name: name, values: values) {
+            ?? Self.captionAction(name: name, values: values) ?? Self.zoomAction(name: name, values: values) {
             self = action
             return
         }

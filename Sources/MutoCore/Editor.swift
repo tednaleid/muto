@@ -11,6 +11,8 @@ public final class Editor {
     public internal(set) var selectedSegment: Int?
     /// The position of the selected cut in `cuts`.
     public internal(set) var selectedCut: Int?
+    /// The position of the selected zoom region in the project's regions. Nothing else is selected with it.
+    public internal(set) var selectedZoom: Int?
     /// The position in the project's captions of the caption selected last. A segment or a cut is never selected with a caption.
     public internal(set) var selectedCaption: Int? {
         didSet {
@@ -142,12 +144,13 @@ public final class Editor {
         selectedSegment = nil
         selectedCut = nil
         selectedCaption = nil
+        selectedZoom = nil
     }
 
     /// Selects the segment at `index` in `segments`, or nothing when there is no such segment.
     public func selectSegment(_ index: Int?) {
         let valid = index.flatMap { segments.indices.contains($0) ? $0 : nil }
-        guard valid != selectedSegment || selectedCut != nil || selectedCaption != nil else { return }
+        guard valid != selectedSegment || selectedCut != nil || selectedCaption != nil || selectedZoom != nil else { return }
         clearSelection()
         selectedSegment = valid
         onChange?()
@@ -156,7 +159,7 @@ public final class Editor {
     /// Selects the cut at `index` in `cuts`, or nothing when there is no such cut.
     public func selectCut(_ index: Int?) {
         let valid = index.flatMap { cuts.indices.contains($0) ? $0 : nil }
-        guard valid != selectedCut || selectedSegment != nil || selectedCaption != nil else { return }
+        guard valid != selectedCut || selectedSegment != nil || selectedCaption != nil || selectedZoom != nil else { return }
         clearSelection()
         selectedCut = valid
         onChange?()

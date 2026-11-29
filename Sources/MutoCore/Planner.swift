@@ -63,10 +63,9 @@ public func plan(_ project: Project, source: SourceInfo, timing: TimingModel) th
         let fps = min(defaultFrameRate(forNominalRate: source.nominalFrameRate), timing.maximumFrameRate ?? .infinity)
         frames = sampledFrames(in: segments, speed: project.speed, fps: fps, timing: timing)
     }
-    let whole = PixelRect(x: 0, y: 0, width: source.pixelSize.width, height: source.pixelSize.height)
     return RenderPlan(
         outputSize: outputSize(of: project, frame: frameSize(of: project, in: source)), crop: project.crop,
-        zoom: project.zoom.isEmpty ? nil : PlannedZoom(frame: project.crop ?? whole, regions: project.zoom),
+        zoom: plannedZoom(of: project, in: source),
         captions: plannedCaptions(of: project), loopsForever: project.loop != .none,
         frames: project.loop == .palindrome ? palindrome(of: frames) : frames
     )

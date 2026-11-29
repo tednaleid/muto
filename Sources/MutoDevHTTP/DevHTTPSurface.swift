@@ -28,6 +28,7 @@ public struct DevState: Codable, Equatable, Sendable {
     public var cropDraft: PixelRect?
     /// The position of the selected caption in the project's captions.
     public var selectedCaption: Int?
+    public var selectedZoom: Int?
     /// Every selected caption, in order of position.
     public var selectedCaptions: [Int] = []
     /// The subtitle file the app is offering to import.

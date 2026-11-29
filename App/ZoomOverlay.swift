@@ -1,0 +1,160 @@
+// ABOUTME: The zoom tool over the preview: the selected region's viewport as a rectangle on the whole crop, with the rest dimmed.
+// ABOUTME: A drag inside moves it and a drag of a corner resizes it in the crop's shape; the edits are the editor's.
+
+import MutoCore
+import SwiftUI
+
+struct ZoomOverlay: View {
+    /// What a drag holds: the whole rectangle, or the corner opposite the one that stays where it is.
+    private enum Hold: Equatable {
+        case body
+        case corner(rightward: Bool, downward: Bool)
+    }
+
+    /// The region being dragged, what is held, and the viewport as fractions of the crop when the drag began.
+    private struct Drag {
+        let index: Int
+        let hold: Hold
+        let rect: CGRect
+    }
+
+    let model: AppModel
+    @State private var drag: Drag?
+    /// The drag in progress began outside the rectangle.
+    @State private var missed = false
+    @State private var pointer: CGPoint?
+
+    /// How near the pointer must be to a corner to take hold of it, in points.
+    private static let reach = 10.0
+    private static let handleSide = 9.0
+    /// Shorter than this, a drag is a click.
+    private static let clickDistance = 3.0
+
+    var body: some View {
+        GeometryReader { geometry in
+            if let output = model.outputSize {
+                let shown = model.previewRect(of: output, in: geometry.size)
+                let part = selectedPart
+                let rect = part.map { Self.rect(of: $0, in: shown) }
+                ZStack {
+                    if let rect {
+                        Path { path in
+                            path.addRect(shown)
+                            path.addRect(rect)
+                        }
+                        .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
+                        Path { $0.addRect(rect) }
+                            .stroke(Color(nsColor: TimelineBarView.selectionColor), lineWidth: 2)
+                        ForEach(Array(Self.corners(of: rect).enumerated()), id: \.offset) { corner in
+                            Rectangle()
+                                .fill(Color.white)
+                                .frame(width: Self.handleSide, height: Self.handleSide)
+                                .position(corner.element)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(dragGesture(part: part, shown: shown))
+                .onContinuousHover { phase in
+                    if case .active(let point) = phase { pointer = point } else { pointer = nil }
+                }
+                .pointerStyle(pointerStyle(rect: rect))
+                .accessibilityLabel(part == nil ? "No zoom region selected" : "Viewport of the selected zoom region")
+            }
+        }
+    }
+
+    /// The selected region's viewport, as fractions of the crop.
+    private var selectedPart: CGRect? {
+        guard let index = model.selectedZoom, model.zoomRegions.indices.contains(index) else { return nil }
+        let region = model.zoomRegions[index]
+        let side = 1 / max(region.scale, 1)
+        return CGRect(x: region.centerX - side / 2, y: region.centerY - side / 2, width: side, height: side)
+    }
+
+    private static func rect(of part: CGRect, in shown: CGRect) -> CGRect {
+        CGRect(
+            x: shown.minX + part.minX * shown.width, y: shown.minY + part.minY * shown.height,
+            width: part.width * shown.width, height: part.height * shown.height
+        )
+    }
+
+    private static func corners(of rect: CGRect) -> [CGPoint] {
+        [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+         CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY)]
+    }
+
+    /// What a pointer at `point` takes hold of: a corner within reach, or the inside of the rectangle.
+    private static func hold(at point: CGPoint, of rect: CGRect) -> Hold? {
+        for (index, corner) in corners(of: rect).enumerated() where abs(point.x - corner.x) <= reach && abs(point.y - corner.y) <= reach {
+            return .corner(rightward: index % 2 == 1, downward: index >= 2)
+        }
+        return rect.contains(point) ? .body : nil
+    }
+
+    private func pointerStyle(rect: CGRect?) -> PointerStyle? {
+        guard let pointer, let rect, let hold = drag?.hold ?? Self.hold(at: pointer, of: rect) else { return nil }
+        switch hold {
+        case .body: return drag == nil ? .grabIdle : .grabActive
+        case .corner(let rightward, let downward):
+            return .frameResize(position: rightward == downward ? (rightward ? .bottomTrailing : .topLeading) : (rightward ? .topTrailing : .bottomLeading))
+        }
+    }
+
+    private func dragGesture(part: CGRect?, shown: CGRect) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                if drag == nil, !missed {
+                    guard let index = model.selectedZoom, let part,
+                          let hold = Self.hold(at: value.startLocation, of: Self.rect(of: part, in: shown)) else {
+                        missed = true
+                        return
+                    }
+                    model.beginGesture()
+                    drag = Drag(index: index, hold: hold, rect: part)
+                }
+                guard let drag, hypot(value.translation.width, value.translation.height) >= Self.clickDistance else { return }
+                let across = value.translation.width / shown.width
+                let down = value.translation.height / shown.height
+                switch drag.hold {
+                case .body:
+                    model.perform(.setZoomCenter(index: drag.index, x: drag.rect.midX + across, y: drag.rect.midY + down))
+                case .corner(let rightward, let downward):
+                    let anchor = ZoomAnchor(
+                        x: rightward ? drag.rect.minX : drag.rect.maxX, y: downward ? drag.rect.minY : drag.rect.maxY,
+                        rightward: rightward, downward: downward
+                    )
+                    let place = anchor.place(
+                        draggedTowardX: (rightward ? drag.rect.maxX : drag.rect.minX) + across,
+                        y: (downward ? drag.rect.maxY : drag.rect.minY) + down
+                    )
+                    model.perform(.setZoomViewport(index: drag.index, scale: place.scale, x: place.x, y: place.y))
+                }
+            }
+            .onEnded { value in
+                if drag != nil {
+                    model.endGesture()
+                } else if hypot(value.translation.width, value.translation.height) < Self.clickDistance, shown.contains(value.location) {
+                    // A click outside the rectangle adds a region at the playhead centred there, or selects the one the playhead is in.
+                    model.addZoom(x: (value.location.x - shown.minX) / shown.width, y: (value.location.y - shown.minY) / shown.height)
+                }
+                drag = nil
+                missed = false
+            }
+    }
+}
+
+extension ContentView {
+    /// What the hint line says of the selected zoom region, or of the zoom tool when none is selected.
+    var zoomHint: String? {
+        if let index = model.selectedZoom, model.zoomRegions.indices.contains(index) {
+            let region = model.zoomRegions[index]
+            let percent = Int((region.scale * 100).rounded())
+            let soft = model.zoomIsSoft(index) ? " \u{00B7} enlarged past the source's pixels, so it will be soft" : ""
+            return String(format: "Zoom region %d of %d \u{00B7} %d%% \u{00B7} %.2f s", index + 1, model.zoomRegions.count, percent, region.range.duration.seconds)
+                + soft + " \u{00B7} drag the rectangle or a corner \u{00B7} \u{232B} to delete"
+        }
+        return model.tool == .zoom ? "Click the preview to add a zoom region at the playhead, or double-click the zoom track" : nil
+    }
+}

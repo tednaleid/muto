@@ -93,12 +93,12 @@ One window per source, dark appearance, top to bottom:
 - Double-clicking a grabber removes the split or the cut it borders.
 - Holding the pointer still for half a second during a grabber drag magnifies the timeline around that edge, to about 8 points for each source frame, until the pointer is released.
 - The playhead can be placed anywhere in the source, cuts included. Playback started in a cut begins at the next segment.
-- Zoom track: a region is a bar on the zoom track labelled with its zoom percentage. Drag the bar to move it in time, drag its ends to change its range. With a region selected, a viewport rectangle locked to the output aspect ratio appears over the preview; drag it to move, drag a corner to resize. A toggle switches the preview between "show the zoomed result" and "show the whole frame with the rectangle".
+- Zoom track: a region is a bar on the zoom track labelled with its zoom percentage. Drag the bar to move it in time, drag its ends to change its range. The zoom tool (Z) is the switch between the two views of a zoom: with it the preview shows the whole crop, and the selected region's viewport as a rectangle locked to the output aspect ratio, dragged to move it and by a corner to resize it; with any other tool the preview shows the zoomed result. With the zoom tool, a click on the preview adds a region at the playhead centred where the click was, or selects the region the playhead is in, and a double-click on the empty zoom track adds one there. Regions never overlap, so a bar moves and stretches only as far as the bars beside it. A new region is two seconds long at 200%. The hint line says when the selected region is enlarged past the source's pixels. The ease has no control in the app; a project file sets it.
 - Crop tool: a crop rectangle with handles over the preview; Return applies, Escape cancels.
 
 ### Keyboard
 
-Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · G GIF preview or source preview · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
+Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle · I/O set trim in/out · A select · B blade · C crop · T text · Z zoom · G GIF preview or source preview · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘Z/⇧⌘Z undo/redo.
 
 ### Finder integration
 

@@ -19,11 +19,12 @@ extension Editor {
     /// Selects the caption at `index` in the project's captions, or nothing when there is no such caption.
     public func selectCaption(_ index: Int?) {
         let valid = index.flatMap { project.captions.indices.contains($0) ? $0 : nil }
-        guard valid != selectedCaption || selectedCaptions.count > 1 || selectedSegment != nil || selectedCut != nil else { return }
+        guard valid != selectedCaption || selectedCaptions.count > 1 || selectedSegment != nil || selectedCut != nil || selectedZoom != nil else { return }
         selectedCaptions = valid.map { [$0] } ?? []
         selectedCaption = valid
         selectedSegment = nil
         selectedCut = nil
+        selectedZoom = nil
         onChange?()
     }
 
@@ -32,6 +33,7 @@ extension Editor {
         guard project.captions.indices.contains(index) else { return }
         selectedSegment = nil
         selectedCut = nil
+        selectedZoom = nil
         if selectedCaptions.contains(index) {
             selectedCaptions.remove(index)
             if selectedCaption == index { selectedCaption = selectedCaptions.max() }
@@ -55,6 +57,7 @@ extension Editor {
         selectedCaption = project.captions.count
         selectedSegment = nil
         selectedCut = nil
+        selectedZoom = nil
         edit { $0.captions.append(caption) }
     }
 
@@ -70,6 +73,7 @@ extension Editor {
         let first = project.captions.count
         selectedSegment = nil
         selectedCut = nil
+        selectedZoom = nil
         selectedCaptions = Set(first..<first + fitting.count)
         selectedCaption = first
         edit { $0.captions += fitting }
@@ -80,6 +84,7 @@ extension Editor {
         guard !project.captions.isEmpty else { return }
         selectedSegment = nil
         selectedCut = nil
+        selectedZoom = nil
         selectedCaptions = Set(project.captions.indices)
         if selectedCaption == nil { selectedCaption = project.captions.count - 1 }
         onChange?()
@@ -204,7 +209,7 @@ extension Editor {
         case .setCaptionColor(let scope, let color): setCaptionColor(color, for: scope)
         case .importCaptions(let captions): importCaptions(captions)
         case .selectAllCaptions: selectAllCaptions()
-        default: break
+        default: performZoomEdit(action)
         }
     }
 }

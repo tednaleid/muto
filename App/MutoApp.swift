@@ -127,6 +127,9 @@ struct MutoApp: App {
                 Button("Text Tool") { model.tool = .text }
                     .keyboardShortcut("t", modifiers: [])
                     .disabled(model.isTyping || !model.hasSource)
+                Button("Zoom Tool") { model.tool = .zoom }
+                    .keyboardShortcut("z", modifiers: [])
+                    .disabled(model.isTyping || !model.hasSource)
                 Button("Select All Captions") { model.selectAllCaptions() }
                     // While text is typed, Command-A is left to the text field, where it selects the text.
                     .keyboardShortcut(model.isTyping ? nil : KeyboardShortcut("a"))
