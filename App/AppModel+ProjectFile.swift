@@ -44,7 +44,7 @@ extension AppModel {
         projectFile = url
         // A project holds its own captions, so the subtitles beside the source are not offered again.
         subtitleOffer = nil
-        errorMessage = decoded.warnings.isEmpty ? nil : ProjectFileProblems(file: name, problems: decoded.warnings).description
+        notice = decoded.warnings.isEmpty ? nil : Notice(kind: .warning, text: ProjectFileProblems(file: name, problems: decoded.warnings).description)
     }
 
     /// Writes the edit as a project file at `url`, replacing any file there. The caller has confirmed the destination,
@@ -54,6 +54,7 @@ extension AppModel {
         let file = ProjectFile(source: sourceName(of: source.url, inProjectFileAt: url), project: project)
         try Data(encodeProjectFile(file).utf8).write(to: url, options: .atomic)
         projectFile = url
+        keptProject = project
     }
 
     /// Saves to the file the edit was opened from or last saved to, and asks for a destination when there is none.

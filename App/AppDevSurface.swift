@@ -48,6 +48,10 @@ final class AppDevSurface: DevHTTPSurface {
         state.sizeIsExact = model.outputMeasure.isExact
         state.sizeIsCurrent = model.outputMeasure.isCurrent
         state.wantsGIFPreview = model.wantsGIFPreview
+        state.windowTitle = model.windowTitle
+        state.hasUnsavedEdits = model.hasUnsavedEdits
+        state.notice = model.notice?.text
+        state.noticeKind = model.notice.map { String(describing: $0.kind) }
         state.showsGIFPreview = model.showsGIFPreview
         state.encodingProgress = model.outputMeasure.encodingProgress
         return state

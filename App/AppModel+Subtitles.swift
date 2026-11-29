@@ -27,7 +27,9 @@ extension AppModel {
         setPlaying(false)
         tool = .text
         perform(.importCaptions(file.captions))
-        errorMessage = file.skipped == 0 ? nil : "\(file.skipped) entries in \(url.lastPathComponent) could not be read and were left out"
+        notice = file.skipped == 0 ? nil : Notice(
+            kind: .warning, text: "\(file.skipped) entries in \(url.lastPathComponent) could not be read and were left out"
+        )
     }
 
     func chooseSubtitles() {

@@ -51,6 +51,11 @@ public struct DevState: Codable, Equatable, Sendable {
     public var wantsGIFPreview = false
     public var showsGIFPreview = false
     public var encodingProgress: Double?
+    /// The window's title, whether the edit has changes kept nowhere, and the notice on show with its kind.
+    public var windowTitle = ""
+    public var hasUnsavedEdits = false
+    public var notice: String?
+    public var noticeKind: String?
     public var lastError: String?
 
     public init(

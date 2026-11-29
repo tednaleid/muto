@@ -10,6 +10,7 @@ import MutoDevHTTP
 @main
 struct MutoApp: App {
     @State private var model: AppModel
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #if DEBUG
     private let devServer: DevHTTPServer?
     #endif
@@ -40,12 +41,21 @@ struct MutoApp: App {
         Window("Muto", id: "main") {
             ContentView(model: model)
                 // A file opened with Muto from Finder, or dropped on its Dock icon, arrives here.
-                .onOpenURL { model.openReportingErrors($0) }
+                .onOpenURL { model.openChosen($0) }
+                .onAppear { appDelegate.model = model }
         }
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Open…") { model.chooseSource() }
                     .keyboardShortcut("o")
+                Menu("Open Recent") {
+                    ForEach(model.recentFiles, id: \.self) { file in
+                        Button(file.lastPathComponent) { model.openChosen(file) }
+                    }
+                    Divider()
+                    Button("Clear Menu") { model.clearRecentFiles() }
+                        .disabled(model.recentFiles.isEmpty)
+                }
                 Button("Save Project") { model.saveProject() }
                     .keyboardShortcut("s")
                     .disabled(!model.hasSource)

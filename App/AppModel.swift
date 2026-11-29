@@ -29,7 +29,14 @@ final class AppModel {
     var exportAwaitsEncoding = false
     /// 0 to 1 while an export runs.
     var exportProgress: Double? { exportAwaitsEncoding ? outputMeasure.encodingProgress ?? 0 : encodingExportProgress }
-    var errorMessage: String?
+    /// What the app has to say about the last thing it did, until it is dismissed.
+    var notice: Notice?
+    /// The edit as it was opened, last saved or last exported. An edit that differs has changes kept nowhere.
+    var keptProject: Project?
+    /// The export under way, from the choice of its destination to the written file.
+    var exportTask: Task<Void, Never>?
+    /// The files opened lately, newest first.
+    var recentFiles = NSDocumentController.shared.recentDocumentURLs
     /// Counts the outputs put on the clipboard.
     var copiedOutputs = 0
     /// The project file the edit was opened from or last saved to.
@@ -304,6 +311,7 @@ extension AppModel {
         sound?.volume = soundVolume
         source = OpenSource(url: url, renderer: renderer, editor: editor, thumbnails: ThumbnailStore(renderer: renderer), sound: sound)
         errorMessage = nil
+        keptProject = project
         previewImage = nil
         fittedSize = nil
         outputMeasure.reset()
@@ -335,7 +343,7 @@ extension AppModel {
         panel.allowedContentTypes = [.movie, .gif] + Self.projectFileTypes
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
-            openReportingErrors(url)
+            openChosen(url)
         }
     }
 }

@@ -141,6 +141,12 @@ Found by a review of the documents against the code at 0.4.0. Each is asked for 
 - The TOML reader accepts some text that is not TOML (`007`, `1.`, a table header after an inline table of the same name) and refuses a multi-line string that ends in a quotation mark. None of it is text Muto writes.
 - Identical frames that add up to more than 655 seconds are shortened to that without a word.
 
+## M13 · Polish: the window as a document
+
+- Built: the file's name and icon in the title bar, the mark on the close button for changes kept nowhere, the question before opening over them, closing or quitting, Open Recent, notices in place of the red line (F18, F19), and a cancel button on an export under way with "Show in Finder" when it ends.
+- Checked in the running app through the dev server: the title, the unsaved state across an edit, a save and an undo, and a warning notice from a project file with a reserved key.
+- Not checked, because the dev server cannot drive them: the title bar's icon and the close button's mark, the three questions about unsaved changes, the Open Recent menu, the cancel button, and "Show in Finder".
+
 ## M12 · Release
 
 - `just bump` and `just retag`, signed and notarised DMG, Homebrew cask. Not before M5 is decided.

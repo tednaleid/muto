@@ -21,13 +21,26 @@ extension AppModel {
             if !wantsGIFPreview { outputMeasure.withdrawRequirement() }
             return
         }
-        Task {
+        let exported = project
+        exportTask = Task {
             do {
                 try await export(to: url)
+                keptProject = exported
+                notice = Notice(kind: .done, text: "Exported \(url.lastPathComponent)", file: url)
+            } catch is CancellationError {
+                // The user stopped it, and knows.
             } catch {
                 errorMessage = "Export failed: \(Self.words(for: error))"
             }
+            exportTask = nil
         }
+    }
+
+    /// Stops the export under way. Nothing is written, and an encoding that only the export wanted is stopped too.
+    func cancelExport() {
+        exportTask?.cancel()
+        exportAwaitsEncoding = false
+        if !wantsGIFPreview { outputMeasure.withdrawRequirement() }
     }
 
     /// Writes the current edit to `url`, replacing any file there. The caller has confirmed the destination.
@@ -43,6 +56,7 @@ extension AppModel {
         exportAwaitsEncoding = true
         let encoded = await outputMeasure.encodedOutputWhenReady(of: source.editor.project)
         exportAwaitsEncoding = false
+        try Task.checkCancellation()
         if let encoded { return encoded }
         setPlaying(false)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("muto-export-\(UUID().uuidString).gif")
@@ -50,14 +64,16 @@ extension AppModel {
         encodingExportProgress = 0
         defer { encodingExportProgress = nil }
         let renderer = source.renderer
-        try await Task.detached {
+        let encoding = Task.detached {
             try await MutoCore.export(plan, quality: quality, renderer: renderer, encoder: WholeFileEncoder(MutoGIFEncoder()), to: url) { done, total in
                 // A report can arrive after the export has ended; it must not bring the progress bar back.
                 Task { @MainActor in
                     if self.encodingExportProgress != nil { self.encodingExportProgress = Double(done) / Double(total) }
                 }
             }
-        }.value
+        }
+        // The encoding is a task of its own, so a cancelled export has to pass the cancelling on.
+        try await withTaskCancellationHandler { try await encoding.value } onCancel: { encoding.cancel() }
         return try Data(contentsOf: url)
     }
 

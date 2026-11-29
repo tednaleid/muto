@@ -47,14 +47,9 @@ struct ContentView: View {
                 .monospacedDigit()
                 .frame(height: 16)
                 .padding(.bottom, 8)
-            if let message = model.errorMessage {
-                Text(message)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 8)
-            }
         }
         .frame(minWidth: 720, minHeight: 440)
+        .modifier(DocumentWindow(model: model))
         .background(Color(white: 0.11))
         .preferredColorScheme(.dark)
         .alert(
@@ -68,7 +63,7 @@ struct ContentView: View {
         }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first else { return false }
-            model.openReportingErrors(url)
+            model.openChosen(url)
             return true
         }
     }
@@ -95,6 +90,11 @@ struct ContentView: View {
             if model.tool == .crop { CropOverlay(model: model) }
             if model.tool == .text { CaptionOverlay(model: model) }
             if model.tool == .zoom { ZoomOverlay(model: model) }
+        }
+        .overlay(alignment: .bottom) {
+            if let notice = model.notice {
+                NoticeBanner(notice: notice) { model.notice = nil }
+            }
         }
         .overlay(alignment: .bottomLeading) {
             // The scale is a fact about the preview, so it is shown on it: while the window or the output changes size,
@@ -198,6 +198,15 @@ struct ContentView: View {
                 Text("\(Int((progress * 100).rounded(.down)))%")
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                Button {
+                    model.cancelExport()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Cancel the export")
+                .accessibilityLabel("Cancel Export")
             }
             Button {
                 model.showsSettings.toggle()
@@ -272,5 +281,35 @@ struct ContentView: View {
     private func timecode(_ time: Time) -> String {
         let minutes = Int(time.seconds) / 60
         return String(format: "%d:%05.2f", minutes, time.seconds - Double(minutes * 60))
+    }
+}
+
+/// Makes the window that of a document: the file's name in the title bar, with its icon to drag and the menu of the folders it is in,
+/// a mark on the close button while the edit has changes kept nowhere, and a question before closing loses them.
+private struct DocumentWindow: ViewModifier {
+    let model: AppModel
+
+    func body(content: Content) -> some View {
+        named(content)
+            .navigationTitle(model.windowTitle)
+            .onChange(of: model.hasUnsavedEdits, initial: true) { _, unsaved in
+                NSApp.windows.first { $0.isVisible && !($0 is NSPanel) }?.isDocumentEdited = unsaved
+            }
+            .dismissalConfirmationDialog("Do you want to save the changes to \(model.windowTitle)?", shouldPresent: model.hasUnsavedEdits) {
+                Button("Save") { model.saveProject() }
+                Button("Don't Save", role: .destructive) { model.discardEdit() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The edit is in no project file and no exported GIF. Your changes will be lost if you don't save them.")
+            }
+    }
+
+    @ViewBuilder
+    private func named(_ content: Content) -> some View {
+        if let file = model.documentFile {
+            content.navigationDocument(file)
+        } else {
+            content
+        }
     }
 }
