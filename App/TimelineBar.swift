@@ -5,7 +5,7 @@ import AppKit
 import MutoCore
 import SwiftUI
 
-enum EditTool: Equatable {
+enum EditTool: Equatable, CaseIterable {
     /// Selects segments, drags their edges and moves the playhead.
     case select
     /// Splits the segment that is clicked.
@@ -16,6 +16,30 @@ enum EditTool: Equatable {
     case text
     /// Adds zoom regions and moves their viewports over the preview. The timeline behaves as it does for select.
     case zoom
+}
+
+extension EditTool {
+    /// The tool's name in the Tools menu.
+    var menuTitle: String {
+        switch self {
+        case .select: "Select"
+        case .blade: "Blade"
+        case .crop: "Crop"
+        case .text: "Text"
+        case .zoom: "Zoom"
+        }
+    }
+
+    /// The key that chooses the tool, pressed alone.
+    var key: KeyEquivalent {
+        switch self {
+        case .select: "a"
+        case .blade: "b"
+        case .crop: "c"
+        case .text: "t"
+        case .zoom: "z"
+        }
+    }
 }
 
 struct TimelineBar: NSViewRepresentable {

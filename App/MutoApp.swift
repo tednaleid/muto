@@ -108,51 +108,43 @@ struct MutoApp: App {
             CommandMenu("Playback") {
                 Button(model.isPlaying ? "Pause" : "Play") { model.setPlaying(!model.isPlaying) }
                     .keyboardShortcut(.space, modifiers: [])
-                    .disabled(model.isTyping)
+                    .disabled(model.isTyping || !model.hasSource)
                 Button(model.soundIsOn ? "Turn Sound Off" : "Turn Sound On") { model.soundIsOn.toggle() }
                     .keyboardShortcut("m", modifiers: [])
                     .disabled(model.isTyping || !model.hasSound)
+                Divider()
                 Button("Step Forward") { model.perform(.step(frames: 1)) }
                     .keyboardShortcut(.rightArrow, modifiers: [])
-                    .disabled(model.isTyping)
+                    .disabled(model.isTyping || !model.hasSource)
                 Button("Step Back") { model.perform(.step(frames: -1)) }
                     .keyboardShortcut(.leftArrow, modifiers: [])
-                    .disabled(model.isTyping)
+                    .disabled(model.isTyping || !model.hasSource)
             }
-            CommandMenu("Trim") {
+            CommandMenu("Clip") {
                 Button("Set Start at Playhead") { model.perform(.setTrimStartAtPlayhead) }
                     .keyboardShortcut("i", modifiers: [])
-                    .disabled(model.isTyping)
+                    .disabled(model.isTyping || !model.hasSource)
                 Button("Set End at Playhead") { model.perform(.setTrimEndAtPlayhead) }
                     .keyboardShortcut("o", modifiers: [])
-                    .disabled(model.isTyping)
-            }
-            CommandMenu("Segment") {
-                Button("Select Tool") { model.tool = .select }
-                    .keyboardShortcut("a", modifiers: [])
-                    .disabled(model.isTyping)
-                Button("Blade Tool") { model.tool = .blade }
-                    .keyboardShortcut("b", modifiers: [])
-                    .disabled(model.isTyping)
-                Button("Crop Tool") { model.tool = .crop }
-                    .keyboardShortcut("c", modifiers: [])
                     .disabled(model.isTyping || !model.hasSource)
-                Button("Text Tool") { model.tool = .text }
-                    .keyboardShortcut("t", modifiers: [])
-                    .disabled(model.isTyping || !model.hasSource)
-                Button("Zoom Tool") { model.tool = .zoom }
-                    .keyboardShortcut("z", modifiers: [])
-                    .disabled(model.isTyping || !model.hasSource)
+                Button("Split at Playhead") { model.perform(.splitAtPlayhead) }
+                    .keyboardShortcut("b")
+                    .disabled(!model.hasSource)
+                Divider()
                 Button("Select All Captions") { model.selectAllCaptions() }
                     // While text is typed, Command-A is left to the text field, where it selects the text.
                     .keyboardShortcut(model.isTyping ? nil : KeyboardShortcut("a"))
                     .disabled(model.isTyping || model.captions.isEmpty)
-                Divider()
-                Button("Split at Playhead") { model.perform(.splitAtPlayhead) }
-                    .keyboardShortcut("b")
                 Button(model.deleteLabel) { model.perform(.deleteSelection) }
                     .keyboardShortcut(.delete, modifiers: [])
                     .disabled(model.isTyping || !model.canDeleteSelection)
+            }
+            CommandMenu("Tools") {
+                ForEach(EditTool.allCases, id: \.self) { tool in
+                    Toggle(tool.menuTitle, isOn: Binding(get: { model.tool == tool }, set: { _ in model.tool = tool }))
+                        .keyboardShortcut(tool.key, modifiers: [])
+                        .disabled(model.isTyping || !model.hasSource)
+                }
             }
         }
     }

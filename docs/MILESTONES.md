@@ -145,7 +145,10 @@ Found by a review of the documents against the code at 0.4.0. Each is asked for 
 
 - Built: the file's name and icon in the title bar, the mark on the close button for changes kept nowhere, the question before opening over them, closing or quitting, Open Recent, notices in place of the red line (F18, F19), and a cancel button on an export under way with "Show in Finder" when it ends.
 - Checked in the running app through the dev server: the title, the unsaved state across an edit, a save and an undo, and a warning notice from a project file with a reserved key.
-- Not checked, because the dev server cannot drive them: the title bar's icon and the close button's mark, the three questions about unsaved changes, the Open Recent menu, the cancel button, and "Show in Finder".
+- Checked through the dev server by clicking the buttons: a copy cancelled part way copies nothing and its encoding stops.
+- Checked by the owner in the running app, since the dev server cannot drive them: the close button's mark, the questions about unsaved changes on opening, closing and quitting, Open Recent across a relaunch, an export cancelled from the Export button, and "Show in Finder".
+- Built next: the menus regrouped as Playback, Clip and Tools, with the tools ticked and nothing live while no file is open; an empty window with the app's icon, an Open button and the five most recent files; a least window width of 840 points, so that the row of controls is not cut off at its ends.
+- Looked at in the running app: the empty window without recent files. Not looked at: the menus, the recent files in the empty window, and the row of controls at the least width, which the dev server cannot show or set.
 
 ## M12 · Release
 

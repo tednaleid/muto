@@ -48,7 +48,7 @@ struct ContentView: View {
                 .frame(height: 16)
                 .padding(.bottom, 8)
         }
-        .frame(minWidth: 720, minHeight: 440)
+        .frame(minWidth: 840, minHeight: 440)
         .modifier(DocumentWindow(model: model))
         .background(Color(white: 0.11))
         .preferredColorScheme(.dark)
@@ -82,8 +82,7 @@ struct ContentView: View {
                         .position(x: shown.midX, y: shown.midY)
                 }
             } else if !model.hasSource {
-                Text("Drop a video or GIF here, or press ⌘O")
-                    .foregroundStyle(.secondary)
+                EmptyWindow(model: model)
             }
         }
         .overlay {
