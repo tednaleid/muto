@@ -15,15 +15,26 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     env:
-      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
       APP_PATH: /tmp/muto-build/Release/Muto.app
     steps:
+      # The certificate goes only to the steps that name it, so an action from outside never holds it.
+      - name: See whether there is a signing certificate
+        id: signing
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           fetch-tags: true
 
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: just
 
@@ -34,8 +45,9 @@ jobs:
         run: just build-app-release
 
       - name: Import signing certificate
-        if: env.APPLE_CERTIFICATE != ''
+        if: steps.signing.outputs.available == 'true'
         env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         run: |
           CERT_PATH="$RUNNER_TEMP/certificate.p12"
@@ -49,12 +61,13 @@ jobs:
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security import "$CERT_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" \
             -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          rm -f "$CERT_PATH"
           security set-key-partition-list -S apple-tool:,apple: \
             -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
 
       - name: Store notarization credentials
-        if: env.APPLE_CERTIFICATE != ''
+        if: steps.signing.outputs.available == 'true'
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -66,13 +79,13 @@ jobs:
             --password "$APPLE_APP_SPECIFIC_PASSWORD"
 
       - name: Sign the app with Developer ID
-        if: env.APPLE_CERTIFICATE != ''
+        if: steps.signing.outputs.available == 'true'
         run: |
           codesign --force --deep --sign "Developer ID Application" \
             --options runtime --timestamp "$APP_PATH"
 
       - name: Sign the app ad hoc
-        if: env.APPLE_CERTIFICATE == ''
+        if: steps.signing.outputs.available != 'true'
         run: codesign --force --deep --sign - "$APP_PATH"
 
       - name: Create the DMG
@@ -87,16 +100,20 @@ jobs:
           echo "DMG_PATH=$DMG_PATH" >> "$GITHUB_ENV"
 
       - name: Sign the DMG
-        if: env.APPLE_CERTIFICATE != ''
+        if: steps.signing.outputs.available == 'true'
         run: codesign --sign "Developer ID Application" --timestamp "$DMG_PATH"
 
       - name: Notarize the DMG
-        if: env.APPLE_CERTIFICATE != ''
+        if: steps.signing.outputs.available == 'true'
         run: xcrun notarytool submit "$DMG_PATH" --keychain-profile "muto-notarize" --wait
 
       - name: Staple the notarization ticket
-        if: env.APPLE_CERTIFICATE != ''
+        if: steps.signing.outputs.available == 'true'
         run: xcrun stapler staple "$DMG_PATH"
+
+      - name: Remove the signing keychain
+        if: always() && steps.signing.outputs.available == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
       - name: Extract release notes from the tag
         run: |
@@ -104,11 +121,7 @@ jobs:
           git cat-file tag "refs/tags/$GITHUB_REF_NAME" | sed '1,/^$/d' > /tmp/release-notes.txt
 
       - name: Attach the DMG to a GitHub release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           body_path: /tmp/release-notes.txt
           files: ${{ env.DMG_PATH }}
-
-      - name: Remove the signing keychain
-        if: always() && env.APPLE_CERTIFICATE != ''
-        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
