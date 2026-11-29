@@ -44,6 +44,42 @@ struct EditorCaptionImportTests {
         #expect(editor.selectedCaption == nil)
     }
 
+    @Test("an imported caption that is the same as one already there is left out, and the rest are added and selected")
+    func importSameAgain() {
+        let editor = makeEditor()
+        let captions = [Caption(text: "One", range: range(1, 2)), Caption(text: "Two", range: range(3, 4))]
+        editor.importCaptions(captions)
+        editor.importCaptions(captions + [Caption(text: "Three", range: range(5, 6)), Caption(text: "Three", range: range(5, 6))])
+        #expect(editor.project.captions.map(\.text) == ["One", "Two", "Three"])
+        #expect(editor.selectedCaptions == [2])
+        #expect(editor.selectedCaption == 2)
+    }
+
+    @Test("importing only captions that are already there changes nothing")
+    func importAllSame() {
+        let editor = makeEditor()
+        let captions = [Caption(text: "One", range: range(9, 12))]
+        editor.importCaptions(captions)
+        editor.selectSegment(0)
+        editor.importCaptions(captions)
+        #expect(editor.project.captions.count == 1)
+        #expect(editor.selectedSegment == 0)
+        editor.undo()
+        #expect(editor.project.captions.isEmpty)
+    }
+
+    @Test("an imported caption whose twin has since been changed in its text, its position or its time is added")
+    func importChangedAgain() {
+        let editor = makeEditor()
+        let captions = [Caption(text: "One", range: range(1, 2)), Caption(text: "Two", range: range(3, 4)), Caption(text: "Three", range: range(5, 6))]
+        editor.importCaptions(captions)
+        editor.setCaptionText(0, "Won")
+        editor.setCaptionPosition(x: 0.25, y: 0.5, for: .caption(1))
+        editor.setCaptionEnd(2, to: Time(seconds: 7))
+        editor.importCaptions(captions)
+        #expect(editor.project.captions.map(\.text) == ["Won", "Two", "Three", "One", "Two", "Three"])
+    }
+
     @Test("every caption can be selected at once, and a size then changes for all of them")
     func selectAll() {
         let editor = makeEditor()

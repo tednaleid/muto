@@ -63,11 +63,13 @@ extension Editor {
 
     /// Adds captions read from elsewhere after those already there, as one undo step, and selects them.
     /// One that starts after the source ends is left out, and one that runs past its end stops there.
+    /// One that is the same in every part as a caption already there is left out, so that reading a file twice adds nothing;
+    /// a caption that was changed after it was read is no longer the same, and is added again.
     public func importCaptions(_ captions: [Caption]) {
-        let fitting = captions.filter { $0.range.start < source.duration }.map { caption in
-            var caption = caption
+        var fitting: [Caption] = []
+        for var caption in captions where caption.range.start < source.duration {
             caption.range.end = min(caption.range.end, source.duration)
-            return caption
+            if !project.captions.contains(caption), !fitting.contains(caption) { fitting.append(caption) }
         }
         guard !fitting.isEmpty else { return }
         let first = project.captions.count

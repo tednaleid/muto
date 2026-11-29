@@ -67,10 +67,15 @@ extension AppModel {
         }
         setPlaying(false)
         tool = .text
+        let before = captions.count
         perform(.importCaptions(file.captions))
-        notice = file.skipped == 0 ? nil : Notice(
-            kind: .warning, text: "\(file.skipped) entries in \(url.lastPathComponent) could not be read and were left out"
-        )
+        if captions.count == before {
+            notice = Notice(kind: .warning, text: "No captions were added: the subtitles in \(url.lastPathComponent) are already captions")
+        } else {
+            notice = file.skipped == 0 ? nil : Notice(
+                kind: .warning, text: "\(file.skipped) entries in \(url.lastPathComponent) could not be read and were left out"
+            )
+        }
     }
 
     func chooseSubtitles() {
