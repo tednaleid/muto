@@ -38,7 +38,7 @@ struct MutoApp: App {
     #endif
 
     var body: some Scene {
-        Window("Muto", id: "main") {
+        Window("Muto", id: AppModel.editWindowID) {
             ContentView(model: model)
                 // A file opened with Muto from Finder, or dropped on its Dock icon, arrives here.
                 .onOpenURL { model.openChosen($0) }
@@ -139,6 +139,7 @@ struct MutoApp: App {
                     .keyboardShortcut(.delete, modifiers: [])
                     .disabled(model.isTyping || !model.canDeleteSelection)
             }
+            CommandGroup(replacing: .help) { HelpCommand() }
             CommandMenu("Tools") {
                 ForEach(EditTool.allCases, id: \.self) { tool in
                     Toggle(tool.menuTitle, isOn: Binding(get: { model.tool == tool }, set: { _ in model.tool = tool }))
@@ -147,5 +148,8 @@ struct MutoApp: App {
                 }
             }
         }
+        Window("Muto Help", id: HelpCommand.windowID) { HelpWindow() }
+            .windowResizability(.contentSize)
+        Settings { PreferencesView(model: model) }
     }
 }

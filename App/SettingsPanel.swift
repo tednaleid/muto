@@ -19,7 +19,7 @@ struct SettingsPanel: View {
     /// The space between the edge of a bordered field and its text.
     private static let fieldTextInset = 6.0
     private static let scales = [1, 0.75, 0.5, 1.0 / 3, 0.25]
-    private static let rates: [Double] = [50, 30, 25, 24, 20, 15, 12, 10, 8, 5]
+    static let rates: [Double] = [50, 30, 25, 24, 20, 15, 12, 10, 8, 5]
     private static let speeds: [Double] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
 
     var body: some View {

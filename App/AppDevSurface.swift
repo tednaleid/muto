@@ -102,7 +102,7 @@ final class AppDevSurface: DevHTTPSurface {
     }
 
     private var window: NSWindow? {
-        NSApp.windows.first(where: \.isVisible)
+        AppModel.editWindow
     }
 
     func screenshotPNG() -> Data? {

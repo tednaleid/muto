@@ -129,13 +129,13 @@ struct CaptionBar: View {
     /// Runs while colours are being tried in the colour panel, and ends their undo step when the trying pauses.
     @State private var choosing: Task<Void, Never>?
 
-    private static let colors = [
+    static let colors = [
         ("White", "#FFFFFF"), ("Black", "#000000"), ("Yellow", "#FFE000"), ("Cyan", "#40E0FF"), ("Green", "#50E060"),
         ("Pink", "#FF70B0"), ("Red", "#FF4040")
     ]
     /// How long the colour panel is left alone before the colours tried in it become one undo step.
     private static let choosingPause = Duration.milliseconds(600)
-    private static let sizes = 0.03...0.3
+    static let sizes = 0.03...0.3
     /// How long the row is given to be laid out in the window.
     private static let settleTime = Duration.milliseconds(60)
 

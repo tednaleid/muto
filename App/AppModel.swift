@@ -105,8 +105,12 @@ final class AppModel {
     var previewedCaptions: [PlannedCaption] { tool == .crop ? [] : (source?.editor.project).map { plannedCaptions(of: $0) } ?? [] }
 
     /// Whether a frame smaller than the preview's area is enlarged to fill it. Otherwise it is shown at full size, in the middle.
-    var previewEnlarges = true {
-        didSet { if previewEnlarges != oldValue { refreshPreview() } }
+    var previewEnlarges = Preferences.previewEnlarges {
+        didSet {
+            guard previewEnlarges != oldValue else { return }
+            Preferences.previewEnlarges = previewEnlarges
+            refreshPreview()
+        }
     }
 
     /// Screen pixels per pixel of what the preview shows; 1 is full size.
@@ -255,7 +259,7 @@ final class AppModel {
         // The source preview is timed without the format's rounding of delays, which a screen shows as judder. The encoded output has them.
         let gif = shownGIFOutput
         guard playing, let source, let plan = gif?.plan ?? (try? source.editor.plan(timing: TimingModel.gif.playback)), !plan.frames.isEmpty,
-              let view = NSApp.windows.first(where: { $0.isVisible && !($0 is NSPanel) })?.contentView else {
+              let view = Self.editWindow?.contentView else {
             // Playback may have skipped the frame at the playhead.
             if wasPlaying { refreshPreview() }
             return
@@ -299,7 +303,7 @@ extension AppModel {
         } else if Self.isSubtitles(url) {
             try await openSubtitles(at: url)
         } else {
-            try await open(url, editing: Project())
+            try await open(url, editing: Preferences.newProject)
             projectFile = nil
         }
     }
@@ -323,7 +327,7 @@ extension AppModel {
         outputMeasure.onEncoded = { [weak self] in self?.updateGIFOutput() }
         wantsGIFPreview = false
         editorChanged()
-        subtitleOffer = Self.subtitles(beside: url)
+        subtitleOffer = Preferences.offersSubtitles ? Self.subtitles(beside: url) : nil
     }
 
     func openReportingErrors(_ url: URL) {

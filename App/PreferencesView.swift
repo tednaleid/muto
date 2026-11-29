@@ -1,0 +1,78 @@
+// ABOUTME: The Settings window: how the preview shows the output, how a new edit starts, and whether subtitles are offered.
+// ABOUTME: Each control writes one of the kept preferences; nothing here changes the edit that is open.
+
+import MutoCore
+import SwiftUI
+
+struct PreferencesView: View {
+    let model: AppModel
+    @AppStorage(Preferences.Key.offersSubtitles) private var offersSubtitles = Preferences.Initial.offersSubtitles
+    @AppStorage(Preferences.Key.frameRate) private var frameRate = Preferences.Initial.frameRate
+    @AppStorage(Preferences.Key.quality) private var quality = Preferences.Initial.quality
+    @AppStorage(Preferences.Key.loop) private var loop = Preferences.Initial.loop
+    @AppStorage(Preferences.Key.captionSize) private var captionSize = Preferences.Initial.captionSize
+    @AppStorage(Preferences.Key.captionColor) private var captionColor = Preferences.Initial.captionColor
+    @AppStorage(Preferences.Key.captionHeight) private var captionHeight = Preferences.Initial.captionHeight
+
+    /// Where a caption's centre lies down the frame, as a fraction of its height.
+    private static let heights = [("Top", 0.1), ("Middle", 0.5), ("Bottom", Preferences.Initial.captionHeight)]
+
+    var body: some View {
+        Form {
+            Section("Preview") {
+                Toggle("Enlarge the output to fill the window", isOn: Binding(get: { model.previewEnlarges }, set: { model.previewEnlarges = $0 }))
+            }
+            Section {
+                Picker("Frame rate", selection: $frameRate) {
+                    Text("The source's own").tag(Preferences.Initial.frameRate)
+                    Divider()
+                    ForEach(SettingsPanel.rates, id: \.self) { rate in
+                        Text("\(rate.formatted(.number.precision(.fractionLength(0...2)))) fps").tag(rate)
+                    }
+                }
+                LabeledContent("Quality") {
+                    HStack(spacing: 8) {
+                        Slider(value: Binding(get: { Double(quality) }, set: { quality = Int($0.rounded()) }), in: 1...100)
+                            .frame(width: 160)
+                        Text("\(quality)")
+                            .monospacedDigit()
+                            .frame(width: 28, alignment: .trailing)
+                    }
+                }
+                Picker("Loop", selection: $loop) {
+                    Text("Forever").tag(LoopMode.forever.rawValue)
+                    Text("None").tag(LoopMode.none.rawValue)
+                    Text("Palindrome").tag(LoopMode.palindrome.rawValue)
+                }
+            } header: {
+                Text("New edits")
+            } footer: {
+                Text("A video or GIF opened without a project file starts with these. A project file keeps its own.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section("Captions in new edits") {
+                LabeledContent("Size") {
+                    Slider(value: $captionSize, in: CaptionBar.sizes)
+                        .frame(width: 160)
+                }
+                Picker("Colour", selection: $captionColor) {
+                    ForEach(CaptionBar.colors, id: \.1) { name, hex in
+                        Text(name).tag(hex)
+                    }
+                }
+                Picker("Position", selection: $captionHeight) {
+                    ForEach(Self.heights, id: \.1) { name, height in
+                        Text(name).tag(height)
+                    }
+                }
+            }
+            Section("Subtitles") {
+                Toggle("Offer to import subtitles found beside a video", isOn: $offersSubtitles)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 460)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
