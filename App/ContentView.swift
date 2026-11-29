@@ -18,8 +18,10 @@ struct ContentView: View {
 
     /// How long the preview's scale stays on show after it last changed.
     private static let scaleLinger = Duration.seconds(1.2)
-    /// The part of the preview's bottom left corner where the pointer brings the scale up.
-    private static let scaleCorner = CGSize(width: 170, height: 60)
+    /// The part of the preview's top left corner where the pointer brings the scale up.
+    private static let scaleCorner = CGSize(width: 170, height: 90)
+    /// How far down the scale sits when the status pill is above it.
+    private static let scaleDrop = 32.0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -95,7 +97,7 @@ struct ContentView: View {
                 NoticeBanner(notice: notice) { model.notice = nil }
             }
         }
-        .overlay(alignment: .bottomLeading) {
+        .overlay(alignment: .topLeading) {
             // The scale is a fact about the preview, so it is shown on it: while the window or the output changes size,
             // and while the pointer is over this corner, where a click switches between full size and filling the window.
             if let percent = previewPercent {
@@ -113,6 +115,8 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .help(model.previewEnlarges ? "Show at full size" : "Enlarge to fill the window")
                 .padding(10)
+                // The status pill has the corner itself, except with the crop tool, which has no status pill.
+                .padding(.top, model.tool == .crop ? 0 : Self.scaleDrop)
                 .opacity(showsScale || hoversScale ? 1 : 0)
                 .animation(.easeOut(duration: 0.15), value: hoversScale)
             }
@@ -123,7 +127,7 @@ struct ContentView: View {
                 return
             }
             pointerMoves += 1
-            hoversScale = point.x < Self.scaleCorner.width && point.y > model.previewArea.height + 2 * AppModel.previewMargin - Self.scaleCorner.height
+            hoversScale = point.x < Self.scaleCorner.width && point.y < Self.scaleCorner.height
         }
         .onChange(of: previewPercent) { old, new in
             // Opening a source sets a scale; only a change from one scale to another is worth showing.

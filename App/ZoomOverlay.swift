@@ -34,8 +34,8 @@ struct ZoomOverlay: View {
         GeometryReader { geometry in
             if let output = model.outputSize {
                 let shown = model.previewRect(of: output, in: geometry.size)
-                // While frames play, the rectangle follows them, and nothing is held.
-                let part = model.isPlaying ? nil : heldPart ?? Self.wholeCrop
+                // The rectangle stays on show while frames play. Taking hold of it stops them.
+                let part: CGRect? = heldPart ?? Self.wholeCrop
                 let rect = part.map { Self.rect(of: $0, in: shown) }
                 // What the frame at the playhead shows, which eases between the whole crop and a region's viewport.
                 let current = model.zoomViewportAtPlayhead.map {
