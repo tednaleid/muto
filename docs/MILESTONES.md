@@ -144,7 +144,7 @@ Found by a review of the documents against the code at 0.4.0. Each is asked for 
 - The TOML reader accepts some text that is not TOML (`007`, `1.`, a table header after an inline table of the same name) and refuses a multi-line string that ends in a quotation mark. None of it is text Muto writes.
 - Identical frames that add up to more than 655 seconds are shortened to that without a word.
 - A video reader that fails partway is now reported, but there is no contract test of it, nor of a rotated video or an HDR one through the reader.
-- `scripts/push-apple-secrets.sh` exports every identity in the login keychain into the `APPLE_CERTIFICATE` secret, not only the Developer ID one, and the release workflow gives that secret to every step of the job, including third-party actions pinned by tag.
+- The `APPLE_CERTIFICATE` secret was pushed by a `scripts/push-apple-secrets.sh` that exported every identity in the login keychain; the script exports only the Developer ID one, and the secret holds the others until it is pushed again with `--force`. The release workflow gives that secret to every step of the job, including third-party actions pinned by tag.
 - `CFBundleVersion` stays at 1 from release to release.
 
 ## M12 · Release
