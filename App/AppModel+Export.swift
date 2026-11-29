@@ -22,7 +22,7 @@ extension AppModel {
             return
         }
         let exported = project
-        exportTask = Task {
+        outputTask = Task {
             do {
                 try await export(to: url)
                 keptProject = exported
@@ -32,13 +32,13 @@ extension AppModel {
             } catch {
                 errorMessage = "Export failed: \(Self.words(for: error))"
             }
-            exportTask = nil
+            outputTask = nil
         }
     }
 
-    /// Stops the export under way. Nothing is written, and an encoding that only the export wanted is stopped too.
+    /// Stops the export, copy or drag under way. Nothing is written or copied, and an encoding that only it wanted is stopped too.
     func cancelExport() {
-        exportTask?.cancel()
+        outputTask?.cancel()
         exportAwaitsEncoding = false
         if !wantsGIFPreview { outputMeasure.withdrawRequirement() }
     }

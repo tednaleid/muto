@@ -25,7 +25,8 @@ extension AppModel {
     /// Puts the encoded output on the clipboard, as a GIF's bytes and as a file: an app that takes a pasted picture's
     /// bytes makes a still picture of them, where a pasted file stays the GIF it is.
     func copyOutput() {
-        Task {
+        outputTask = Task {
+            defer { outputTask = nil }
             do {
                 guard let source, let data = try await outputData() else { return }
                 let folder = Self.copiedOutputFolder
@@ -40,6 +41,8 @@ extension AppModel {
                 pasteboard.clearContents()
                 pasteboard.writeObjects([item])
                 copiedOutputs += 1
+            } catch is CancellationError {
+                // The user stopped it, and knows.
             } catch {
                 errorMessage = "Copy failed: \(Self.words(for: error))"
             }
@@ -54,10 +57,13 @@ extension AppModel {
         }
         provider.registerDataRepresentation(forTypeIdentifier: UTType.gif.identifier, visibility: .all) { completion in
             Task { @MainActor in
-                do {
-                    completion(try await self.outputData(), nil)
-                } catch {
-                    completion(nil, error)
+                self.outputTask = Task {
+                    defer { self.outputTask = nil }
+                    do {
+                        completion(try await self.outputData(), nil)
+                    } catch {
+                        completion(nil, error)
+                    }
                 }
             }
             return nil

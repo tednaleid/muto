@@ -56,6 +56,8 @@ public struct DevState: Codable, Equatable, Sendable {
     public var hasUnsavedEdits = false
     public var notice: String?
     public var noticeKind: String?
+    /// How many outputs have been put on the clipboard since launch.
+    public var copiedOutputs = 0
     public var lastError: String?
 
     public init(

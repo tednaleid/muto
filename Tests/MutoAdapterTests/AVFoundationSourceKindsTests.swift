@@ -62,6 +62,19 @@ private func pixel(_ buffer: PixelBuffer, x: Double, y: Double) -> [Int] {
 
 private let tenth = CMTime(value: 1, timescale: 10)
 
+/// Writes a video of one mid grey frame in HLG, 10 bits deep.
+private func writeHDRVideo() async throws -> URL {
+    let fixture = VideoFixture(codec: .hevc, moreSettings: [
+        AVVideoColorPropertiesKey: [
+            AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_2020,
+            AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_2100_HLG,
+            AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_2020
+        ],
+        AVVideoCompressionPropertiesKey: [AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main10_AutoLevel as String]
+    ])
+    return try await fixture.write([(try greyTenBitPixelBuffer(width: 64, height: 48, level: 0.5), .zero)], end: tenth)
+}
+
 @Suite("AVFoundation sources of other kinds")
 struct AVFoundationSourceKindsTests {
     @Test("a video cut short gives its frames up to the cut, and a sequential reader then says where it stopped")
@@ -119,17 +132,16 @@ struct AVFoundationSourceKindsTests {
         }
     }
 
-    @Test("an HDR video comes out as a picture a GIF can hold: mid grey stays mid grey, from the renderer and a sequential reader alike")
+    @Test(
+        "an HDR video comes out as a picture a GIF can hold: mid grey stays mid grey, from the renderer and a sequential reader alike",
+        .enabled("this machine has no HEVC hardware or cannot write a 10-bit HEVC video, as a virtual machine has not and cannot") {
+            guard VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC), let url = try? await writeHDRVideo() else { return false }
+            try? FileManager.default.removeItem(at: url)
+            return true
+        }
+    )
     func highDynamicRange() async throws {
-        let fixture = VideoFixture(codec: .hevc, moreSettings: [
-            AVVideoColorPropertiesKey: [
-                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_2020,
-                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_2100_HLG,
-                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_2020
-            ],
-            AVVideoCompressionPropertiesKey: [AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main10_AutoLevel as String]
-        ])
-        let url = try await fixture.write([(try greyTenBitPixelBuffer(width: 64, height: 48, level: 0.5), .zero)], end: tenth)
+        let url = try await writeHDRVideo()
         defer { try? FileManager.default.removeItem(at: url) }
         let renderer = try await AVFoundationFrameRenderer(url: url)
         let size = PixelSize(width: 64, height: 48)

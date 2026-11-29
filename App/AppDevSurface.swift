@@ -50,6 +50,7 @@ final class AppDevSurface: DevHTTPSurface {
         state.wantsGIFPreview = model.wantsGIFPreview
         state.windowTitle = model.windowTitle
         state.hasUnsavedEdits = model.hasUnsavedEdits
+        state.copiedOutputs = model.copiedOutputs
         state.notice = model.notice?.text
         state.noticeKind = model.notice.map { String(describing: $0.kind) }
         state.showsGIFPreview = model.showsGIFPreview

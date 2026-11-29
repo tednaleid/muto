@@ -33,8 +33,8 @@ final class AppModel {
     var notice: Notice?
     /// The edit as it was opened, last saved or last exported. An edit that differs has changes kept nowhere.
     var keptProject: Project?
-    /// The export under way, from the choice of its destination to the written file.
-    var exportTask: Task<Void, Never>?
+    /// The work that waits for the encoded output: an export, a copy, or a drag out of the window. The cancel button stops it.
+    var outputTask: Task<Void, Never>?
     /// The files opened lately, newest first.
     var recentFiles = NSDocumentController.shared.recentDocumentURLs
     /// Counts the outputs put on the clipboard.
