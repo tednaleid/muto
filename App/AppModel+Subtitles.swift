@@ -1,4 +1,4 @@
-// ABOUTME: Importing captions from an SRT subtitle file: one found beside the source, or one the user opened, dropped or chose.
+// ABOUTME: Importing captions from a subtitle file, SRT or YouTube's json3: one found beside the source, or one the user opened, dropped or chose.
 // ABOUTME: Core reads the file's text and the editor adds the captions; this only finds the file and reports what happened.
 
 import AppKit
@@ -19,16 +19,20 @@ struct NoVideoForSubtitles: Error, CustomStringConvertible {
 
 extension AppModel {
     static let subtitleFileExtension = "srt"
-    static var subtitleFileTypes: [UTType] { UTType(filenameExtension: subtitleFileExtension).map { [$0] } ?? [] }
+    /// SRT, whose entries are phrases, and YouTube's json3, which gives a time for each word.
+    static let subtitleFileExtensions = [subtitleFileExtension, "json3"]
+    static var subtitleFileTypes: [UTType] { subtitleFileExtensions.compactMap { UTType(filenameExtension: $0) } }
 
-    static func isSubtitles(_ url: URL) -> Bool { url.pathExtension.lowercased() == subtitleFileExtension }
+    static func isSubtitles(_ url: URL) -> Bool { subtitleFileExtensions.contains(url.pathExtension.lowercased()) }
 
-    /// The videos and GIFs with the subtitle file's name in its folder.
+    /// The videos and GIFs with the subtitle file's name in its folder. A name that ends in a language, as in `talk.en.json3`,
+    /// also goes with the name before it.
     static func videos(beside subtitles: URL) -> [URL] {
-        let name = subtitles.deletingPathExtension().lastPathComponent
+        let name = subtitles.deletingPathExtension()
+        let names = [name.lastPathComponent, name.deletingPathExtension().lastPathComponent]
         let files = (try? FileManager.default.contentsOfDirectory(at: subtitles.deletingLastPathComponent(), includingPropertiesForKeys: nil)) ?? []
         return files.filter { file in
-            guard file.deletingPathExtension().lastPathComponent == name, let type = UTType(filenameExtension: file.pathExtension) else { return false }
+            guard names.contains(file.deletingPathExtension().lastPathComponent), let type = UTType(filenameExtension: file.pathExtension) else { return false }
             return type.conforms(to: .movie) || type.conforms(to: .gif)
         }
     }
@@ -60,7 +64,7 @@ extension AppModel {
             errorMessage = "Cannot read \(url.lastPathComponent)"
             return
         }
-        let file = parseSRT(data)
+        let file = parseSubtitles(data, fileExtension: url.pathExtension)
         guard !file.captions.isEmpty else {
             errorMessage = "\(url.lastPathComponent) has no subtitles that can be read"
             return
