@@ -11,17 +11,11 @@ struct ContentView: View {
     /// Whether the preview's scale is on show, which it is while the scale changes and for a moment after.
     @State private var showsScale = false
     @State private var hidesScale: Task<Void, Never>?
-    /// Whether the pointer is over the corner of the preview where the scale is shown.
-    @State private var hoversScale = false
     /// Counts the pointer's moves over the preview, which bring the pill back.
     @State private var pointerMoves = 0
 
     /// How long the preview's scale stays on show after it last changed.
     private static let scaleLinger = Duration.seconds(1.2)
-    /// The part of the preview's top left corner where the pointer brings the scale up.
-    private static let scaleCorner = CGSize(width: 170, height: 90)
-    /// How far down the scale sits when the status pill is above it.
-    private static let scaleDrop = 32.0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -98,32 +92,25 @@ struct ContentView: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            // The scale is a fact about the preview, so it is shown on it: for a moment after the user changes it,
-            // and while the pointer is over this corner, where a click switches between full size and filling the window.
+            // The scale is a fact about the preview, so it is shown on it: for a moment after the user changes it or moves
+            // the pointer over the preview. A click on it switches between full size and filling the window.
             if let percent = previewPercent {
                 PreviewScaleButton(model: model, percent: percent)
                     .padding(10)
-                    // The status pill has the corner itself, except with the crop tool, which has no status pill.
-                    .padding(.top, model.tool == .crop ? 0 : Self.scaleDrop)
-                    // Full size is what is expected, so the pointer does not bring it up.
-                    .opacity(showsScale || (hoversScale && percent != 100) ? 1 : 0)
-                    .animation(.easeOut(duration: 0.15), value: hoversScale)
+                    .opacity(showsScale ? 1 : 0)
             }
         }
         .onContinuousHover { phase in
-            guard case .active(let point) = phase else {
-                hoversScale = false
-                return
-            }
+            guard case .active = phase else { return }
             pointerMoves += 1
-            hoversScale = point.x < Self.scaleCorner.width && point.y < Self.scaleCorner.height
         }
+        .onChange(of: pointerMoves) { showScaleForAMoment() }
         .onChange(of: previewPercent) { old, new in
             // Opening a source sets a scale, and fitting the window changes it; only a change the user makes is worth showing.
             guard old != nil, new != nil, !model.isFittingWindow else { return }
             showScaleForAMoment()
         }
-        .overlay(alignment: .topLeading) {
+        .overlay(alignment: .bottomLeading) {
             if model.hasSource, model.tool != .crop {
                 PreviewPill(model: model, pointerMoves: pointerMoves)
                     .padding(10)

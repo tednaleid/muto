@@ -1,4 +1,4 @@
-// ABOUTME: The pill in the preview's corner that says whether the source's frames or the encoded GIF's are on show.
+// ABOUTME: The pill in the preview's bottom left corner that says whether the source's frames or the encoded GIF's are on show.
 // ABOUTME: A click asks for the other. It fades after its status changes, returns when the pointer moves, and says when the GIF is copied.
 
 import SwiftUI

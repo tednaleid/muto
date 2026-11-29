@@ -105,7 +105,7 @@ final class AppModel {
     var previewedCaptions: [PlannedCaption] { tool == .crop ? [] : (source?.editor.project).map { plannedCaptions(of: $0) } ?? [] }
 
     /// Whether a frame smaller than the preview's area is enlarged to fill it. Otherwise it is shown at full size, in the middle.
-    var previewEnlarges = false {
+    var previewEnlarges = true {
         didSet { if previewEnlarges != oldValue { refreshPreview() } }
     }
 
