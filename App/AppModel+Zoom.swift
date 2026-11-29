@@ -29,6 +29,24 @@ extension AppModel {
         return project.zoom[index].viewport(in: zoom.frame).asFractions(of: zoom.frame)
     }
 
+    /// The region the zoom tool's rectangle is of: the selected one, or failing that the one the playhead is in.
+    var heldZoom: Int? { selectedZoom ?? zoomRegions.firstIndex { $0.range.contains(playhead) } }
+
+    /// Adds a region at the playhead that shows the whole crop, for the drag in progress to make smaller.
+    /// Nil where there is no room for one.
+    func beginZoomAtPlayhead() -> Int? {
+        guard let editor = source?.editor else { return nil }
+        let count = zoomRegions.count
+        editor.addZoom(scale: 1)
+        return zoomRegions.count > count ? editor.selectedZoom : nil
+    }
+
+    /// Ends a drag of a region's rectangle. A region left showing the whole crop is no zoom, and goes.
+    func endZoomDrag(of index: Int) {
+        source?.editor.dropZoomShowingWholeCrop(index)
+        endGesture()
+    }
+
     /// A renderer of the frames the preview shows of `source`.
     func previewRenderer(of source: OpenSource) -> any FrameRenderer {
         (previewedZoom.map { source.renderer.zoomed(by: $0) } ?? source.renderer.cropped(to: previewedCrop)).captioned(previewedCaptions)
@@ -51,19 +69,12 @@ extension AppModel {
         }
     }
 
-    /// Adds a region at `time`, or at the playhead, centred at a place in the crop when one is given.
-    /// Where a region already is, that one is selected and left as it is.
-    func addZoom(at time: Time? = nil, x: Double? = nil, y: Double? = nil) {
+    /// Adds a region at `time`. Where a region already is, that one is selected and left as it is.
+    func addZoom(at time: Time) {
         guard let editor = source?.editor else { return }
         setPlaying(false)
         tool = .zoom
-        let count = zoomRegions.count
-        editor.beginGesture()
         editor.addZoom(at: time)
-        if let x, let y, let added = editor.selectedZoom, editor.project.zoom.count > count {
-            editor.setZoomCenter(added, x: x, y: y)
-        }
-        editor.endGesture()
         if let selected = editor.selectedZoom, !zoomRegions[selected].range.contains(playhead) {
             perform(.setPlayhead(zoomRegions[selected].range.start))
         }

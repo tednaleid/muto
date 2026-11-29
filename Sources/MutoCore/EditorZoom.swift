@@ -56,8 +56,8 @@ extension Editor {
     }
 
     /// Adds a region starting at `time`, or at the playhead, ending sooner where another region or the end of the source is in the way,
-    /// and selects it. Where a region already is, that one is selected.
-    public func addZoom(at time: Time? = nil) {
+    /// and selects it. Where a region already is, that one is selected. At a scale of 1 it shows the whole crop, for a drag to make smaller.
+    public func addZoom(at time: Time? = nil, scale: Double = Editor.newZoomScale) {
         let start = min(max(time ?? playhead, .zero), source.duration)
         if let index = project.zoom.firstIndex(where: { $0.range.contains(start) }) {
             selectZoom(index)
@@ -70,7 +70,7 @@ extension Editor {
         selectedCut = nil
         selectedCaption = nil
         selectedZoom = project.zoom.count
-        edit { $0.zoom.append(ZoomRegion(range: TimeRange(start: start, end: end), scale: Self.newZoomScale)) }
+        edit { $0.zoom.append(ZoomRegion(range: TimeRange(start: start, end: end), scale: scale)) }
     }
 
     /// Moves the whole region so that it starts at `start`, as near as the regions beside it and the source allow.
@@ -120,6 +120,13 @@ extension Editor {
         guard let index = selectedZoom, project.zoom.indices.contains(index) else { return }
         selectedZoom = nil
         edit { $0.zoom.remove(at: index) }
+    }
+
+    /// Removes the region at `index` when it shows the whole crop, which is no zoom.
+    public func dropZoomShowingWholeCrop(_ index: Int) {
+        guard project.zoom.indices.contains(index), project.zoom[index].scale <= 1 else { return }
+        selectZoom(index)
+        deleteSelectedZoom()
     }
 
     /// Changes one region, given the source time it has room in: from the end of the region before it to the start of the one after.

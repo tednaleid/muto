@@ -1,5 +1,5 @@
 // ABOUTME: The zoom tool over the preview: the viewport of the frame at the playhead as a rectangle on the whole crop, with the rest dimmed,
-// ABOUTME: and the selected region's own viewport with handles. A drag inside moves that and a drag of a corner resizes it; the edits are the editor's.
+// ABOUTME: and a rectangle with handles: a region's viewport, or the whole crop where there is no region, which a corner drag makes into one.
 
 import MutoCore
 import SwiftUI
@@ -35,7 +35,7 @@ struct ZoomOverlay: View {
             if let output = model.outputSize {
                 let shown = model.previewRect(of: output, in: geometry.size)
                 // While frames play, the rectangle follows them, and nothing is held.
-                let part = model.isPlaying ? nil : selectedPart
+                let part = model.isPlaying ? nil : heldPart ?? Self.wholeCrop
                 let rect = part.map { Self.rect(of: $0, in: shown) }
                 // What the frame at the playhead shows, which eases between the whole crop and a region's viewport.
                 let current = model.zoomViewportAtPlayhead.map {
@@ -69,15 +69,34 @@ struct ZoomOverlay: View {
                     if case .active(let point) = phase { pointer = point } else { pointer = nil }
                 }
                 .pointerStyle(pointerStyle(rect: rect))
-                .accessibilityLabel(part == nil ? "No zoom region selected" : "Viewport of the selected zoom region")
+                .accessibilityLabel(model.heldZoom == nil ? "The whole frame, which a corner drag zooms in on" : "Viewport of the zoom region")
             }
         }
     }
 
-    /// The selected region's viewport, as fractions of the crop.
-    private var selectedPart: CGRect? {
-        guard let index = model.selectedZoom, let viewport = model.zoomViewport(ofRegion: index) else { return nil }
+    private static let wholeCrop = CGRect(x: 0, y: 0, width: 1, height: 1)
+
+    /// The viewport of the selected region, or of the one the playhead is in, as fractions of the crop.
+    private var heldPart: CGRect? {
+        guard let index = model.heldZoom, let viewport = model.zoomViewport(ofRegion: index) else { return nil }
         return CGRect(x: viewport.x, y: viewport.y, width: viewport.width, height: viewport.height)
+    }
+
+    /// The region a drag that takes hold of the rectangle is of. Where there is no region, a corner begins one at the playhead
+    /// that shows the whole crop; the whole crop itself has nowhere to be moved to.
+    private func regionToDrag(by hold: Hold) -> Int? {
+        if let index = model.heldZoom {
+            if model.selectedZoom != index { model.selectZoom(index) }
+            model.beginGesture()
+            return index
+        }
+        guard hold != .body else { return nil }
+        model.beginGesture()
+        guard let index = model.beginZoomAtPlayhead() else {
+            model.endGesture()
+            return nil
+        }
+        return index
     }
 
     private static func rect(of part: CGRect, in shown: CGRect) -> CGRect {
@@ -103,7 +122,8 @@ struct ZoomOverlay: View {
     private func pointerStyle(rect: CGRect?) -> PointerStyle? {
         guard let pointer, let rect, let hold = drag?.hold ?? Self.hold(at: pointer, of: rect) else { return nil }
         switch hold {
-        case .body: return drag == nil ? .grabIdle : .grabActive
+        // The whole crop has nowhere to be moved to, so only its corners are held.
+        case .body: return model.heldZoom == nil ? nil : (drag == nil ? .grabIdle : .grabActive)
         case .corner(let rightward, let downward):
             return .frameResize(position: rightward == downward ? (rightward ? .bottomTrailing : .topLeading) : (rightward ? .topTrailing : .bottomLeading))
         }
@@ -113,12 +133,11 @@ struct ZoomOverlay: View {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 if drag == nil, !missed {
-                    guard let index = model.selectedZoom, let part,
-                          let hold = Self.hold(at: value.startLocation, of: Self.rect(of: part, in: shown)) else {
+                    guard let part, let hold = Self.hold(at: value.startLocation, of: Self.rect(of: part, in: shown)),
+                          let index = regionToDrag(by: hold) else {
                         missed = true
                         return
                     }
-                    model.beginGesture()
                     drag = Drag(index: index, hold: hold, rect: part)
                 }
                 // A region deleted in the middle of its drag leaves another at its index.
@@ -141,13 +160,8 @@ struct ZoomOverlay: View {
                     model.perform(.setZoomViewport(index: drag.index, scale: place.scale, x: place.x, y: place.y))
                 }
             }
-            .onEnded { value in
-                if drag != nil {
-                    model.endGesture()
-                } else if hypot(value.translation.width, value.translation.height) < Self.clickDistance, shown.contains(value.location) {
-                    // A click outside the rectangle adds a region at the playhead centred there, or selects the one the playhead is in.
-                    model.addZoom(x: (value.location.x - shown.minX) / shown.width, y: (value.location.y - shown.minY) / shown.height)
-                }
+            .onEnded { _ in
+                if let drag { model.endZoomDrag(of: drag.index) }
                 drag = nil
                 missed = false
             }
@@ -164,6 +178,6 @@ extension ContentView {
             return String(format: "Zoom region %d of %d \u{00B7} %d%% \u{00B7} %.2f s", index + 1, model.zoomRegions.count, percent, region.range.duration.seconds)
                 + soft + " \u{00B7} drag the rectangle or a corner \u{00B7} \u{232B} to delete"
         }
-        return model.tool == .zoom ? "Click the preview to add a zoom region at the playhead, or double-click the zoom track" : nil
+        return model.tool == .zoom ? "Drag a corner of the frame inward to zoom in from the playhead, or double-click the zoom track" : nil
     }
 }

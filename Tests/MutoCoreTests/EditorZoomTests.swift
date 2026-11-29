@@ -36,6 +36,41 @@ struct EditorZoomTests {
         #expect(editor.selectedZoom == nil)
     }
 
+    @Test("a region can be added showing the whole crop, for a drag to make smaller")
+    func addWhole() {
+        let editor = makeEditor()
+        editor.setPlayhead(Time(seconds: 3))
+        editor.addZoom(scale: 1)
+        #expect(editor.project.zoom == [region(3, 5, scale: 1)])
+        #expect(editor.selectedZoom == 0)
+    }
+
+    @Test("a region that shows the whole crop is no zoom, and is dropped when asked; one that zooms is kept")
+    func dropWhole() {
+        let editor = makeEditor([region(1, 2), region(4, 6, scale: 1)])
+        editor.selectZoom(1)
+        editor.dropZoomShowingWholeCrop(0)
+        #expect(editor.project.zoom.count == 2)
+        editor.dropZoomShowingWholeCrop(1)
+        #expect(editor.project.zoom == [region(1, 2)])
+        #expect(editor.selectedZoom == nil)
+        editor.dropZoomShowingWholeCrop(5)
+        #expect(editor.project.zoom == [region(1, 2)])
+    }
+
+    @Test("a region begun at the whole crop and dragged back to it within one gesture leaves no undo step")
+    func dragBackToWhole() {
+        let editor = makeEditor()
+        editor.beginGesture()
+        editor.addZoom(scale: 1)
+        editor.setZoomViewport(0, scale: 2, x: 0.3, y: 0.3)
+        editor.setZoomViewport(0, scale: 1, x: 0.5, y: 0.5)
+        editor.dropZoomShowingWholeCrop(0)
+        editor.endGesture()
+        #expect(editor.project.zoom.isEmpty)
+        #expect(!editor.canUndo)
+    }
+
     @Test("a region added before another, or near the end of the source, stops there")
     func addInGap() {
         let editor = makeEditor([region(4, 6)])
