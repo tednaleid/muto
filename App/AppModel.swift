@@ -119,7 +119,7 @@ final class AppModel {
     }
 
     /// The space kept clear around the frame in the preview, in points, so that a handle on the frame's edge can be taken hold of.
-    static let previewMargin = 12.0
+    static let previewMargin = 4.0
 
     /// Where a frame of `size` is shown inside the preview's `area`, in points. The margin is left clear around it.
     func previewRect(of size: PixelSize, in area: CGSize) -> CGRect {
