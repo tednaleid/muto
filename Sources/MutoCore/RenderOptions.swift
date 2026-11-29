@@ -157,6 +157,19 @@ public func sourceURL(named source: String, inProjectFileAt file: URL) -> URL {
     URL(fileURLWithPath: source, relativeTo: file.deletingLastPathComponent()).standardizedFileURL
 }
 
+/// How a project file at `file` names `source`: by its name when they share a folder, and otherwise by its whole path.
+public func sourceName(of source: URL, inProjectFileAt file: URL) -> String {
+    let sharesFolder = source.deletingLastPathComponent().standardizedFileURL.path == file.deletingLastPathComponent().standardizedFileURL.path
+    return sharesFolder ? source.lastPathComponent : source.standardizedFileURL.path
+}
+
+/// The extension of a project file's name.
+public let projectFileExtension = "muto"
+
+public func defaultProjectFileURL(forSource source: URL) -> URL {
+    source.deletingPathExtension().appendingPathExtension(projectFileExtension)
+}
+
 public func defaultOutputURL(forSource source: URL, fileExtension: String) -> URL {
     let name = source.deletingPathExtension().lastPathComponent + "-muto"
     return source.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(fileExtension)

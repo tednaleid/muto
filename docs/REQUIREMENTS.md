@@ -58,7 +58,7 @@ IDs are for reference in milestones.
 ### Export
 
 - **F15 Export** through a save panel, **Copy** to the clipboard, and **drag out** of a thumbnail. Nothing is written to a place of the user's until the user confirms a destination. Copy keeps one file of the copied output in the system's temporary folder, replaced by the next copy, because an app such as Slack makes a still picture of a pasted GIF's bytes and keeps a pasted file as it is.
-- **F17 Project file.** The complete edit can be saved to and loaded from a file (see `PROJECT_FORMAT.md`).
+- **F17 Project file.** The complete edit can be saved to and loaded from a file (see `PROJECT_FORMAT.md`). Save Project asks for the destination every time, offering `<source name>.muto` beside the source, or the file the edit was opened from or last saved to. Opening a project file opens the source it names with its edit; when the file or its source cannot be used, what is open stays as it was and every problem is shown.
 
 ## 4. GUI
 
@@ -103,6 +103,7 @@ Space play/pause · M sound off/on · ←/→ step one frame · J/K/L shuttle ·
 ### Finder integration
 
 - Declare document types for `com.compuserve.gif`, `public.mpeg-4`, `com.apple.m4v-video`, `com.apple.quicktime-movie`, `public.mpeg`, `public.3gpp`, `public.3gpp2` and `public.dv-movie` with role Editor and **`LSHandlerRank` = `Alternate`**, so the app appears under "Open With" but never becomes the default. Verify after install that defaults did not change.
+- Declare the project file as a type of the app's own, `com.naleid.muto.project`, with the extension `.muto`, conforming to `public.text`, with role Editor and `LSHandlerRank` = `Owner`, so that a project opens in Muto.
 - Types left undeclared, which File > Open and a drop still try: MPEG transport streams (`.ts`, `.mts`), because those extensions are also TypeScript's, and AVI, because whether one opens depends on the codec inside it.
 
 ## 5. Preview and export model
@@ -174,4 +175,3 @@ muto init   <source>            # print a project file with defaults for this so
 - Before any public release, check the name "Muto" for conflicts (Homebrew, App Store, GitHub, trademark register).
 - Encoder default and licence position, and open source or App Store (milestone M5).
 - The whole-number divisor ceiling for the default frame rate (milestone M2).
-- The project file's name (milestone M10). The file is TOML.

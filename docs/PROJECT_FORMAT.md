@@ -2,7 +2,7 @@
 
 A project fully describes an edit of one source. Given the same source and project, `muto render` and the GUI must produce the same render plan.
 
-This document defines the project's fields and the planner's rules. The file on disk is TOML, read and written by a small reader and writer in Core that cover the parts of TOML a project uses; dates and times are refused. The file's name is still to be decided in milestone M10.
+This document defines the project's fields and the planner's rules. The file on disk is TOML, read and written by a small reader and writer in Core that cover the parts of TOML a project uses; dates and times are refused. The file's extension is `.muto`, and the app offers the source's name with it. The app writes `source` as the source's name when the file is saved in the source's folder, and as its whole path otherwise.
 
 Not read yet: `[[zoom]]` is refused as an error until zoom regions are built, since leaving it out would change the output, and `encoder` and `[export.advanced]` are read past with a warning. A written file spells out its settings even where they are the defaults.
 

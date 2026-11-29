@@ -77,6 +77,9 @@ public final class DevRouter {
         case "/export":
             try await surface.export(toPath: request.bodyText, overwrite: request.query["overwrite"] == "1")
             return .ok
+        case "/save-project":
+            try surface.saveProject(toPath: request.bodyText, overwrite: request.query["overwrite"] == "1")
+            return .ok
         default:
             return await input(request)
         }

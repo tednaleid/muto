@@ -111,6 +111,8 @@ struct DevRouterTests {
         #expect(surface.opened == ["/clips/other.mp4"])
         #expect(surface.playing == [true, false])
         #expect(surface.exported == ["/tmp/out.gif overwrite=true"])
+        #expect(await post("/save-project", "/tmp/out.muto").status == 200)
+        #expect(surface.savedProjects == ["/tmp/out.muto overwrite=false"])
     }
 
     @Test("a failure on the surface becomes a server error carrying its message")

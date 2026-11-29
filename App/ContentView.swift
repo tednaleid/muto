@@ -44,6 +44,7 @@ struct ContentView: View {
             if let message = model.errorMessage {
                 Text(message)
                     .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
                     .padding(.bottom, 8)
             }
         }

@@ -78,6 +78,10 @@ final class AppDevSurface: DevHTTPSurface {
         try await model.export(toPath: path, overwrite: overwrite)
     }
 
+    func saveProject(toPath path: String, overwrite: Bool) throws {
+        try model.saveProject(toPath: path, overwrite: overwrite)
+    }
+
     func send(_ input: DevInput) async -> Bool {
         guard let window, window.isKeyWindow, NSApp.isActive else { return false }
         await DevInputSender(window: window).send(input)

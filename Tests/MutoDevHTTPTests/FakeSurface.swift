@@ -20,6 +20,7 @@ final class FakeSurface: DevHTTPSurface {
     private(set) var performed: [EditorAction] = []
     private(set) var playing: [Bool] = []
     private(set) var exported: [String] = []
+    private(set) var savedProjects: [String] = []
     private(set) var sent: [DevInput] = []
 
     func state() -> DevState {
@@ -51,6 +52,11 @@ final class FakeSurface: DevHTTPSurface {
 
     func setPlaying(_ playing: Bool) {
         self.playing.append(playing)
+    }
+
+    func saveProject(toPath path: String, overwrite: Bool) throws {
+        if let failure { throw failure }
+        savedProjects.append("\(path) overwrite=\(overwrite)")
     }
 
     func export(toPath path: String, overwrite: Bool) async throws {

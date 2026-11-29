@@ -174,6 +174,19 @@ struct RenderOptionsTests {
         #expect(sourceURL(named: "/Volumes/media/demo.mp4", inProjectFileAt: file).path == "/Volumes/media/demo.mp4")
     }
 
+    @Test("the default project file sits beside the source with the source's name and the muto extension")
+    func defaultProjectFile() {
+        let source = URL(fileURLWithPath: "/Users/me/clips/deploy demo.mp4")
+        #expect(defaultProjectFileURL(forSource: source).path == "/Users/me/clips/deploy demo.muto")
+    }
+
+    @Test("a project file names a source in its own folder by name, and any other by its whole path")
+    func sourceNameInProjectFile() {
+        let source = URL(fileURLWithPath: "/Users/me/clips/demo.mp4")
+        #expect(sourceName(of: source, inProjectFileAt: URL(fileURLWithPath: "/Users/me/clips/demo.muto")) == "demo.mp4")
+        #expect(sourceName(of: source, inProjectFileAt: URL(fileURLWithPath: "/Users/me/edits/demo.muto")) == "/Users/me/clips/demo.mp4")
+    }
+
     @Test("a caption position that is not two numbers is rejected", arguments: ["0.5", "a,b", "0.1,0.2,0.3"])
     func notAPosition(text: String) {
         var options = RenderOptions()

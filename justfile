@@ -370,6 +370,11 @@ inspect-play:
 inspect-pause:
     @curl -s --max-time 300 -X POST {{dev}}/pause | jq .
 
+# Save the current edit as a project file at PATH; pass OVERWRITE=1 to replace an existing file
+[group('inspect')]
+inspect-save-project PATH OVERWRITE="":
+    @curl -s --max-time 60 -X POST '{{dev}}/save-project{{ if OVERWRITE != "" { "?overwrite=1" } else { "" } }}' -d '{{PATH}}' | jq .
+
 # Export the current edit to PATH; pass OVERWRITE=1 to replace an existing file
 [group('inspect')]
 inspect-export PATH OVERWRITE="":

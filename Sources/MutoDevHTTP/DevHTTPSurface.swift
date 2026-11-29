@@ -86,6 +86,8 @@ public protocol DevHTTPSurface: AnyObject {
     func perform(_ action: EditorAction) -> Bool
     func setPlaying(_ playing: Bool)
     func export(toPath path: String, overwrite: Bool) async throws
+    /// Writes the edit as a project file.
+    func saveProject(toPath path: String, overwrite: Bool) throws
     /// A PNG of the window's content, or nil when there is no window.
     func screenshotPNG() -> Data?
     /// Sends input to the window as if from the keyboard or pointer, and returns once the app has handled it.

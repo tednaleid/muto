@@ -107,8 +107,9 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 
 ## M10 · Project file
 
-- Owner decision: TOML or JSON. Decided: TOML, with a reader and writer of our own in Core, since no dependency was wanted for it. Still open: the file's name.
-- Built: reading and writing a project file in Core (`decodeProjectFile`, `encodeProjectFile`), with every problem reported at once by key path; `--project` on `muto render` and `muto plan`, with flags changing what they name; `muto plan`, with `--json` for the whole plan; `muto init`. Checked with the CLI on `meme1.mp4`: a project file and the same edit given as flags print the same plan as JSON, byte for byte. Not built: Save and Open in the app.
+- Owner decision: TOML or JSON. Decided: TOML, with a reader and writer of our own in Core, since no dependency was wanted for it. The file's name is the source's with the extension `.muto`.
+- Built: reading and writing a project file in Core (`decodeProjectFile`, `encodeProjectFile`), with every problem reported at once by key path; `--project` on `muto render` and `muto plan`, with flags changing what they name; `muto plan`, with `--json` for the whole plan; `muto init`. Checked with the CLI on `meme1.mp4`: a project file and the same edit given as flags print the same plan as JSON, byte for byte.
+- Built in the app: Save Project (⌘S) through a save panel that offers `<source name>.muto` beside the source, or the file the edit was opened from or last saved to; opening a project file by File > Open, a drop, or the system (the app declares the type and owns it), which opens the source it names with its edit. A file with problems, or one that does not suit its source, leaves what is open as it was and shows every problem with its key path. Checked in the running app on `meme1.mp4`: an edit with two segments, a crop, a width, a speed, a caption and a palindrome loop, saved from the app, rendered with `muto render --project` to the same bytes as the app's export, and opened again in the app to the same project and plan. Not checked: the save panel itself, which the dev server cannot drive, and a double-click in Finder on an installed build.
 - Save and open a project (F17); `--project` in the CLI; `muto init` and `muto plan`.
 
 **Done when:** an edit saved from the app renders to an identical plan from the CLI.

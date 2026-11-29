@@ -5,6 +5,11 @@ import AppKit
 import MutoCore
 import UniformTypeIdentifiers
 
+struct ExportDestinationExists: Error, CustomStringConvertible {
+    var path: String
+    var description: String { "\(path) exists" }
+}
+
 extension AppModel {
     /// The output's size in bytes, as in "5.3 MB" or "\u{2248} 5.3 MB" for an estimate, followed by an ellipsis while a newer one is
     /// being worked out.

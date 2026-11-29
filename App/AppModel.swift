@@ -8,11 +8,6 @@ import MutoGIF
 import Observation
 import UniformTypeIdentifiers
 
-struct ExportDestinationExists: Error, CustomStringConvertible {
-    var path: String
-    var description: String { "\(path) exists" }
-}
-
 @MainActor
 @Observable
 final class AppModel {
@@ -37,6 +32,8 @@ final class AppModel {
     var errorMessage: String?
     /// Counts the outputs put on the clipboard.
     var copiedOutputs = 0
+    /// The project file the edit was opened from or last saved to.
+    var projectFile: URL?
     /// A subtitle file found beside the source just opened, until the offer to import it is answered.
     var subtitleOffer: URL?
     /// Whether the source's sound is heard during playback, and how loud from 0 to 1. Kept between launches.
@@ -342,11 +339,23 @@ final class AppModel {
 extension AppModel {
     // MARK: Opening
 
+    /// Opens a source, or a project file with the source it names.
     func open(_ url: URL) async throws {
+        if url.pathExtension.lowercased() == projectFileExtension {
+            try await openProject(at: url)
+        } else {
+            try await open(url, editing: Project())
+            projectFile = nil
+        }
+    }
+
+    /// Opens the source at `url` with `project` as its edit, once `accept` has passed the project for that source.
+    func open(_ url: URL, editing project: Project, accept: (SourceInfo) throws -> Void = { _ in }) async throws {
+        let renderer = try await openSource(at: url)
+        try accept(renderer.info)
         setPlaying(false)
         tool = .select
-        let renderer = try await openSource(at: url)
-        let editor = Editor(source: renderer.info)
+        let editor = Editor(source: renderer.info, project: project)
         editor.onChange = { [weak self] in self?.editorChanged() }
         let sound = await openSound(at: url)
         sound?.volume = soundVolume
@@ -380,7 +389,7 @@ extension AppModel {
 
     func chooseSource() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie, .gif]
+        panel.allowedContentTypes = [.movie, .gif] + Self.projectFileTypes
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
             openReportingErrors(url)

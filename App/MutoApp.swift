@@ -46,6 +46,9 @@ struct MutoApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Open…") { model.chooseSource() }
                     .keyboardShortcut("o")
+                Button("Save Project…") { model.chooseProjectDestination() }
+                    .keyboardShortcut("s")
+                    .disabled(!model.hasSource)
                 Button("Export…") { model.chooseExportDestination() }
                     .keyboardShortcut("e")
                     .disabled(!model.hasSource)
