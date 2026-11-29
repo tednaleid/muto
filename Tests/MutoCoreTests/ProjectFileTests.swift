@@ -8,6 +8,41 @@ private func seconds(_ start: Double, _ end: Double) -> TimeRange {
     TimeRange(start: Time(seconds: start), end: Time(seconds: end))
 }
 
+/// The projects written and read again. Between them every field of a project has more than one value.
+private let roundTripProjects = [
+    Project(),
+    Project(
+        segments: [seconds(0, 4.1), seconds(6, 12.4)], speed: 0.25, crop: PixelRect(x: 4, y: 8, width: 640, height: 360),
+        captions: [
+            Caption(text: "two\nlines, \"quoted\"", range: seconds(1, 3.5)),
+            Caption(text: "styled", range: seconds(6, 8), x: 0.2, y: 0.1, size: 0.05, color: "#000000")
+        ],
+        captionStyle: CaptionStyle(x: 0.4, y: 0.8, size: 0.1, color: "#FFE000"),
+        fps: .fixed(12.5), loop: LoopMode.none, quality: 55, width: 320, height: 180,
+        zoom: [
+            ZoomRegion(range: seconds(1, 2), scale: 1.5),
+            ZoomRegion(range: seconds(2, 4.5), scale: 3, centerX: 0.1, centerY: 0.9, ease: 0)
+        ]
+    ),
+    Project(segments: [], fps: .source, loop: .palindrome, scale: 1.0 / 3)
+]
+
+/// Every value a project holds, each under the path of its field. The items of a list share one path.
+private func fieldValues(of value: Any, at path: String = "project") -> [String: Set<String>] {
+    let mirror = Mirror(reflecting: value)
+    // An empty list holds no values; the fields of its items are counted where a list has some.
+    if mirror.displayStyle == .collection, mirror.children.isEmpty { return [:] }
+    guard mirror.displayStyle == .struct || mirror.displayStyle == .collection else {
+        return [path: [String(reflecting: value)]]
+    }
+    var values: [String: Set<String>] = [:]
+    for child in mirror.children {
+        let childPath = mirror.displayStyle == .collection ? path + "[]" : path + "." + (child.label ?? "?")
+        values.merge(fieldValues(of: child.value, at: childPath)) { $0.union($1) }
+    }
+    return values
+}
+
 @Suite("Project file")
 struct ProjectFileTests {
     private func problems(of text: String) -> [Problem] {
@@ -216,28 +251,22 @@ struct ProjectFileTests {
         """)
     }
 
-    @Test("a project written and read again is the same project", arguments: [
-        Project(),
-        Project(
-            segments: [seconds(0, 4.1), seconds(6, 12.4)], speed: 0.25, crop: PixelRect(x: 4, y: 8, width: 640, height: 360),
-            captions: [
-                Caption(text: "two\nlines, \"quoted\"", range: seconds(1, 3.5)),
-                Caption(text: "styled", range: seconds(6, 8), x: 0.2, y: 0.1, size: 0.05, color: "#000000")
-            ],
-            captionStyle: CaptionStyle(x: 0.4, y: 0.8, size: 0.1, color: "#FFE000"),
-            fps: .fixed(12.5), loop: LoopMode.none, quality: 55, width: 320, height: 180,
-            zoom: [
-                ZoomRegion(range: seconds(1, 2), scale: 1.5),
-                ZoomRegion(range: seconds(2, 4.5), scale: 3, centerX: 0.1, centerY: 0.9, ease: 0)
-            ]
-        ),
-        Project(segments: [], fps: .source, loop: .palindrome, scale: 1.0 / 3)
-    ])
+    @Test("a project written and read again is the same project", arguments: roundTripProjects)
     func roundTrip(project: Project) throws {
         let file = ProjectFile(source: "some folder/clip.mp4", project: project)
         let decoded = try decodeProjectFile(encodeProjectFile(file))
         #expect(decoded.file == file)
         #expect(decoded.warnings.isEmpty)
+    }
+
+    @Test("the projects written and read again give every field of a project more than one value, so no field is left out of the file unnoticed")
+    func roundTripCoversEveryField() {
+        var values: [String: Set<String>] = [:]
+        for project in roundTripProjects {
+            values.merge(fieldValues(of: project)) { $0.union($1) }
+        }
+        let unvaried = values.filter { $0.value.count < 2 }.keys.sorted()
+        #expect(unvaried.isEmpty, "the round trip never changes \(unvaried); give one of its projects another value there")
     }
 }
 
