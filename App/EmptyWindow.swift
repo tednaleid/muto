@@ -8,12 +8,15 @@ struct EmptyWindow: View {
     let model: AppModel
     /// How many recent files are listed. The File menu has them all.
     private static let recentCount = 5
+    /// The icon's size where the window has the room. In a short window it is as large as fits.
+    private static let iconSize = 288.0
 
     var body: some View {
         VStack(spacing: 14) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
-                .frame(width: 96, height: 96)
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: Self.iconSize, maxHeight: Self.iconSize)
                 .accessibilityHidden(true)
             Text("Drop a video or GIF on this window")
                 .foregroundStyle(.secondary)

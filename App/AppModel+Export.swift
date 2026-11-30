@@ -9,7 +9,9 @@ import MutoGIF
 extension AppModel {
     func chooseExportDestination() {
         guard let source else { return }
-        let suggestion = defaultOutputURL(forSource: source.url, fileExtension: "gif")
+        let suggestion = unusedURL(startingFrom: defaultOutputURL(forSource: source.url, fileExtension: "gif")) {
+            FileManager.default.fileExists(atPath: $0.path)
+        }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.gif]
         panel.directoryURL = suggestion.deletingLastPathComponent()

@@ -214,13 +214,24 @@ struct CaptionBar: View {
 
     /// The size and color are set for every selected caption; they are shown for the one selected last.
     private func sizeSlider(of caption: PlannedCaption) -> some View {
-        Slider(
-            value: Binding(get: { caption.size }, set: { model.perform(.setCaptionSize(.selected, $0)) }), in: Self.sizes
-        ) { editing in
-            if editing { model.beginGesture() } else { model.endGesture() }
+        HStack(spacing: 6) {
+            Slider(
+                value: Binding(get: { caption.size }, set: { model.perform(.setCaptionSize(.selected, $0)) }), in: Self.sizes
+            ) { editing in
+                if editing { model.beginGesture() } else { model.endGesture() }
+            }
+            .frame(width: 90)
+            .accessibilityLabel("Text size")
+            // A size is a share of the frame's height, which the output's size makes a number of pixels.
+            if let height = model.outputSize?.height {
+                Text("\(Int((caption.size * Double(height)).rounded())) px")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .frame(width: 42, alignment: .leading)
+                    .help("The height of the text in the output")
+            }
         }
-        .frame(width: 90)
-        .accessibilityLabel("Text size")
     }
 
     private func colorMenu(of caption: PlannedCaption) -> some View {

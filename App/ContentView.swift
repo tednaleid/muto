@@ -110,6 +110,10 @@ struct ContentView: View {
             guard old != nil, new != nil, !model.isFittingWindow else { return }
             showScaleForAMoment()
         }
+        .onChange(of: model.windowFits) {
+            // A screen too small for the output leaves it shown smaller than it is, which is worth saying.
+            if let percent = previewPercent, percent < 100 { showScaleForAMoment() }
+        }
         .overlay(alignment: .bottomLeading) {
             if model.hasSource, model.tool != .crop {
                 PreviewPill(model: model, pointerMoves: pointerMoves)

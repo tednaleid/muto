@@ -125,12 +125,8 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 
 Found by a review of the documents against the code at 0.4.0. Each is asked for in `REQUIREMENTS.md` and is in no milestone above.
 
-- The title bar's file name and source facts; the window's title is always "Muto".
 - One window per source. There is one window, and opening a source replaces the edit without asking.
-- The Format row of the settings panel, and the note that a palindrome roughly doubles size and duration.
 - Advanced encoder options (F11): lossy level, dithering, color count.
-- A number appended to the suggested export name when that name exists.
-- `--format` on the CLI, which has one format to offer.
 
 ## Found by the review and left as they are
 

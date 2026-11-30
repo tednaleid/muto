@@ -174,3 +174,16 @@ public func defaultOutputURL(forSource source: URL, fileExtension: String) -> UR
     let name = source.deletingPathExtension().lastPathComponent + "-muto"
     return source.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(fileExtension)
 }
+
+/// `url` when no file is there. When one is, the same name with the first number from 2 that no file has, as in "demo-muto 2.gif".
+public func unusedURL(startingFrom url: URL, isTaken: (URL) -> Bool) -> URL {
+    guard isTaken(url) else { return url }
+    let folder = url.deletingLastPathComponent()
+    let name = url.deletingPathExtension().lastPathComponent
+    var number = 2
+    while true {
+        let candidate = folder.appendingPathComponent("\(name) \(number)").appendingPathExtension(url.pathExtension)
+        if !isTaken(candidate) { return candidate }
+        number += 1
+    }
+}

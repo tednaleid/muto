@@ -103,6 +103,15 @@ struct RenderOptionsTests {
         #expect(defaultOutputURL(forSource: source, fileExtension: "gif").path == "/Users/me/clips/deploy demo-muto.gif")
     }
 
+    @Test("a name no file has is kept, and one that is taken gets the first number from 2 that is free")
+    func unusedName() {
+        let wanted = URL(fileURLWithPath: "/Users/me/clips/demo-muto.gif")
+        #expect(unusedURL(startingFrom: wanted) { _ in false } == wanted)
+        #expect(unusedURL(startingFrom: wanted) { $0 == wanted }.path == "/Users/me/clips/demo-muto 2.gif")
+        let taken: Set = ["demo-muto.gif", "demo-muto 2.gif", "demo-muto 3.gif"]
+        #expect(unusedURL(startingFrom: wanted) { taken.contains($0.lastPathComponent) }.path == "/Users/me/clips/demo-muto 4.gif")
+    }
+
     @Test("a caption is written start:end:text, and its text may hold colons")
     func caption() throws {
         #expect(try parseCaption("1:2.5:Hello") == Caption(text: "Hello", range: TimeRange(start: Time(seconds: 1), end: Time(seconds: 2.5))))

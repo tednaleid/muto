@@ -76,5 +76,6 @@ The repo is inside Dropbox, and macOS asks for permission before an app reads fi
 - `docs/PROJECT_FORMAT.md`: the project model and the numbered planner rules.
 - `docs/architecture.md`: ports, test layers, dev server, sandbox readiness, licensing.
 - `docs/MILESTONES.md`: order of work.
+- `docs/word-captions.md`: YouTube's caption tracks, which one has a time for each word, and how to fetch it.
 - `docs/adr/`: decisions that would otherwise look odd.
 - `GLOSSARY.md`: the vocabulary.

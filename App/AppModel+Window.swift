@@ -33,6 +33,7 @@ extension AppModel {
         isFittingWindow = true
         window.setFrame(NSRect(origin: origin, size: size), display: true, animate: true)
         isFittingWindow = false
+        windowFits += 1
     }
 
     /// Makes the window taller or shorter by `change` points, as far as the screen and the window's least height allow.
