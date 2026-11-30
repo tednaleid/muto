@@ -11,10 +11,10 @@ public enum ShuttleKey: Sendable {
 public let fastestShuttleRate = 4.0
 
 /// The speed of playback after `key` is pressed while it runs at `rate`. A press in the direction of travel doubles the speed,
-/// and a press in the other direction starts that way at the output's own speed.
+/// and a press in the other direction starts that way at the output's own speed. Pause stops playback, and starts it forward when nothing plays.
 public func shuttleRate(from rate: Double, pressing key: ShuttleKey) -> Double {
     switch key {
-    case .pause: 0
+    case .pause: rate == 0 ? 1 : 0
     case .forward: rate > 0 ? min(rate * 2, fastestShuttleRate) : 1
     case .backward: rate < 0 ? max(rate * 2, -fastestShuttleRate) : -1
     }

@@ -29,12 +29,13 @@ struct ShuttleTests {
         #expect(shuttleRate(from: -4, pressing: .backward) == -4)
     }
 
-    @Test("the other direction starts at normal speed, and pause stops either")
+    @Test("the other direction starts at normal speed, and pause stops either or plays forward when nothing plays")
     func turnAndPause() {
         #expect(shuttleRate(from: 4, pressing: .backward) == -1)
         #expect(shuttleRate(from: -2, pressing: .forward) == 1)
         #expect(shuttleRate(from: 4, pressing: .pause) == 0)
         #expect(shuttleRate(from: -1, pressing: .pause) == 0)
+        #expect(shuttleRate(from: 0, pressing: .pause) == 1)
     }
 
     @Test("played backward, a frame is on show from the next one's start back to its own")

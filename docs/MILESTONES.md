@@ -130,7 +130,6 @@ Found by a review of the documents against the code at 0.4.0. Each is asked for 
 - The Format row of the settings panel, and the note that a palindrome roughly doubles size and duration.
 - Advanced encoder options (F11): lossy level, dithering, color count.
 - A number appended to the suggested export name when that name exists.
-- The warning above about 1600 px of width, and the stop above an estimated 1 GB (the app's confirmation and the CLI's `--force`).
 - `--format` on the CLI, which has one format to offer.
 
 ## Found by the review and left as they are

@@ -38,7 +38,7 @@ IDs are for reference in milestones.
 ### Editing
 
 - **F1 Open** a GIF or video by Finder "Open With", drag onto the Dock icon, drag onto the window, File > Open, or a CLI argument.
-- **F2 Play and scrub.** Play/pause, frame step, scrub by dragging the playhead. Playback shows the edit as it will export (see section 5). A source with sound is heard during playback: the sound follows the kept segments, plays at the project's speed with its pitch kept, and is silent while a palindrome runs backward and while scrubbing or stepping. A speaker button in the transport row turns it off and on, with a volume slider shown on hover; both settings are kept between launches. The shuttle keys change playback's speed and direction: L plays forward and J backward, a further press of the same key doubles the speed up to 4 times, the other key starts its direction at the output's own speed, and K stops. Backward frames are sought one at a time, so backward playback passes over the frames it cannot render in time. A plan that loops goes on from its other end in either direction. The speed is shown in the transport row when it is not the output's own, and sound is heard only at the output's own speed, forward.
+- **F2 Play and scrub.** Play/pause, frame step, scrub by dragging the playhead. Playback shows the edit as it will export (see section 5). A source with sound is heard during playback: the sound follows the kept segments, plays at the project's speed with its pitch kept, and is silent while a palindrome runs backward and while scrubbing or stepping. A speaker button in the transport row turns it off and on, with a volume slider shown on hover; both settings are kept between launches. The shuttle keys change playback's speed and direction: L plays forward and J backward, a further press of the same key doubles the speed up to 4 times, the other key starts its direction at the output's own speed, and K stops, or plays forward at the output's own speed when nothing plays. Backward frames are sought one at a time, so backward playback passes over the frames it cannot render in time. A plan that loops goes on from its other end in either direction. The speed is shown in the transport row when it is not the output's own, and sound is heard only at the output's own speed, forward.
 - **F3 Trim** the start and end.
 - **F4 Segments.** A blade tool splits the segment under the playhead. A segment can be selected and deleted, leaving a cut; either edge of a segment can be dragged to trim it.
 - **F5 Speed.** A single multiplier for the whole project, 0.25x to 4x, default 1x.
@@ -102,7 +102,7 @@ One window per source, dark appearance, top to bottom:
 
 ### Keyboard
 
-Space play/pause · M sound off/on · ←/→ step one frame · J/K/L play backward, stop, play forward (press J or L again to go faster) · I/O set trim in/out · A select · B blade · C crop · T text · Z zoom · G GIF preview or source preview · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘O open · ⌘0 full size or enlarged · ⌘B split at the playhead · Return and Escape apply and cancel a crop · ⌘Z/⇧⌘Z undo/redo.
+Space play/pause · M sound off/on · ←/→ step one frame · J/K/L play backward, stop or play, play forward (press J or L again to go faster) · I/O set trim in/out · A select · B blade · C crop · T text · Z zoom · G GIF preview or source preview · ⌫ delete selected segment, caption or region · ⌘A select all captions · ⌘I settings panel · ⌘E export · ⌘C copy output · ⌘S save project · ⌘O open · ⌘0 full size or enlarged · ⌘B split at the playhead · Return and Escape apply and cancel a crop · ⌘Z/⇧⌘Z undo/redo.
 
 ### Finder integration
 
@@ -172,7 +172,6 @@ muto init   <source>            # print a project file with defaults for this so
 - **Film and camera footage is the hard case for GIF**: gradients and grain change every pixel on every frame. Judge encoders on it, not only on screen recordings.
 - **Zoom and pan are expensive in GIF** for the same reason. The size estimate must sample inside zoom transitions so this cost is visible.
 - **Zoom softness.** A viewport smaller than the output size is upscaled. Warn in the UI when a region would be upscaled beyond the source resolution.
-- **Large outputs.** Warn above roughly 1600 px width. When the estimated size is over 1 GB, stop before any frame is rendered: the app asks for confirmation and the CLI exits with an error that names `--force`. The user can always override.
 
 ## 10. Open questions for the owner
 

@@ -1,4 +1,4 @@
-// ABOUTME: The Playback menu's shuttle items: J plays backward, K stops and L plays forward.
+// ABOUTME: The Playback menu's shuttle items: J plays backward, K stops or plays, and L plays forward.
 // ABOUTME: Also how a speed other than the output's own is written beside the transport.
 
 import MutoCore
@@ -11,7 +11,7 @@ struct ShuttleCommands: View {
         Button("Play Backward") { model.pressShuttle(.backward) }
             .keyboardShortcut("j", modifiers: [])
             .disabled(model.isTyping || !model.hasSource)
-        Button("Stop") { model.pressShuttle(.pause) }
+        Button(model.isPlaying ? "Stop" : "Play") { model.pressShuttle(.pause) }
             .keyboardShortcut("k", modifiers: [])
             .disabled(model.isTyping || !model.hasSource)
         Button("Play Forward") { model.pressShuttle(.forward) }
