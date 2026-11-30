@@ -121,12 +121,6 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 - Built in the editor and the app: zoom region edits in `Editor` (add, select, move, either end, scale, center, delete), the zoom tool, the zoom track with a bar for each region labeled with its percentage, the viewport rectangle on the preview, the zoomed result in the preview and in playback with any other tool, and the soft-frames warning in the hint line. Checked in the running app on `meme1.mp4`: adding by action, by a click on the preview and by a double-click on the track; dragging the rectangle, a corner and a bar; undo; playback through a region; and an edit with two regions saved and exported from the app, which `muto render --project` rendered to the same bytes and the app opened again. Not checked: the pointer's shapes over the rectangle, which a screenshot does not show.
 - Zoom track, region bars, viewport rectangle on the preview locked to the output aspect ratio, whole-frame and zoomed toggle, upscaling warning (F9).
 
-## Not built from the requirements
-
-Found by a review of the documents against the code at 0.4.0. Each is asked for in `REQUIREMENTS.md` and is in no milestone above.
-
-- Advanced encoder options (F11): lossy level, dithering, color count.
-
 ## Found by the review and left as they are
 
 - A new source opened while another is still opening can leave playback or the crop tool on the old one for a moment; the window between is short.
