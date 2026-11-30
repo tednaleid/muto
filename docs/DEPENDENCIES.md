@@ -6,6 +6,8 @@ Every third-party dependency, with its license and the reason it is here. Ask th
 |---|---|---|---|
 | [swift-argument-parser](https://github.com/apple/swift-argument-parser) | Apache-2.0 | `muto` CLI | Parsing subcommands and the many `render` flags, with generated help. |
 
+Each dependency's license text is in `Resources/Licenses`, one file named for the dependency, and the app bundle carries that folder in `Contents/Resources/Licenses`. A new dependency adds its license there.
+
 ## Decided against
 
 | Candidate | License | Why not |
