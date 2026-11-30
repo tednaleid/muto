@@ -37,7 +37,7 @@ private func solidPixelBuffer(_ color: Color, width: Int, height: Int) throws ->
     return buffer
 }
 
-/// Writes an H.264 video whose frames are solid colours, one tenth of a second each unless another length is given.
+/// Writes an H.264 video whose frames are solid colors, one tenth of a second each unless another length is given.
 /// With `starts`, each frame begins at its own time in seconds, and the last one lasts a tenth of a second.
 private func writeVideo(
     colors: [Color], width: Int = 64, height: Int = 48, frameDuration: CMTime = CMTime(value: 1, timescale: 10), starts: [Double]? = nil
@@ -52,7 +52,7 @@ private func writeVideo(
     return try await fixture.write(frames, end: end)
 }
 
-/// The strongest channel of the buffer's centre pixel.
+/// The strongest channel of the buffer's center pixel.
 private func dominantChannel(_ buffer: PixelBuffer) -> String {
     let offset = ((buffer.size.height / 2) * buffer.size.width + buffer.size.width / 2) * 4
     let channels = [("red", buffer.bytes[offset]), ("green", buffer.bytes[offset + 1]), ("blue", buffer.bytes[offset + 2])]

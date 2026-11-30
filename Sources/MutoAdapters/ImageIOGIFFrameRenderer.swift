@@ -17,7 +17,7 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
     private let decoder: GIFDecoder
 
     /// Browsers show a delay of 0 or 1 centisecond as 10, so that is how long such a frame lasts.
-    private static let shortestHonouredDelay = 0.015
+    private static let shortestHonoredDelay = 0.015
     private static let delayShownForShorter = 0.1
     /// Frame starts are sums of delays, so one can sit a rounding error above the time asked for.
     private static let startTolerance = 1e-6
@@ -45,7 +45,7 @@ public final class ImageIOGIFFrameRenderer: FrameRenderer, @unchecked Sendable {
             let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
             let gif = properties?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
             let stored = gif?[kCGImagePropertyGIFUnclampedDelayTime] as? Double ?? 0
-            return stored < Self.shortestHonouredDelay ? Self.delayShownForShorter : stored
+            return stored < Self.shortestHonoredDelay ? Self.delayShownForShorter : stored
         }
         let duration = delays.reduce(0, +)
         self.openSource = openSource

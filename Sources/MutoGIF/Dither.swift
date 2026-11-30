@@ -1,9 +1,9 @@
-// ABOUTME: Turns a frame's pixels into palette indices, spreading each pixel's colour error to its neighbours.
+// ABOUTME: Turns a frame's pixels into palette indices, spreading each pixel's color error to its neighbors.
 // ABOUTME: Error diffusion after Floyd and Steinberg (1976), scanning alternate rows in opposite directions.
 
 import MutoCore
 
-/// Finds the palette entry closest to a colour, remembering answers for colours it has seen.
+/// Finds the palette entry closest to a color, remembering answers for colors it has seen.
 struct NearestColor {
     private let palette: [SIMD3<Int32>]
     private let exact: [RGB: Int]

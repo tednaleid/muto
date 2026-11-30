@@ -5,7 +5,7 @@ import Foundation
 
 /// What was read from a subtitle file.
 public struct SubtitleFile: Equatable, Sendable {
-    /// One caption for each entry that could be read, in order of their starts. None has a place, size or colour of its own.
+    /// One caption for each entry that could be read, in order of their starts. None has a place, size or color of its own.
     public var captions: [Caption]
     /// How many entries could not be read.
     public var skipped: Int

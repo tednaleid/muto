@@ -1,5 +1,5 @@
 // ABOUTME: How an output format represents frame delays: its unit, its minimum and its fastest rate.
-// ABOUTME: The planner quantises delays with this, so format timing rules stay out of the encoders.
+// ABOUTME: The planner quantizes delays with this, so format timing rules stay out of the encoders.
 
 public struct TimingModel: Equatable, Sendable {
     public var unitsPerSecond: Int

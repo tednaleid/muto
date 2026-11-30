@@ -6,7 +6,7 @@ import ImageIO
 import MutoCore
 import UniformTypeIdentifiers
 
-/// A GIF is recognised by its contents, not its name. Anything else is opened as a video.
+/// A GIF is recognized by its contents, not its name. Anything else is opened as a video.
 public func openSource(at url: URL) async throws -> any FrameRenderer {
     if let source = CGImageSourceCreateWithURL(url as CFURL, nil),
        CGImageSourceGetType(source) as String? == UTType.gif.identifier {

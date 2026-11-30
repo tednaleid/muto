@@ -189,7 +189,7 @@ struct ProjectFileTests {
         #expect(problems(of: "version = 1\nsource = ") == [Problem(severity: .error, keyPath: "line 2", message: "expected a value")])
     }
 
-    @Test("zoom regions are read, each with its own centre and ease or the defaults")
+    @Test("zoom regions are read, each with its own center and ease or the defaults")
     func zoomRegions() throws {
         let project = try decodeProjectFile("""
         version = 1
@@ -212,7 +212,7 @@ struct ProjectFileTests {
         ])
     }
 
-    @Test("a zoom region needs its start, end and scale, and its centre needs both x and y")
+    @Test("a zoom region needs its start, end and scale, and its center needs both x and y")
     func zoom() {
         #expect(problems(of: "version = 1\n[[zoom]]\nstart = 1\ncenter = { x = 0.5 }\nzoom = 2") == [
             Problem(severity: .error, keyPath: "zoom[0].end", message: "is required"),

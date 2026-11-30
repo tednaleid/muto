@@ -122,18 +122,18 @@ struct CaptionOverlay: View {
     }
 }
 
-/// The selected caption's text, size and colour, in a row under the preview so that it covers no caption.
+/// The selected caption's text, size and color, in a row under the preview so that it covers no caption.
 struct CaptionBar: View {
     let model: AppModel
     @FocusState private var typing: Bool
-    /// Runs while colours are being tried in the colour panel, and ends their undo step when the trying pauses.
+    /// Runs while colors are being tried in the color panel, and ends their undo step when the trying pauses.
     @State private var choosing: Task<Void, Never>?
 
     static let colors = [
         ("White", "#FFFFFF"), ("Black", "#000000"), ("Yellow", "#FFE000"), ("Cyan", "#40E0FF"), ("Green", "#50E060"),
         ("Pink", "#FF70B0"), ("Red", "#FF4040")
     ]
-    /// How long the colour panel is left alone before the colours tried in it become one undo step.
+    /// How long the color panel is left alone before the colors tried in it become one undo step.
     private static let choosingPause = Duration.milliseconds(600)
     static let sizes = 0.03...0.3
     /// How long the row is given to be laid out in the window.
@@ -203,7 +203,7 @@ struct CaptionBar: View {
         .onDisappear { model.setTyping(false, in: .captionRow) }
     }
 
-    /// A caption with the caption style's size and colour, for the controls to show while no caption is selected.
+    /// A caption with the caption style's size and color, for the controls to show while no caption is selected.
     private var styleCaption: PlannedCaption {
         let style = model.project?.captionStyle ?? CaptionStyle()
         return PlannedCaption(
@@ -212,7 +212,7 @@ struct CaptionBar: View {
         )
     }
 
-    /// The size and colour are set for every selected caption; they are shown for the one selected last.
+    /// The size and color are set for every selected caption; they are shown for the one selected last.
     private func sizeSlider(of caption: PlannedCaption) -> some View {
         Slider(
             value: Binding(get: { caption.size }, set: { model.perform(.setCaptionSize(.selected, $0)) }), in: Self.sizes
@@ -237,7 +237,7 @@ struct CaptionBar: View {
         .fixedSize()
     }
 
-    /// Opens the system's colour panel. The colours tried while it is dragged are one undo step.
+    /// Opens the system's color panel. The colors tried while it is dragged are one undo step.
     private func colorWell(of caption: PlannedCaption) -> some View {
         let shown = Color(
             .sRGB, red: Double(caption.color.red) / 255, green: Double(caption.color.green) / 255, blue: Double(caption.color.blue) / 255

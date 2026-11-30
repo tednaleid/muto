@@ -1,4 +1,4 @@
-// ABOUTME: The colour types the encoder works in, and how far apart two colours look.
+// ABOUTME: The color types the encoder works in, and how far apart two colors look.
 // ABOUTME: Channel order in every vector is red, green, blue.
 
 struct RGB: Hashable, Sendable {
@@ -11,7 +11,7 @@ struct RGB: Hashable, Sendable {
     }
 }
 
-/// A colour and how many pixels have it.
+/// A color and how many pixels have it.
 struct WeightedColor {
     var value: SIMD3<Float>
     var weight: Float

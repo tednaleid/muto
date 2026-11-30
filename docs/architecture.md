@@ -6,7 +6,7 @@ Hexagonal: ports and adapters. Dependencies point inward only.
 
 | Target | Built by | Contains | May import |
 |---|---|---|---|
-| `MutoCore` | SwiftPM | Project model, validation, planner, timing and geometry maths, size-estimate maths, `Editor`, port protocols | Foundation |
+| `MutoCore` | SwiftPM | Project model, validation, planner, timing and geometry math, size-estimate math, `Editor`, port protocols | Foundation |
 | `MutoAdapters` | SwiftPM | Implementations of the ports | Core, Apple frameworks, encoder libraries |
 | `MutoGIF` | SwiftPM | A GIF `Encoder` written here from the GIF89a specification and published algorithms | Core, Foundation |
 | `MutoDevHTTP` | SwiftPM | Debug-only HTTP server, router, `DevHTTPSurface` port | Core, Network |
@@ -21,21 +21,21 @@ All are protocols. All except `DevHTTPSurface` are declared in Core.
 
 | Port | Responsibility | Adapters |
 |---|---|---|
-| `FrameRenderer` | Source facts (duration, pixel size, nominal frame rate), the source frame for a source time scaled to a size, a reader of frames in order, the drawing of captions on a frame, and the resampling of a part of a frame. Decoding, rotation, colour conversion and scaling happen behind it. The crop, the viewport and the choice of captions are Core's, which wraps a renderer in others that use these. | AVFoundation video; ImageIO GIF. `openSource` in the adapters picks one by the file's contents |
+| `FrameRenderer` | Source facts (duration, pixel size, nominal frame rate), the source frame for a source time scaled to a size, a reader of frames in order, the drawing of captions on a frame, and the resampling of a part of a frame. Decoding, rotation, color conversion and scaling happen behind it. The crop, the viewport and the choice of captions are Core's, which wraps a renderer in others that use these. | AVFoundation video; ImageIO GIF. `openSource` in the adapters picks one by the file's contents |
 | `Encoder` | Consume composed frames with delays, produce bytes | One per encoder |
 | `SoundPlayer` | Play a source's sound for the preview from a source time, at a speed, with the pitch kept. When it plays is Core's `soundCue` | AVFoundation, the audio track alone; `openSound` gives none for a source without sound |
 | `DevHTTPSurface` | Everything the dev server may read or do | The app |
 
 ### The encoder boundary
 
-A session also reports the bytes it has written so far, which the size estimate uses to find the costly frames; an encoder that cannot tell reports 0 and the estimate spreads its runs evenly. Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-bit sRGB RGBA bytes) and a `Time` delay that the planner has already quantised for the target format. A session writes to a file location it is given, so a large result is never held in memory. The app and the CLI wrap their encoder in `WholeFileEncoder`, which has it write beside the output and moves the result into place when the session finishes, so the output never holds part of a file. An encoder declares its formats and the advanced options it supports. Nothing outside an encoder's adapter knows which library or program it uses. See `docs/adr/0002-core-pixel-buffer-at-the-encoder-port.md`.
+A session also reports the bytes it has written so far, which the size estimate uses to find the costly frames; an encoder that cannot tell reports 0 and the estimate spreads its runs evenly. Only Core types cross the `Encoder` port: a `PixelBuffer` (a `PixelSize` plus 8-bit sRGB RGBA bytes) and a `Time` delay that the planner has already quantized for the target format. A session writes to a file location it is given, so a large result is never held in memory. The app and the CLI wrap their encoder in `WholeFileEncoder`, which has it write beside the output and moves the result into place when the session finishes, so the output never holds part of a file. An encoder declares its formats and the advanced options it supports. Nothing outside an encoder's adapter knows which library or program it uses. See `docs/adr/0002-core-pixel-buffer-at-the-encoder-port.md`.
 
 ## The planner
 
 `plan(_:source:timing:) -> RenderPlan` is a pure function. Each output frame in a `RenderPlan` names the source time to sample and the display delay. The plan carries the zoom regions and the captions, and a frame's viewport, in source pixels, and its captions are found from its source time (`PlannedZoom.viewport(at:)`, `RenderPlan.captions(at:)`), so the preview can ask for them at any time, not only at a planned frame's. The rules are numbered in `PROJECT_FORMAT.md`.
 
-- All rounding lives in the planner: frame sampling, delay quantisation, output size.
-- Delay quantisation depends on the output format. The planner takes a timing model (delay unit and minimum delay) for the format; the GIF rules apply only to GIF.
+- All rounding lives in the planner: frame sampling, delay quantization, output size.
+- Delay quantization depends on the output format. The planner takes a timing model (delay unit and minimum delay) for the format; the GIF rules apply only to GIF.
 - The preview, the size estimate, the CLI and export all consume the same plan. Playback asks the planner for the same frames with delays that are not rounded to the format's units, and Core's `PlaybackSchedule` says which frame is on show at each refresh of the screen; the app holds the display link and reads one frame ahead. The preview displays frames pulled through the same `FrameRenderer` that export uses. Export and playback take their frames from the renderer's `SequentialFrameReader`, which reads them in order; for video it decodes the file as a stream, which is several times faster than seeking for each frame. A still preview frame is read by seeking. A crop is applied in Core, by `FrameRenderer.cropped(to:)`: it reads the whole frame at the size that brings the crop to the size asked for and cuts the crop out of it, so no adapter knows about crops. The part cut out is whole pixels, so at a reduced size its edges may be up to half an output pixel from the crop's. For an SDR video the two give the same pixels at any size that keeps the frame's shape exactly. For an HDR video they differ a little: the stream is tone-mapped when it is drawn and the seek by AVFoundation, by under one level in 255 on average at full size on the iPhone sample.
 - There is one frame port, not a source port and a compositor port. Passing full-size frames between two ports as bytes would copy every frame twice; the video and GIF sources and the compositor are details inside the adapter.
 
@@ -67,7 +67,7 @@ A source may be hours long while the edit keeps seconds of it. Cost must follow 
 Rules:
 
 - A contract test asserts only what a fake cannot tell us. If the assertion would hold against a fake, it belongs in the unit layer.
-- Planner and editor behaviour is never tested through an adapter, the CLI process or the GUI.
+- Planner and editor behavior is never tested through an adapter, the CLI process or the GUI.
 - Test doubles are hand-written recording fakes. No mocking framework.
 - No test spawns the CLI. No test needs a window. No media files are checked in.
 
@@ -95,8 +95,8 @@ The app is not sandboxed and is signed with Developer ID. It is written so the s
 
 ## Licensing
 
-- GIF is written by `MutoGIF`, which is ours. gifski (AGPL-3.0, with a commercial licence available from its author) is not linked or bundled. The bake-off script runs gifski and gifsicle as separate programs when they are installed, to compare their output. See `docs/adr/0003-gif-encoder-written-here.md`.
+- GIF is written by `MutoGIF`, which is ours. gifski (AGPL-3.0, with a commercial license available from its author) is not linked or bundled. The bake-off script runs gifski and gifsicle as separate programs when they are installed, to compare their output. See `docs/adr/0003-gif-encoder-written-here.md`.
 - Do not copy, paste, port or closely translate source from AGPL or GPL projects (gifski, libimagequant, gifsicle and others). Reading their documentation, public API descriptions and published papers is fine.
 - An encoder written here must be written from the format specification and published algorithms.
 - Code from MIT, BSD or Apache projects may be used with attribution, after asking the owner.
-- Every dependency is recorded in `docs/DEPENDENCIES.md` with its licence and its reason.
+- Every dependency is recorded in `docs/DEPENDENCIES.md` with its license and its reason.

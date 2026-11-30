@@ -4,7 +4,7 @@
 /// The scales a zoom region is given by the editor.
 public let zoomScaleRange = 1.0...10.0
 
-/// A viewport as the editor sets it: a scale, and a centre as fractions of the crop.
+/// A viewport as the editor sets it: a scale, and a center as fractions of the crop.
 public struct ZoomPlace: Equatable, Sendable {
     public var scale: Double
     public var x: Double
@@ -99,13 +99,13 @@ extension Editor {
         setZoomViewport(index, scale: scale, x: project.zoom[index].centerX, y: project.zoom[index].centerY)
     }
 
-    /// Sets the centre of the viewport, as fractions of the crop.
+    /// Sets the center of the viewport, as fractions of the crop.
     public func setZoomCenter(_ index: Int, x: Double, y: Double) {
         guard project.zoom.indices.contains(index) else { return }
         setZoomViewport(index, scale: project.zoom[index].scale, x: x, y: y)
     }
 
-    /// Sets the scale and the centre together. The scale is kept within the editor's range, and the centre where the viewport lies inside the crop.
+    /// Sets the scale and the center together. The scale is kept within the editor's range, and the center where the viewport lies inside the crop.
     public func setZoomViewport(_ index: Int, scale: Double, x: Double, y: Double) {
         let scale = min(max(scale, zoomScaleRange.lowerBound), zoomScaleRange.upperBound)
         let half = 0.5 / scale

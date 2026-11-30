@@ -17,8 +17,8 @@ private func errors(_ project: Project) -> [Problem] {
 
 @Suite("Captions")
 struct CaptionTests {
-    @Test("a colour is six hexadecimal digits after a hash")
-    func colour() {
+    @Test("a color is six hexadecimal digits after a hash")
+    func color() {
         #expect(CaptionColor(hex: "#FF8000") == CaptionColor(red: 255, green: 128, blue: 0))
         #expect(CaptionColor(hex: "#ff8000") == CaptionColor(red: 255, green: 128, blue: 0))
         #expect(CaptionColor(hex: "FF8000") == nil)
@@ -50,7 +50,7 @@ struct CaptionTests {
         #expect(problems == [Problem(severity: .warning, keyPath: "captions[0]", message: "lies outside the source and is never shown")])
     }
 
-    @Test("a position is a fraction of the frame, a size is from 0.02 to 0.5 of its height, and a colour is written #RRGGBB")
+    @Test("a position is a fraction of the frame, a size is from 0.02 to 0.5 of its height, and a color is written #RRGGBB")
     func styleRanges() {
         var one = caption("hi", 1, 2)
         one.x = 1.2

@@ -2,7 +2,7 @@
 
 Muto turns part of a video, or an existing GIF, into an animated GIF on macOS. It is a native app, a command-line tool (`muto`) and a Swift library that share one core, so the app's preview, the CLI and the exported file all come from the same plan of frames.
 
-The repository is private and the app is at an early version. There is no licence yet; all rights are reserved.
+The repository is private and the app is at an early version. There is no license yet; all rights are reserved.
 
 ## What it does
 
@@ -65,4 +65,4 @@ muto render talk.mp4 --trim 12:20 --width 480 --fps 15 --subtitles talk.en-orig.
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): what the app and the CLI do.
 - [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md): the project file and the planner's rules.
 - [docs/architecture.md](docs/architecture.md): ports and adapters, test layers and the dev server.
-- [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md): third-party dependencies and their licences.
+- [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md): third-party dependencies and their licenses.

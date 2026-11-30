@@ -60,5 +60,5 @@ Text drawn over the output for a range of source time.
 _Avoid_: Text overlay, title
 
 **Caption style**:
-The position, size and colour that every caption has unless it sets its own.
+The position, size and color that every caption has unless it sets its own.
 _Avoid_: Default style, theme

@@ -57,7 +57,7 @@ extension AppModel {
         return FileManager.default.fileExists(atPath: file.path) ? file : nil
     }
 
-    /// Adds the file's subtitles as captions, selected with the text tool so that their size and colour can be set together.
+    /// Adds the file's subtitles as captions, selected with the text tool so that their size and color can be set together.
     func importSubtitles(from url: URL) {
         guard hasSource else { return }
         guard let data = try? Data(contentsOf: url) else {

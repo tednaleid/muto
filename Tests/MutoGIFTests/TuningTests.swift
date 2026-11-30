@@ -1,4 +1,4 @@
-// ABOUTME: Tests for how the quality setting maps to the encoder's behaviour.
+// ABOUTME: Tests for how the quality setting maps to the encoder's behavior.
 // ABOUTME: The two anchor values were chosen by comparison with gifski; see docs/bakeoff.md.
 
 @testable import MutoGIF

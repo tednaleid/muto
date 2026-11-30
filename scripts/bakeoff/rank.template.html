@@ -63,13 +63,13 @@
   <h2>What the names mean</h2>
   <dl>
     <dt>gif imageio</dt>
-    <dd>Apple's built-in encoder, which Muto uses today. No dependency and no licence question. It picks 256 colours for each frame and has no quality setting.</dd>
+    <dd>Apple's built-in encoder, which Muto uses today. No dependency and no license question. It picks 256 colors for each frame and has no quality setting.</dd>
     <dt>gif gifski q90</dt>
-    <dd>The gifski program at quality 90. It picks 256 colours for each frame with a better colour chooser and keeps its dithering stable between frames. AGPL licence.</dd>
+    <dd>The gifski program at quality 90. It picks 256 colors for each frame with a better color chooser and keeps its dithering stable between frames. AGPL license.</dd>
     <dt>gif ffmpeg one palette</dt>
-    <dd>ffmpeg choosing a single set of 256 colours for the whole clip. Stable from frame to frame, but a clip with many colours runs short and shows banding.</dd>
+    <dd>ffmpeg choosing a single set of 256 colors for the whole clip. Stable from frame to frame, but a clip with many colors runs short and shows banding.</dd>
     <dt>gif ffmpeg palette per frame</dt>
-    <dd>ffmpeg choosing a fresh 256 colours for every frame. More colours overall, but the palette changes can show as flicker, and files are larger.</dd>
+    <dd>ffmpeg choosing a fresh 256 colors for every frame. More colors overall, but the palette changes can show as flicker, and files are larger.</dd>
     <dt>+ gifsicle O3 lossy 80</dt>
     <dd>The GIF above it, passed through gifsicle, which lets pixels drift slightly so they compress better. Smaller, with added noise.</dd>
   </dl>

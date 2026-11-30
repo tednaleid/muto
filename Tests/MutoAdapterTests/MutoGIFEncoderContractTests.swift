@@ -10,7 +10,7 @@ import Testing
 
 private let size = PixelSize(width: 24, height: 16)
 
-/// A flat background with a small square of another colour at `squareX`.
+/// A flat background with a small square of another color at `squareX`.
 private func frame(squareX: Int) -> PixelBuffer {
     var bytes: [UInt8] = []
     for y in 0..<size.height {
@@ -22,7 +22,7 @@ private func frame(squareX: Int) -> PixelBuffer {
     return PixelBuffer(size: size, bytes: bytes)!
 }
 
-/// Many colours, so the frame needs a full palette and long LZW codes.
+/// Many colors, so the frame needs a full palette and long LZW codes.
 private func noisy(seed: UInt32) -> PixelBuffer {
     var state = seed
     let bytes = (0..<size.pixelCount * 4).map { index -> UInt8 in
@@ -93,7 +93,7 @@ struct MutoGIFEncoderContractTests {
         #expect(try pixel(of: source, frame: 1, x: 22, y: 14) == [20, 60, 160])
     }
 
-    @Test("frames of many colours decode completely")
+    @Test("frames of many colors decode completely")
     func manyColors() throws {
         let source = try write([(noisy(seed: 1), 0.04), (noisy(seed: 2), 0.04)], loopsForever: false)
         #expect(CGImageSourceGetStatus(source) == .statusComplete)

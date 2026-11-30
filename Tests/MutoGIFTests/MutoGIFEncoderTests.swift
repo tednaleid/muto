@@ -23,7 +23,7 @@ private func solid(_ red: UInt8, _ green: UInt8, _ blue: UInt8, size: PixelSize 
     image(size) { _, _ in [red, green, blue] }
 }
 
-/// Four flat colours in quadrants, with a square of a fifth colour at `(squareX, 2)`.
+/// Four flat colors in quadrants, with a square of a fifth color at `(squareX, 2)`.
 private func quadrants(squareX: Int? = nil) -> PixelBuffer {
     image(small) { x, y in
         if let squareX, (squareX..<squareX + 3).contains(x), (2..<5).contains(y) { return [255, 255, 0] }
@@ -36,7 +36,7 @@ private func quadrants(squareX: Int? = nil) -> PixelBuffer {
     }
 }
 
-/// 1024 different colours: more than any one GIF frame can hold.
+/// 1024 different colors: more than any one GIF frame can hold.
 private func gradient(shift: Int = 0) -> PixelBuffer {
     image(PixelSize(width: 32, height: 32)) { x, y in
         [UInt8((x * 8 + shift) % 256), UInt8(y * 8), UInt8((x + y) * 4)]
@@ -57,7 +57,7 @@ private func encode(
     return try GIFReader.read(try Data(contentsOf: url))
 }
 
-/// The canvas with alpha dropped, to compare with a source frame's colours.
+/// The canvas with alpha dropped, to compare with a source frame's colors.
 private func colors(_ rgba: [UInt8]) -> [UInt8] {
     rgba.enumerated().filter { $0.offset % 4 != 3 }.map(\.element)
 }
@@ -80,7 +80,7 @@ struct MutoGIFEncoderTests {
         #expect(gif.size == small)
     }
 
-    @Test("a frame of few colours is reproduced exactly")
+    @Test("a frame of few colors is reproduced exactly")
     func exactColors() throws {
         let gif = try encode([(quadrants(squareX: 3), 4)])
         #expect(gif.frames.count == 1)
@@ -139,7 +139,7 @@ struct MutoGIFEncoderTests {
         #expect(gif.frames[1].canvas == quadrants(squareX: 10).bytes)
     }
 
-    @Test("a frame of thousands of colours uses at most 256 and stays close to the source")
+    @Test("a frame of thousands of colors uses at most 256 and stays close to the source")
     func manyColors() throws {
         let gif = try encode([(gradient(), 4)], quality: 100)
         #expect(gif.frames[0].paletteCount <= 256)

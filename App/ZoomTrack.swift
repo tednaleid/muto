@@ -54,7 +54,7 @@ final class ZoomTrackView: NSView {
     /// How near an end of a bar the pointer takes hold of that end.
     private static let endReach = 5.0
     /// The narrowest bar that shows its region's scale.
-    private static let narrowestLabelled = 16.0
+    private static let narrowestLabeled = 16.0
     private static let barColor = NSColor(srgbRed: 0.16, green: 0.42, blue: 0.62, alpha: 1)
 
     override var isFlipped: Bool { true }
@@ -82,7 +82,7 @@ final class ZoomTrackView: NSView {
             path.lineWidth = index == selected ? 2 : 1
             path.stroke()
             // A bar too narrow for a digit has no label; there is nothing to clip the text to.
-            guard bar.width >= Self.narrowestLabelled else { continue }
+            guard bar.width >= Self.narrowestLabeled else { continue }
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: bar.insetBy(dx: 4, dy: 0)).addClip()
             let label = "\(Int((region.scale * 100).rounded()))%" as NSString

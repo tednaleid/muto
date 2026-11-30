@@ -23,8 +23,8 @@ private func isClose(_ viewport: Viewport?, _ expected: Viewport) -> Bool {
 
 @Suite("Zoom: a region's viewport (rule 15)")
 struct ZoomViewportTests {
-    @Test("the viewport is the crop's size divided by the scale, centred at the region's centre")
-    func centred() {
+    @Test("the viewport is the crop's size divided by the scale, centered at the region's center")
+    func centered() {
         #expect(region(1, 5, scale: 2).viewport(in: wholeFrame) == Viewport(x: 160, y: 90, width: 320, height: 180))
         #expect(region(1, 5, scale: 4, x: 0.25, y: 0.5).viewport(in: wholeFrame) == Viewport(x: 80, y: 135, width: 160, height: 90))
     }
@@ -71,7 +71,7 @@ struct ZoomOverTimeTests {
         #expect(isClose(viewport([region(2, 6)], at: 5.6), target))
     }
 
-    @Test("it eases in from the whole crop and back out to it, by smoothstep on the centre and size together")
+    @Test("it eases in from the whole crop and back out to it, by smoothstep on the center and size together")
     func eases() {
         // Halfway through a transition smoothstep is one half, and a quarter of the way it is 0.15625.
         #expect(isClose(viewport([region(2, 6)], at: 2.2), Viewport(x: 80, y: 45, width: 480, height: 270)))
@@ -124,7 +124,7 @@ struct ZoomPlanTests {
         #expect(problems([region(1, 2), region(2, 4), region(6, 8, scale: 1)], width: 320).isEmpty)
     }
 
-    @Test("an empty range, a scale under 1, a centre outside the crop and a negative ease are errors")
+    @Test("an empty range, a scale under 1, a center outside the crop and a negative ease are errors")
     func errors() {
         #expect(problems([region(3, 3, scale: 1)]) == [Problem(severity: .error, keyPath: "zoom[0]", message: "the end must be after the start")])
         #expect(problems([region(1, 2, scale: 0.5)]) == [Problem(severity: .error, keyPath: "zoom[0].scale", message: "must be 1 or more")])

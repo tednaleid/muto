@@ -30,15 +30,15 @@ private func pixelBuffer(width: Int, height: Int, color: (Int, Int) -> [UInt8]) 
     return buffer
 }
 
-/// A 10-bit buffer of one grey, at `level` of the way from black to white in the video's own signal.
-private func greyTenBitPixelBuffer(width: Int, height: Int, level: Double) throws -> CVPixelBuffer {
+/// A 10-bit buffer of one gray, at `level` of the way from black to white in the video's own signal.
+private func grayTenBitPixelBuffer(width: Int, height: Int, level: Double) throws -> CVPixelBuffer {
     var created: CVPixelBuffer?
     let attributes = [kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary] as CFDictionary
     CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange, attributes, &created)
     let buffer = try #require(created)
     CVPixelBufferLockBaseAddress(buffer, [])
     defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
-    // Video range in 10 bits runs from 64 to 940 for brightness, with 512 for no colour; the values sit in the high bits of 16.
+    // Video range in 10 bits runs from 64 to 940 for brightness, with 512 for no color; the values sit in the high bits of 16.
     let brightness = UInt16(64 + level * 876) << 6
     let noColor = UInt16(512) << 6
     for (plane, value) in [(0, brightness), (1, noColor)] {
@@ -62,7 +62,7 @@ private func pixel(_ buffer: PixelBuffer, x: Double, y: Double) -> [Int] {
 
 private let tenth = CMTime(value: 1, timescale: 10)
 
-/// Writes a video of one mid grey frame in HLG, 10 bits deep.
+/// Writes a video of one mid gray frame in HLG, 10 bits deep.
 private func writeHDRVideo() async throws -> URL {
     let fixture = VideoFixture(codec: .hevc, moreSettings: [
         AVVideoColorPropertiesKey: [
@@ -72,7 +72,7 @@ private func writeHDRVideo() async throws -> URL {
         ],
         AVVideoCompressionPropertiesKey: [AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main10_AutoLevel as String]
     ])
-    return try await fixture.write([(try greyTenBitPixelBuffer(width: 64, height: 48, level: 0.5), .zero)], end: tenth)
+    return try await fixture.write([(try grayTenBitPixelBuffer(width: 64, height: 48, level: 0.5), .zero)], end: tenth)
 }
 
 @Suite("AVFoundation sources of other kinds")
@@ -128,12 +128,12 @@ struct AVFoundationSourceKindsTests {
             // A quarter turn clockwise puts the left of the recording at the top.
             #expect(top[0] > 150 && top[2] < 100, "\(name): the top is \(top)")
             #expect(bottom[2] > 150 && bottom[0] < 100, "\(name): the bottom is \(bottom)")
-            #expect(pixel(buffer, x: 0.2, y: 0.2)[0] > 150 && pixel(buffer, x: 0.8, y: 0.2)[0] > 150, "\(name): the top is one colour across")
+            #expect(pixel(buffer, x: 0.2, y: 0.2)[0] > 150 && pixel(buffer, x: 0.8, y: 0.2)[0] > 150, "\(name): the top is one color across")
         }
     }
 
     @Test(
-        "an HDR video comes out as a picture a GIF can hold: mid grey stays mid grey, from the renderer and a sequential reader alike",
+        "an HDR video comes out as a picture a GIF can hold: mid gray stays mid gray, from the renderer and a sequential reader alike",
         .enabled("this machine has no HEVC hardware or cannot write a 10-bit HEVC video, as a virtual machine has not and cannot") {
             guard VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC), let url = try? await writeHDRVideo() else { return false }
             try? FileManager.default.removeItem(at: url)
@@ -147,9 +147,9 @@ struct AVFoundationSourceKindsTests {
         let size = PixelSize(width: 64, height: 48)
         let rendered = pixel(try await renderer.frame(at: .zero, size: size), x: 0.5, y: 0.5)
         let read = pixel(try await renderer.makeSequentialReader().frame(at: .zero, size: size), x: 0.5, y: 0.5)
-        for (name, grey) in [("renderer", rendered), ("reader", read)] {
-            #expect(grey.allSatisfy { (60...200).contains($0) }, "\(name): mid grey came out as \(grey)")
-            #expect(grey.max()! - grey.min()! <= 6, "\(name): grey came out coloured, as \(grey)")
+        for (name, gray) in [("renderer", rendered), ("reader", read)] {
+            #expect(gray.allSatisfy { (60...200).contains($0) }, "\(name): mid gray came out as \(gray)")
+            #expect(gray.max()! - gray.min()! <= 6, "\(name): gray came out colored, as \(gray)")
         }
         #expect(zip(rendered, read).allSatisfy { abs($0 - $1) <= 6 }, "the renderer gave \(rendered) and the reader \(read)")
     }

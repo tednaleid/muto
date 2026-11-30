@@ -1,5 +1,5 @@
 // ABOUTME: The small part of HTTP/1.1 the dev server speaks: one request, one response, then close.
-// ABOUTME: Parsing and serialising are pure, so they are tested without a socket.
+// ABOUTME: Parsing and serializing are pure, so they are tested without a socket.
 
 #if DEBUG
 import Foundation

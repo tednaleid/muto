@@ -25,7 +25,7 @@ struct LZWTests {
         #expect(try roundTrip([], minimumCodeSize: 2).isEmpty)
     }
 
-    @Test("every length up to 300 survives, with few colours", arguments: [1, 3])
+    @Test("every length up to 300 survives, with few colors", arguments: [1, 3])
     func shortLengths(colors: Int) throws {
         for length in 1...300 {
             let input = values(count: length, below: colors + 1)

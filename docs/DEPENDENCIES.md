@@ -1,14 +1,14 @@
 # Dependencies
 
-Every third-party dependency, with its licence and the reason it is here. Ask the owner before adding one.
+Every third-party dependency, with its license and the reason it is here. Ask the owner before adding one.
 
-| Dependency | Licence | Used by | Why |
+| Dependency | License | Used by | Why |
 |---|---|---|---|
 | [swift-argument-parser](https://github.com/apple/swift-argument-parser) | Apache-2.0 | `muto` CLI | Parsing subcommands and the many `render` flags, with generated help. |
 
 ## Decided against
 
-| Candidate | Licence | Why not |
+| Candidate | License | Why not |
 |---|---|---|
 | A TOML library (TOMLKit, TOMLDecoder) | MIT | Core imports Foundation only, a project file uses a small part of TOML, and reading needs each problem's key path. Core has its own reader and writer. |
 | gifski | AGPL-3.0, or commercial | Muto's own GIF encoder tied it in a blind comparison. See `docs/adr/0003-gif-encoder-written-here.md`. |

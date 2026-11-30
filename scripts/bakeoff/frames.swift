@@ -64,7 +64,7 @@ func writeGIF(frameDir: URL, delaySeconds: Double, output: URL) {
 }
 
 /// An image as red, green and blue averaged over 2x2 blocks. Averaging stands in for the eye,
-/// which blends neighbouring dithered pixels, so a well-dithered image is not marked down for its noise.
+/// which blends neighboring dithered pixels, so a well-dithered image is not marked down for its noise.
 func halved(_ image: CGImage) -> [Float] {
     let width = image.width
     let height = image.height
@@ -94,7 +94,7 @@ func halved(_ image: CGImage) -> [Float] {
 /// Prints two numbers for a GIF made from the frames in `frameDir`.
 /// `psnr`: how close each GIF frame is to its source frame, in decibels; higher is closer.
 /// `temporal`: how far the change from one GIF frame to the next strays from the change in the source,
-/// in colour levels; lower means less flicker and less lag.
+/// in color levels; lower means less flicker and less lag.
 func measure(frameDir: URL, gif: URL) {
     let names = (try? FileManager.default.contentsOfDirectory(atPath: frameDir.path))?.filter { $0.hasSuffix(".png") }.sorted() ?? []
     guard !names.isEmpty, let source = CGImageSourceCreateWithURL(gif as CFURL, nil) else { fail("no frames, or cannot read \(gif.path)") }

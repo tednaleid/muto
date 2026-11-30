@@ -21,11 +21,11 @@ public enum GIFEncodeError: Error, CustomStringConvertible {
     }
 }
 
-/// How the quality setting, 1 to 100, turns into encoder behaviour.
+/// How the quality setting, 1 to 100, turns into encoder behavior.
 struct Tuning: Equatable {
-    /// A pixel is redrawn when any channel is further than this from the colour it was last drawn from.
+    /// A pixel is redrawn when any channel is further than this from the color it was last drawn from.
     var changeThreshold: Int
-    /// The share of colour error passed on to neighbouring pixels, in sixteenths.
+    /// The share of color error passed on to neighboring pixels, in sixteenths.
     var ditherStrength: Int32
 
     init(quality: Int) {
@@ -56,7 +56,7 @@ public struct MutoGIFEncoder: Encoder {
         let handle: FileHandle
         private(set) var bytesWritten: Int
         var compressor = LZWCompressor()
-        /// For each pixel, the source colour it had when it was last drawn, as RGBA.
+        /// For each pixel, the source color it had when it was last drawn, as RGBA.
         var reference: [UInt8]?
         /// The newest frame is held back so that identical frames after it can lengthen its delay.
         var held: GIFFrame?
@@ -100,7 +100,7 @@ public struct MutoGIFEncoder: Encoder {
             let maxColors = region.isSolid ? 256 : 255
             let colors = weightedColors(of: frame.bytes, drawing: region.mask, exactLimit: maxColors)
             var palette = choosePalette(colors, maxColors: maxColors)
-            // The search for the nearest colour never sees the transparent entry, so no drawn pixel can land on it.
+            // The search for the nearest color never sees the transparent entry, so no drawn pixel can land on it.
             var nearest = NearestColor(palette: palette)
             var transparentIndex: UInt8?
             if !region.isSolid {

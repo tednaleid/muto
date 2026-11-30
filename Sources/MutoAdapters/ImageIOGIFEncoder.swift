@@ -1,5 +1,5 @@
 // ABOUTME: Encoder that writes GIF with Apple's ImageIO. No dependency; the baseline that always works.
-// ABOUTME: ImageIO keeps every appended frame until the file is finalised and ignores the quality setting.
+// ABOUTME: ImageIO keeps every appended frame until the file is finalized and ignores the quality setting.
 
 import CoreGraphics
 import Foundation

@@ -189,7 +189,7 @@ struct EditorSegmentTrimTests {
     }
 
     @Test("an edge moved into a segment it touches moves the split between them")
-    func pushesATouchingNeighbour() {
+    func pushesATouchingNeighbor() {
         let editor = makeEditor(splitAt: [4, 6])
         editor.setEnd(ofSegment: 0, to: Time(seconds: 5))
         #expect(editor.segments == [range(0, 5), range(5, 6), range(6, 10)])

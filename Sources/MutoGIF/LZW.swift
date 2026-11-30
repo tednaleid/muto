@@ -1,4 +1,4 @@
-// ABOUTME: GIF's variable-width LZW compression of colour indices, from the GIF89a specification.
+// ABOUTME: GIF's variable-width LZW compression of color indices, from the GIF89a specification.
 // ABOUTME: One compressor is reused for every frame so its table is allocated once.
 
 /// Packs codes of varying width into bytes, least significant bit first.

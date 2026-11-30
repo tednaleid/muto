@@ -19,7 +19,7 @@ private let red = Color(red: 255, green: 0, blue: 0)
 private let green = Color(red: 0, green: 255, blue: 0)
 private let blue = Color(red: 0, green: 0, blue: 255)
 
-/// A frame of `background` with an 8 by 8 square of `square` at its centre.
+/// A frame of `background` with an 8 by 8 square of `square` at its center.
 private func frame(_ background: Color, square: Color? = nil) -> PixelBuffer {
     var bytes: [UInt8] = []
     for row in 0..<size.height {

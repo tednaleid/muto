@@ -79,18 +79,18 @@ Every table and key except `version` is optional. An empty project (`version = 1
 |---|---|---|---|
 | `start`, `end` | float | required | Source seconds. |
 | `scale` | float | required | ≥ 1.0. The viewport is the crop's size divided by `scale`. |
-| `center` | `{x, y}` floats | `{0.5, 0.5}` | Viewport centre as a fraction (0 to 1) of the crop. |
+| `center` | `{x, y}` floats | `{0.5, 0.5}` | Viewport center as a fraction (0 to 1) of the crop. |
 | `ease` | float | `0.4` | Seconds of transition at each end of the region. |
 
 ### `[caption_style]`
 
-The position, size and colour of every caption that does not set its own.
+The position, size and color of every caption that does not set its own.
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
-| `x`, `y` | floats | `0.5`, `0.9` | The centre of the text, as fractions (0 to 1) of the output frame from its top left. |
+| `x`, `y` | floats | `0.5`, `0.9` | The center of the text, as fractions (0 to 1) of the output frame from its top left. |
 | `size` | float | `0.08` | The height of the text as a fraction of the output's height, 0.02 to 0.5. |
-| `color` | string | `"#FFFFFF"` | The colour of the letters, written `#RRGGBB`. |
+| `color` | string | `"#FFFFFF"` | The color of the letters, written `#RRGGBB`. |
 
 ### `[[captions]]` (array of tables)
 
@@ -129,9 +129,9 @@ These rules define the planner. Each needs unit tests.
 6. **Choosing the source frame.** For a source time `t`, use the source frame whose display interval contains `t` (the latest frame with presentation time ≤ `t`). Never interpolate between frames. This holds for sources with uneven frame times.
 7. **`fps = "source"`** is allowed only for GIF sources. Every source frame whose display interval intersects a segment becomes one output frame, with its display duration clipped to the segment and divided by `speed`. Touching segments are joined first, so a frame displayed across the join stays one frame. A source frame stored with a delay of 0 or 1 centisecond lasts 10 centiseconds, which is how browsers show it.
 8. **Default `fps`.** For GIF sources: `"source"`. For video: the nominal source frame rate divided by the smallest whole number that gives 30 fps or less, so that source frames are skipped evenly. Examples: 60 → 30, 30 → 30, 24 → 24, 120 → 30. The ceiling of 30 is provisional until milestone M2.
-9. **Delay quantisation** depends on the output format, through a timing model with a delay unit and a minimum delay.
-   - For fixed `fps` and delay unit `u` seconds, frame `i` gets `round((i + 1) / (fps * u)) - round(i / (fps * u))` units, so rounding error never accumulates. For `"source"`, quantise cumulative end times the same way.
-   - After quantisation, any delay under the format's minimum is raised to the minimum.
+9. **Delay quantization** depends on the output format, through a timing model with a delay unit and a minimum delay.
+   - For fixed `fps` and delay unit `u` seconds, frame `i` gets `round((i + 1) / (fps * u)) - round(i / (fps * u))` units, so rounding error never accumulates. For `"source"`, quantize cumulative end times the same way.
+   - After quantization, any delay under the format's minimum is raised to the minimum.
    - GIF: the unit is 1 centisecond and the minimum is 2 centiseconds. `fps` above 50 is a validation error for GIF.
 10. **Palindrome.** Applied last. For a plan of `n` frames, append frames `n-2` down to `1` (both ends excluded so neither is shown twice in a row). A plan of 1 or 2 frames is unchanged. The result loops forever.
 11. **Loop.** `"forever"` and `"palindrome"` loop without end. `"none"` plays one time and stops. In GIF, looping without end is a loop extension with count 0, and playing once is no loop extension.
@@ -142,10 +142,10 @@ These rules define the planner. Each needs unit tests.
 13. **Crop** must lie within the source frame and have positive size.
     - Every number in a project is finite; `nan` and `inf` are errors where they are. The segments must keep some part of the source. An output is at most 65535 pixels along a side, which is the most a GIF can have.
 14. **Output size.** Start from the crop size. If only `width` or only `height` is given, compute the other from the crop's aspect ratio, rounded to the nearest integer. If both are given, their aspect ratio must match the crop's within one pixel, otherwise it is a validation error (no stretching, no letterboxing). `scale` multiplies the crop size. Minimum 1×1.
-15. **A zoom region's viewport.** At full zoom, it is a rectangle of size `crop size / scale` centred at `center`, then shifted the minimum distance needed to lie entirely inside the crop. Its aspect ratio therefore always equals the output's.
+15. **A zoom region's viewport.** At full zoom, it is a rectangle of size `crop size / scale` centered at `center`, then shifted the minimum distance needed to lie entirely inside the crop. Its aspect ratio therefore always equals the output's.
 16. **Viewport over time.** Outside all zoom regions the viewport is the whole crop. Within a region, the viewport eases from the previous state to the region's viewport during `[start, start + ease]`, holds, and eases back to the whole crop during `[end - ease, end]`. If `2 * ease` exceeds the region length, each transition takes half the region.
 17. **Adjacent regions.** If one region's `end` equals the next region's `start`, there is no ease-out and ease-in between them; instead the viewport eases directly from the first region's viewport to the second's during the first `ease` seconds of the second region.
-18. **Easing function:** smoothstep, `3u² − 2u³` for `u` in 0 to 1, applied to the viewport's centre and size together.
+18. **Easing function:** smoothstep, `3u² − 2u³` for `u` in 0 to 1, applied to the viewport's center and size together.
 19. **The viewport is evaluated on source time.** A zoom region that spans a cut is simply evaluated at each planned frame's source time; nothing special happens at the cut.
 20. Zoom regions must not overlap; `start < end`; `scale ≥ 1`; `center` is from 0 to 1 in x and in y, and when given has both; `ease ≥ 0`. A region that lies outside the source, and one whose viewport has fewer source pixels than the output is wide, are warnings.
 21. **Pixel snapping.** The plan stores the viewport as a rectangle in source pixels with fractional coordinates. The compositor resamples; the planner does not round viewports to whole pixels.
@@ -155,7 +155,7 @@ These rules define the planner. Each needs unit tests.
 22. **When a caption is shown.** A caption is drawn on every output frame whose source time is at or after its `start` and before its `end`. Like a zoom region it is evaluated on source time, so a caption that spans a cut is shown in the kept parts on either side, and one that lies wholly in a cut is never shown.
 23. **Style.** A caption's `x`, `y`, `size` and `color` are its own where given and the caption style's otherwise.
 24. **Position and size are fractions of the output frame**, measured after the crop and the scale to the output size, so a caption keeps its place and its share of the frame when either changes.
-25. **Drawing.** The text is centred on its position, with its lines centred. A line wider than 0.9 of the frame's width is wrapped. Text that would reach past an edge of the frame is moved the least distance that brings it, and its outline, inside. Captions shown together are drawn in the project's order, later ones over earlier.
+25. **Drawing.** The text is centered on its position, with its lines centered. A line wider than 0.9 of the frame's width is wrapped. Text that would reach past an edge of the frame is moved the least distance that brings it, and its outline, inside. Captions shown together are drawn in the project's order, later ones over earlier.
 26. Captions may overlap in time. `start < end`. A caption wholly outside the source, or with no text, is a warning and draws nothing.
 
 ### Validation
@@ -175,6 +175,6 @@ These rules define the planner. Each needs unit tests.
 - A GIF source frame with a 0 or 1 cs delay.
 - Palindrome with 1, 2 and 3 frames.
 - Rates that do not divide evenly into the delay unit (`fps = 30` for GIF: accepted, produces delays alternating 3, 3, 4 cs; `fps = 24`: a mix of 4 and 5 cs; total duration error under 1 cs).
-- A zoom region whose viewport would leave the crop (centre near an edge).
+- A zoom region whose viewport would leave the crop (center near an edge).
 - Adjacent zoom regions; a region shorter than twice its ease; a region spanning a cut.
 - `width` and `height` both given with a mismatched aspect ratio.

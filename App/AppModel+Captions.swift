@@ -34,7 +34,7 @@ extension AppModel {
     /// The caption track is shown once there is a caption, and while the text tool could add one.
     var showsCaptionTrack: Bool { hasSource && (tool == .text || !captions.isEmpty) }
 
-    /// The row with a caption's text, size and colour is shown for as long as the text tool is chosen, so that selecting
+    /// The row with a caption's text, size and color is shown for as long as the text tool is chosen, so that selecting
     /// a caption moves nothing in the window. Its controls wait for a caption to be selected.
     var showsCaptionRow: Bool { tool == .text && hasSource }
 

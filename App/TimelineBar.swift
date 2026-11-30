@@ -164,7 +164,7 @@ final class TimelineBarView: NSView {
         }
     }
 
-    /// Cuts keep their thumbnails, without colour and darkened, so what could be restored stays visible.
+    /// Cuts keep their thumbnails, without color and darkened, so what could be restored stays visible.
     private func drawCuts(_ layout: TimelineLayout) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         for (index, cut) in layout.cuts.enumerated() {
@@ -184,7 +184,7 @@ final class TimelineBarView: NSView {
         }
     }
 
-    /// A frame around a segment with a grabber at each end: grey, or the selection colour when selected.
+    /// A frame around a segment with a grabber at each end: gray, or the selection color when selected.
     private func drawFrame(aroundSegment index: Int, _ layout: TimelineLayout) {
         // A narrow segment's grabbers can lie outside it, so the frame runs from grabber to grabber.
         let start = layout.grabber(ofSegment: index, .start, width: Self.grabberWidth)

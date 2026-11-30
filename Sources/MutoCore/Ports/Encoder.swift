@@ -25,7 +25,7 @@ public protocol Encoder: Sendable {
 }
 
 public protocol EncodeSession {
-    /// The delay is already quantised by the planner for the output format.
+    /// The delay is already quantized by the planner for the output format.
     mutating func append(_ frame: PixelBuffer, delay: Time) throws
 
     /// Completes the file at the session's output location.

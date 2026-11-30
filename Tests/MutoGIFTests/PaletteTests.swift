@@ -1,5 +1,5 @@
-// ABOUTME: Tests for choosing a palette from weighted colours.
-// ABOUTME: They check the count, exactness for few colours, and that separate clusters each get a colour.
+// ABOUTME: Tests for choosing a palette from weighted colors.
+// ABOUTME: They check the count, exactness for few colors, and that separate clusters each get a color.
 
 @testable import MutoGIF
 import Testing
@@ -10,13 +10,13 @@ private func color(_ red: Float, _ green: Float, _ blue: Float, weight: Float = 
 
 @Suite("Palette")
 struct PaletteTests {
-    @Test("colours that already fit are kept exactly")
+    @Test("colors that already fit are kept exactly")
     func fewColors() {
         let palette = choosePalette([color(10, 20, 30), color(200, 100, 0), color(0, 0, 0)], maxColors: 4)
         #expect(Set(palette) == [RGB(red: 10, green: 20, blue: 30), RGB(red: 200, green: 100, blue: 0), RGB(red: 0, green: 0, blue: 0)])
     }
 
-    @Test("never more colours than asked for")
+    @Test("never more colors than asked for")
     func limit() {
         let ramp = (0..<300).map { (step: Int) -> WeightedColor in
             let green = (step * 7) % 256
@@ -27,7 +27,7 @@ struct PaletteTests {
         #expect(choosePalette(ramp, maxColors: 255).count <= 255)
     }
 
-    @Test("two separate clusters each get a colour close to them")
+    @Test("two separate clusters each get a color close to them")
     func clusters() {
         let dark = (0..<50).map { color(Float(10 + $0 % 5), 12, 14) }
         let bright = (0..<50).map { color(240, Float(230 + $0 % 5), 235) }
@@ -37,13 +37,13 @@ struct PaletteTests {
         #expect(palette.contains { $0.red > 230 && $0.green > 225 })
     }
 
-    @Test("a heavily weighted colour pulls its palette entry towards it")
+    @Test("a heavily weighted color pulls its palette entry toward it")
     func weights() {
         let palette = choosePalette([color(100, 100, 100, weight: 99), color(110, 100, 100, weight: 1)], maxColors: 1)
         #expect(palette == [RGB(red: 100, green: 100, blue: 100)])
     }
 
-    @Test("no colours gives no palette")
+    @Test("no colors gives no palette")
     func empty() {
         #expect(choosePalette([], maxColors: 8).isEmpty)
     }

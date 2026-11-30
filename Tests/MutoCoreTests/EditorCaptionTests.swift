@@ -96,7 +96,7 @@ struct EditorCaptionTests {
         #expect(editor.project.captions.first?.range == range(4.96, 5))
     }
 
-    @Test("a place, size or colour set for one caption is that caption's own")
+    @Test("a place, size or color set for one caption is that caption's own")
     func ownStyle() {
         let editor = makeEditor()
         editor.addCaption()
@@ -110,7 +110,7 @@ struct EditorCaptionTests {
         #expect(editor.project.captionStyle == CaptionStyle())
     }
 
-    @Test("a place, size or colour set for all captions becomes the caption style, and no caption keeps its own")
+    @Test("a place, size or color set for all captions becomes the caption style, and no caption keeps its own")
     func sharedStyle() {
         let editor = makeEditor()
         editor.addCaption(x: 0.1, y: 0.1)
@@ -194,7 +194,7 @@ struct EditorCaptionTests {
         #expect(editor.selectedCaptions.isEmpty)
     }
 
-    @Test("a size or colour set for the selection is each selected caption's own, as one undo step")
+    @Test("a size or color set for the selection is each selected caption's own, as one undo step")
     func selectionStyle() {
         let editor = makeEditor()
         editor.addCaption()
@@ -226,7 +226,7 @@ struct EditorCaptionTests {
         #expect(editor.project.captions.count == 3)
     }
 
-    @Test("a new caption has the size and colour of the caption last selected")
+    @Test("a new caption has the size and color of the caption last selected")
     func addLikeLast() {
         let editor = makeEditor()
         editor.addCaption()

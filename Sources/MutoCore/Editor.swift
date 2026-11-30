@@ -26,7 +26,7 @@ public final class Editor {
     }
     /// Every selected caption, `selectedCaption` among them.
     public internal(set) var selectedCaptions: Set<Int> = []
-    /// The caption selected most recently, whether or not it still is. A new caption takes its size and colour.
+    /// The caption selected most recently, whether or not it still is. A new caption takes its size and color.
     var lastSelectedCaption: Int?
     public var onChange: (() -> Void)?
 

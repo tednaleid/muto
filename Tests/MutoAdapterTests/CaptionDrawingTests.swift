@@ -43,7 +43,7 @@ struct CaptionDrawingTests {
         #expect(try drawCaptions([], on: black()) == black())
     }
 
-    @Test("the text is centred on the caption's position, counted from the top left")
+    @Test("the text is centered on the caption's position, counted from the top left")
     func position() throws {
         let area = try #require(lit(try drawCaptions([caption("HOME", x: 0.3, y: 0.25)], on: black())))
         #expect(abs(Double(area.columns.lowerBound + area.columns.upperBound) / 2 - 60) < 4)
@@ -59,8 +59,8 @@ struct CaptionDrawingTests {
         #expect((25...32).contains(large.rows.count))
     }
 
-    @Test("the letters are the caption's colour, inside a black outline")
-    func colour() throws {
+    @Test("the letters are the caption's color, inside a black outline")
+    func color() throws {
         let drawn = try drawCaptions([caption("H", size: 0.4, color: CaptionColor(red: 255, green: 0, blue: 0))], on: black())
         #expect(lit(drawn, channel: 0) != nil)
         #expect(lit(drawn, channel: 1) == nil)

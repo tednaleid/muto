@@ -4,7 +4,7 @@
 public struct PlannedFrame: Equatable, Codable, Sendable {
     /// The source time to sample. The frame shown is the one whose display interval contains it.
     public var sourceTime: Time
-    /// How long the frame is displayed, already quantised for the output format.
+    /// How long the frame is displayed, already quantized for the output format.
     public var delay: Time
 
     public init(sourceTime: Time, delay: Time) {

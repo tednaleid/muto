@@ -1,4 +1,4 @@
-// ABOUTME: Draws captions over a frame with Core Text: bold system text with an outline, wrapped and centred.
+// ABOUTME: Draws captions over a frame with Core Text: bold system text with an outline, wrapped and centered.
 // ABOUTME: Every renderer in the adapters draws captions with this, so they look the same over any source.
 
 import CoreGraphics
@@ -11,7 +11,7 @@ private let widestLine = 0.9
 /// The outline's width as a percentage of the text's size. Half of it lies outside the letters.
 private let outlinePercent = 16.0
 
-/// `frame` with each caption drawn over it, its text centred on the caption's position and moved to lie inside the frame.
+/// `frame` with each caption drawn over it, its text centered on the caption's position and moved to lie inside the frame.
 public func drawCaptions(_ captions: [PlannedCaption], on frame: PixelBuffer) throws -> PixelBuffer {
     guard !captions.isEmpty else { return frame }
     var bytes = frame.bytes
@@ -75,21 +75,21 @@ private struct CaptionLayout {
         )
         let box = CGSize(width: fitted.width.rounded(.up), height: fitted.height.rounded(.up))
         let margin = (caption.size * height * outlinePercent / 200).rounded(.up)
-        /// The box's origin along one side of the frame: centred on `centre`, moved inside the frame, on a whole pixel.
-        func origin(centre: Double, length: Double, within side: Double) -> Double {
-            min(max(centre - length / 2, margin), max(margin, side - length - margin)).rounded()
+        /// The box's origin along one side of the frame: centered on `center`, moved inside the frame, on a whole pixel.
+        func origin(center: Double, length: Double, within side: Double) -> Double {
+            min(max(center - length / 2, margin), max(margin, side - length - margin)).rounded()
         }
         // A caption's position counts rows from the top.
         rect = CGRect(
-            x: origin(centre: caption.x * width, length: box.width, within: width),
-            y: origin(centre: (1 - caption.y) * height, length: box.height, within: height),
+            x: origin(center: caption.x * width, length: box.width, within: width),
+            y: origin(center: (1 - caption.y) * height, length: box.height, within: height),
             width: box.width, height: box.height
         )
         self.margin = margin
     }
 }
 
-/// The text set in `font`, its lines centred, with `extra` attributes.
+/// The text set in `font`, its lines centered, with `extra` attributes.
 private func text(_ string: String, font: CTFont, extra: [CFString: Any]) -> CTFramesetter {
     var alignment = CTTextAlignment.center
     let paragraph = withUnsafePointer(to: &alignment) { pointer in

@@ -238,15 +238,15 @@ private struct ProjectFileReader {
             let start = required(&region, "start") { $0.number(&$1, $2) }
             let end = required(&region, "end") { $0.number(&$1, $2) }
             let scale = required(&region, "scale") { $0.number(&$1, $2) }
-            var centre: (x: Double?, y: Double?) = (0.5, 0.5)
-            if var center = self.table(&region, "center") {
-                centre.x = required(&center, "x") { $0.number(&$1, $2) }
-                centre.y = required(&center, "y") { $0.number(&$1, $2) }
-                reportUnread(center)
+            var center: (x: Double?, y: Double?) = (0.5, 0.5)
+            if var table = self.table(&region, "center") {
+                center.x = required(&table, "x") { $0.number(&$1, $2) }
+                center.y = required(&table, "y") { $0.number(&$1, $2) }
+                reportUnread(table)
             }
             let ease = number(&region, "ease") ?? ZoomRegion.defaultEase
             reportUnread(region)
-            guard let start, let end, let scale, let x = centre.x, let y = centre.y else { continue }
+            guard let start, let end, let scale, let x = center.x, let y = center.y else { continue }
             regions.append(ZoomRegion(
                 range: TimeRange(start: Time(seconds: start), end: Time(seconds: end)), scale: scale, centerX: x, centerY: y, ease: ease
             ))

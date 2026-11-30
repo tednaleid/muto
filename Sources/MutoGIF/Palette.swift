@@ -1,9 +1,9 @@
-// ABOUTME: Chooses the colours of a frame's palette from the colours its pixels have.
+// ABOUTME: Chooses the colors of a frame's palette from the colors its pixels have.
 // ABOUTME: Median cut (Heckbert, 1982) by greatest spread, then k-means refinement (Lloyd, 1982).
 
-/// A group of colours that will share one palette entry.
+/// A group of colors that will share one palette entry.
 private struct ColorBox {
-    /// Positions in the ordering array, not in the colour array.
+    /// Positions in the ordering array, not in the color array.
     var range: Range<Int>
     var mean: SIMD3<Float>
     /// The weighted squared distance from the mean, per channel.
@@ -34,7 +34,7 @@ private func measure(_ colors: [WeightedColor], _ order: [Int], _ range: Range<I
     return ColorBox(range: range, mean: mean, spread: spread * ColorDistance.channelWeights)
 }
 
-/// Moves each palette colour to the mean of the colours nearest to it.
+/// Moves each palette color to the mean of the colors nearest to it.
 private func refine(_ palette: inout [SIMD3<Float>], with colors: [WeightedColor], passes: Int) {
     for _ in 0..<passes {
         var sums = [SIMD3<Float>](repeating: .zero, count: palette.count)
@@ -58,7 +58,7 @@ private func refine(_ palette: inout [SIMD3<Float>], with colors: [WeightedColor
     }
 }
 
-/// Colours that already fit within `maxColors` are returned unchanged, so an image of few colours stays exact.
+/// Colors that already fit within `maxColors` are returned unchanged, so an image of few colors stays exact.
 func choosePalette(_ colors: [WeightedColor], maxColors: Int, refinementPasses: Int = 2) -> [RGB] {
     guard colors.count > maxColors else { return colors.map(\.value.rgb) }
 

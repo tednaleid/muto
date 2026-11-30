@@ -72,7 +72,7 @@ extension AppModel {
                 }
             }
         }
-        // The encoding is a task of its own, so a cancelled export has to pass the cancelling on.
+        // The encoding is a task of its own, so a canceled export has to pass the canceling on.
         try await withTaskCancellationHandler { try await encoding.value } onCancel: { encoding.cancel() }
         return try Data(contentsOf: url)
     }

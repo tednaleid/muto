@@ -64,7 +64,7 @@ build: build-cli build-app
 build-cli:
     swift build {{spm}} --product muto
 
-# Build the muto CLI with optimisation, for timing and for the bake-off
+# Build the muto CLI with optimization, for timing and for the bake-off
 [group('build')]
 build-cli-release:
     swift build {{spm}} -c release --product muto

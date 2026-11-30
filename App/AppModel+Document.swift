@@ -31,7 +31,7 @@ extension AppModel {
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             saveProject()
-            // A save panel that was cancelled, or a save that failed, leaves the changes unsaved.
+            // A save panel that was canceled, or a save that failed, leaves the changes unsaved.
             return !hasUnsavedEdits
         case .alertSecondButtonReturn:
             return true

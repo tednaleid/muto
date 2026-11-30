@@ -3,13 +3,13 @@
 
 import MutoCore
 
-/// One image in the file: a rectangle of palette indices with its own colour table.
+/// One image in the file: a rectangle of palette indices with its own color table.
 struct GIFFrame {
     var left: Int
     var top: Int
     var width: Int
     var height: Int
-    /// Includes the entry at `transparentIndex`, whose colour is never shown.
+    /// Includes the entry at `transparentIndex`, whose color is never shown.
     var palette: [RGB]
     var indices: [UInt8]
     var transparentIndex: UInt8?
@@ -30,7 +30,7 @@ enum GIFFormat {
         [UInt8(value & 0xFF), UInt8(value >> 8 & 0xFF)]
     }
 
-    /// The signature and canvas size, with no global colour table: every frame carries its own.
+    /// The signature and canvas size, with no global color table: every frame carries its own.
     static func header(size: PixelSize, loopsForever: Bool) -> [UInt8] {
         var bytes = Array("GIF89a".utf8) + word(size.width) + word(size.height)
         bytes += [0x70, 0, 0]
@@ -40,7 +40,7 @@ enum GIFFormat {
         return bytes
     }
 
-    /// The number of bits needed to index `count` colours. A colour table holds at least two.
+    /// The number of bits needed to index `count` colors. A color table holds at least two.
     static func tableBits(forColorCount count: Int) -> Int {
         max(1, Int.bitWidth - max(count - 1, 0).leadingZeroBitCount)
     }

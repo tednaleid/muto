@@ -1,5 +1,5 @@
 // ABOUTME: The port that turns a source time into a composed frame at the output size.
-// ABOUTME: Decoding, rotation, colour conversion and scaling all happen behind it.
+// ABOUTME: Decoding, rotation, color conversion and scaling all happen behind it.
 
 public protocol FrameRenderer: Sendable {
     var info: SourceInfo { get }

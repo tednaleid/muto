@@ -62,8 +62,8 @@ public struct RenderOptions: Equatable, Sendable {
     public var captions: [String] = []
     /// Captions read from a subtitle file. They come before those written out.
     public var subtitles: [Caption] = []
-    /// The style every caption has: its text's height as a fraction of the output's, its colour as #RRGGBB,
-    /// and the centre of its text written x,y as fractions of the frame.
+    /// The style every caption has: its text's height as a fraction of the output's, its color as #RRGGBB,
+    /// and the center of its text written x,y as fractions of the frame.
     public var captionSize: Double?
     public var captionColor: String?
     public var captionPosition: String?

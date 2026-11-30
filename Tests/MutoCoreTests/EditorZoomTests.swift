@@ -24,7 +24,7 @@ private func region(_ start: Double, _ end: Double, scale: Double = 2, x: Double
 @Suite("Editor: zoom regions")
 @MainActor
 struct EditorZoomTests {
-    @Test("a region is added at the playhead, two seconds long at twice the size, centred, and is selected")
+    @Test("a region is added at the playhead, two seconds long at twice the size, centered, and is selected")
     func add() {
         let editor = makeEditor()
         editor.setPlayhead(Time(seconds: 3))
@@ -133,8 +133,8 @@ struct EditorZoomTests {
         #expect(editor.project.zoom[2].range == range(7, 10))
     }
 
-    @Test("the scale is kept from 1 to 10, and the centre where the viewport stays inside the crop")
-    func scaleAndCentre() {
+    @Test("the scale is kept from 1 to 10, and the center where the viewport stays inside the crop")
+    func scaleAndCenter() {
         let editor = makeEditor([region(4, 6)])
         editor.setZoomCenter(0, x: 0.1, y: 0.9)
         #expect(editor.project.zoom[0] == region(4, 6, x: 0.25, y: 0.75))

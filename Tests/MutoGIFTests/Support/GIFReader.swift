@@ -28,7 +28,7 @@ struct GIFReadError: Error, CustomStringConvertible {
     var description: String
 }
 
-/// Decodes GIF's variable-width LZW codes back to colour indices.
+/// Decodes GIF's variable-width LZW codes back to color indices.
 func lzwDecode(_ data: [UInt8], minimumCodeSize: Int) throws -> [UInt8] {
     let clear = 1 << minimumCodeSize
     let end = clear + 1

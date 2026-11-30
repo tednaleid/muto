@@ -39,7 +39,7 @@ struct HTTPRequestParsingTests {
         #expect(HTTPRequest.parse(Data("GET /state HTTP/1.1\r\nHost: localhost\r\n\r\n".utf8))?.origin == nil)
     }
 
-    @Test("a response is serialised with its status, type and length")
+    @Test("a response is serialized with its status, type and length")
     func response() {
         let text = String(bytes: HTTPResponse.error(404, "nope").serialized(), encoding: .utf8) ?? ""
         #expect(text.hasPrefix("HTTP/1.1 404 Not Found\r\n"))
@@ -70,7 +70,7 @@ struct DevRouterTests {
         #expect(body["canUndo"] as? Bool == true)
     }
 
-    @Test("the plan is summarised, with its frames only on request")
+    @Test("the plan is summarized, with its frames only on request")
     func plan() async throws {
         let summary = try json(await get("/plan"))
         #expect(summary["frameCount"] as? Int == 2)

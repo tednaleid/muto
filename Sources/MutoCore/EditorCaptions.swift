@@ -1,7 +1,7 @@
 // ABOUTME: Editor: adding, selecting, timing, placing, styling and deleting captions.
-// ABOUTME: A place, size or colour is set for one caption, as its own, or for all, as the caption style.
+// ABOUTME: A place, size or color is set for one caption, as its own, or for all, as the caption style.
 
-/// Which captions a place, size or colour is set for.
+/// Which captions a place, size or color is set for.
 public enum CaptionScope: Equatable, Sendable {
     /// The caption at this position in the project's captions, which keeps the value as its own.
     case caption(Int)
@@ -45,7 +45,7 @@ extension Editor {
     }
 
     /// Adds a caption starting at `time`, or at the playhead, moved back if it would run past the end of the source,
-    /// and selects it. A place given is the caption's own, and so are the size and colour of the caption selected last.
+    /// and selects it. A place given is the caption's own, and so are the size and color of the caption selected last.
     public func addCaption(at time: Time? = nil, x: Double? = nil, y: Double? = nil) {
         let length = min(Self.newCaptionLength, source.duration.seconds)
         let start = min(max((time ?? playhead).seconds, 0), source.duration.seconds - length)
@@ -81,7 +81,7 @@ extension Editor {
         edit { $0.captions += fitting }
     }
 
-    /// Selects every caption, so that a size or colour can be set for all of them as their own.
+    /// Selects every caption, so that a size or color can be set for all of them as their own.
     public func selectAllCaptions() {
         guard !project.captions.isEmpty else { return }
         selectedSegment = nil
@@ -117,7 +117,7 @@ extension Editor {
         }
     }
 
-    /// Sets where the centre of the text lies, as fractions of the output frame.
+    /// Sets where the center of the text lies, as fractions of the output frame.
     public func setCaptionPosition(x: Double, y: Double, for scope: CaptionScope) {
         let x = fraction(x)
         let y = fraction(y)
@@ -130,7 +130,7 @@ extension Editor {
         style(scope) { $0.size = size } own: { $0.size = size } clear: { $0.size = nil }
     }
 
-    /// Sets the colour of the letters, written #RRGGBB. Anything else is ignored.
+    /// Sets the color of the letters, written #RRGGBB. Anything else is ignored.
     public func setCaptionColor(_ color: String, for scope: CaptionScope) {
         guard CaptionColor(hex: color) != nil else { return }
         style(scope) { $0.color = color } own: { $0.color = color } clear: { $0.color = nil }

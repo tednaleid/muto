@@ -1,5 +1,5 @@
 // ABOUTME: The timeline's layout: source time mapped to a straight line, with segments and cuts as spans on it.
-// ABOUTME: Pure maths, so the timeline view only draws and forwards pointer positions.
+// ABOUTME: Pure math, so the timeline view only draws and forwards pointer positions.
 
 /// Absorbs floating-point error when two source times are compared.
 let timeTolerance = 1e-9
@@ -134,7 +134,7 @@ public struct TimelineLayout: Equatable, Sendable {
     }
 
     /// What a pointer at `x` would act on. A segment's edge is grabbed anywhere on its grabber, `grabDistance` wide.
-    /// It is also grabbed from just outside the segment, unless the position belongs to a neighbour's edge.
+    /// It is also grabbed from just outside the segment, unless the position belongs to a neighbor's edge.
     public func target(atX x: Double, grabDistance: Double) -> Target {
         var nearest: EdgeHit?
         var body: Target = .outside

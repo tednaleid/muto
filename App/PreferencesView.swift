@@ -14,7 +14,7 @@ struct PreferencesView: View {
     @AppStorage(Preferences.Key.captionColor) private var captionColor = Preferences.Initial.captionColor
     @AppStorage(Preferences.Key.captionHeight) private var captionHeight = Preferences.Initial.captionHeight
 
-    /// Where a caption's centre lies down the frame, as a fraction of its height.
+    /// Where a caption's center lies down the frame, as a fraction of its height.
     private static let heights = [("Top", 0.1), ("Middle", 0.5), ("Bottom", Preferences.Initial.captionHeight)]
 
     var body: some View {

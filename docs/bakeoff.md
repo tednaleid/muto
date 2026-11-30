@@ -54,7 +54,7 @@ Size falls roughly in proportion to frame count on camera footage, and much less
 
 ## GIF quality ranked by the owner
 
-Ranked by eye with names and sizes hidden, on the page `just bakeoff-rank` opens. 1 is best. Some neighbours were close, but in nearly every clip the last was clearly worse than the first.
+Ranked by eye with names and sizes hidden, on the page `just bakeoff-rank` opens. 1 is best. Some neighbors were close, but in nearly every clip the last was clearly worse than the first.
 
 | Clip | ffmpeg palette per frame | ffmpeg one palette | gifski q90 | ImageIO |
 |---|---:|---:|---:|---:|
@@ -113,14 +113,14 @@ The bake-off tool now measures every GIF against its source frames (`frames meas
 that dithering is judged as the eye sees it:
 
 - **Closeness** in decibels (PSNR). Higher is closer to the source.
-- **Temporal error** in colour levels: how far the change between consecutive GIF frames strays from the change in
+- **Temporal error** in color levels: how far the change between consecutive GIF frames strays from the change in
   the source. Lower means less flicker and less lag.
 
 These numbers guard against regressions. They do not replace looking: ImageIO scores well on closeness and was
 ranked last by eye on every clip, because banding in a gradient is a small numeric error.
 
 As compared above, Muto at quality 90 measured 1.4 to 2.3 dB closer than gifski at quality 90 on every clip, so it
-had quality to trade for size. The trade is one number: how far a pixel may drift from the colour it was last drawn
+had quality to trade for size. The trade is one number: how far a pixel may drift from the color it was last drawn
 from before it is redrawn. This trial set it to 6 levels at quality 90 (was 5) and 2 at quality 100 (was 0).
 
 | Clip | Muto q90 (kB) | gifski q90 (kB) | Closeness, Muto against gifski | Muto q100 (kB) | gifski q100 (kB) | Closeness, Muto against gifski |
@@ -162,7 +162,7 @@ The owner then compared the trial's quality 90 files with gifski's by eye, blind
   every clip. Closeness on 2x2 averages does not capture what the owner sees.
 
 Tried and discarded, because each made the size for a given closeness worse: redrawing a pixel when its
-neighbourhood's average moved, to ignore camera noise; keeping a full LZW table while it still compressed well.
+neighborhood's average moved, to ignore camera noise; keeping a full LZW table while it still compressed well.
 
 ### Frame rate
 
@@ -191,11 +191,11 @@ Uploaded by the owner to a channel in the Slack desktop app, using the meme1 cli
 |---|---:|---|
 | GIF (ffmpeg one palette, gifsicle lossy) | 14.8 MB | Animates |
 | WebP lossy | 2.2 MB | Still frame; animates after a click opens it |
-| WebP lossless | 24.7 MB | A file attachment labelled WebP, no preview |
+| WebP lossless | 24.7 MB | A file attachment labeled WebP, no preview |
 | WebP lossless (screen clip) | 9.0 MB | Still frame; animates after a click opens it |
 | APNG named `.png` | 32.2 MB | Still frame, and still after a click |
-| APNG named `.apng` | 32.2 MB | A file attachment labelled Binary |
-| AVIF | 0.5 MB | A file attachment labelled Binary |
+| APNG named `.apng` | 32.2 MB | A file attachment labeled Binary |
+| AVIF | 0.5 MB | A file attachment labeled Binary |
 
 GIF is the only format that animates in a Slack channel without a click. The 24.7 MB WebP lost its preview because of its size, not because it is lossless. The iPhone app behaves the same way for WebP: a still frame in the channel, animation after a tap.
 
@@ -256,7 +256,7 @@ At `-q 75` the film clip's background gradient breaks into visible blocks. The s
 | `-q 95 -m 4` | 3,089 | 2 s |
 | `-q 100 -m 4` | 4,423 | 3 s |
 
-For comparison, gifski writes this clip in 5,130 kB and AVIF in 105 kB. Method 6 is not worth its time. The owner's judgement: 75 is poor, 90 is much better but still shows some blocking, 95 shows a little, and 100 is clean. The three 90 variants look alike. Footage with a smooth dark gradient therefore needs 95 to 100, where WebP is 60% to 86% of the gifski GIF's size.
+For comparison, gifski writes this clip in 5,130 kB and AVIF in 105 kB. Method 6 is not worth its time. The owner's judgment: 75 is poor, 90 is much better but still shows some blocking, 95 shows a little, and 100 is clean. The three 90 variants look alike. Footage with a smooth dark gradient therefore needs 95 to 100, where WebP is 60% to 86% of the gifski GIF's size.
 
 ## Decided by the owner
 

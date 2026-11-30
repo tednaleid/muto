@@ -1,5 +1,5 @@
 // ABOUTME: Writes a small video from pixel buffers for the adapter contract tests.
-// ABOUTME: The settings a test changes are the codec, the rotation, where the header sits, and the colour properties.
+// ABOUTME: The settings a test changes are the codec, the rotation, where the header sits, and the color properties.
 
 import AVFoundation
 import Foundation

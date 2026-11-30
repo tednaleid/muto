@@ -14,7 +14,7 @@ struct ChangedRegion {
     var isSolid: Bool
 }
 
-/// `reference` holds, for each pixel, the source colour it had when it was last drawn. Both are RGBA.
+/// `reference` holds, for each pixel, the source color it had when it was last drawn. Both are RGBA.
 /// Comparing with that, and not with the frame before, stops slow changes from going unnoticed.
 /// Returns nil when nothing differs by more than `threshold` in any channel.
 func changedRegion(of frame: [UInt8], against reference: [UInt8]?, size: PixelSize, threshold: Int) -> ChangedRegion? {

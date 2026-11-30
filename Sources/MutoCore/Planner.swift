@@ -39,7 +39,7 @@ public func defaultFrameRate(forNominalRate nominalRate: Double) -> Double {
 
 /// Delays in the format's units. Each is the difference of two rounded cumulative times,
 /// so rounding error never accumulates.
-func quantisedDelays(frameCount: Int, fps: Double, timing: TimingModel) -> [Int] {
+func quantizedDelays(frameCount: Int, fps: Double, timing: TimingModel) -> [Int] {
     let unitsPerFrame = Double(timing.unitsPerSecond) / fps
     return (0..<frameCount).map { index in
         let units = Int((Double(index + 1) * unitsPerFrame).rounded()) - Int((Double(index) * unitsPerFrame).rounded())
@@ -81,7 +81,7 @@ private func palindrome(of frames: [PlannedFrame]) -> [PlannedFrame] {
 private func sampledFrames(in segments: [TimeRange], speed: Double, fps: Double, timing: TimingModel) -> [PlannedFrame] {
     let editedDuration = segments.reduce(0) { $0 + $1.duration.seconds }
     let frameCount = max(1, Int((editedDuration / speed * fps - frameCountTolerance).rounded(.up)))
-    let delays = quantisedDelays(frameCount: frameCount, fps: fps, timing: timing)
+    let delays = quantizedDelays(frameCount: frameCount, fps: fps, timing: timing)
     return (0..<frameCount).map { index in
         PlannedFrame(
             sourceTime: sourceTime(atEditedTime: Time(seconds: Double(index) / fps * speed), in: segments),

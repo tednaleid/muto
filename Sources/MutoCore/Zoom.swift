@@ -6,7 +6,7 @@ public struct ZoomRegion: Equatable, Codable, Sendable {
     public var range: TimeRange
     /// How many times larger than in the whole crop things are shown, 1 or more.
     public var scale: Double
-    /// The centre of the viewport, as fractions of the crop from its top left.
+    /// The center of the viewport, as fractions of the crop from its top left.
     public var centerX: Double
     public var centerY: Double
     /// Seconds of source time that the transition at each end takes.
@@ -22,7 +22,7 @@ public struct ZoomRegion: Equatable, Codable, Sendable {
         self.ease = ease
     }
 
-    /// The region's viewport once it has eased in: the crop's size divided by the scale, centred at the centre,
+    /// The region's viewport once it has eased in: the crop's size divided by the scale, centered at the center,
     /// then moved the least distance that brings it inside the crop.
     public func viewport(in crop: PixelRect) -> Viewport {
         let width = Double(crop.width) / max(scale, 1)

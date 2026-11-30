@@ -17,7 +17,7 @@ public struct CaptionColor: Hashable, Codable, Sendable {
     public static let white = CaptionColor(red: 255, green: 255, blue: 255)
     public static let black = CaptionColor(red: 0, green: 0, blue: 0)
 
-    /// How bright the colour looks, from 0 for black to 1 for white: the relative luminance of sRGB.
+    /// How bright the color looks, from 0 for black to 1 for white: the relative luminance of sRGB.
     var luminance: Double {
         func linear(_ channel: UInt8) -> Double {
             let value = Double(channel) / 255
@@ -26,7 +26,7 @@ public struct CaptionColor: Hashable, Codable, Sendable {
         return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
     }
 
-    /// The colour of the outline around letters of this colour: black or white, whichever has the higher contrast ratio with it.
+    /// The color of the outline around letters of this color: black or white, whichever has the higher contrast ratio with it.
     public var outline: CaptionColor {
         let againstWhite = 1.05 / (luminance + 0.05)
         let againstBlack = (luminance + 0.05) / 0.05
@@ -43,7 +43,7 @@ public struct CaptionColor: Hashable, Codable, Sendable {
 
 /// Where and how a caption is drawn unless it sets its own.
 public struct CaptionStyle: Equatable, Codable, Sendable {
-    /// The centre of the text, as fractions of the output frame from its top left.
+    /// The center of the text, as fractions of the output frame from its top left.
     public var x: Double
     public var y: Double
     /// The height of the text as a fraction of the output's height.
