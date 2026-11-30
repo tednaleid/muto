@@ -50,7 +50,18 @@ extension AppModel {
 
     /// Whether `url` is the file open in the window, or the one being opened.
     func holds(_ url: URL) -> Bool {
-        [projectFile, source?.url, opening].compactMap { $0?.standardizedFileURL.path }.contains(url.standardizedFileURL.path)
+        guard url.isFileURL else { return opening == url }
+        return [projectFile, source?.url, opening].compactMap { $0 }
+            .contains { $0.isFileURL && $0.standardizedFileURL.path == url.standardizedFileURL.path }
+    }
+
+    func chooseSource() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.movie, .gif] + Self.projectFileTypes + Self.subtitleFileTypes
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            openChosen(url)
+        }
     }
 
     /// Opens a file the user chose, in the window the app's list of windows says: an edit that is open stays in its window.

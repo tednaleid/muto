@@ -37,6 +37,7 @@ final class AppDevSurface: DevHTTPSurface {
         )
         state.cropDraft = model.cropDraft
         state.windowCount = windows.models.count
+        state.fetchProgress = model.fetchProgress
         state.appIsActive = NSApp.isActive
         state.windowIsKey = model.window?.isKeyWindow ?? false
         state.playbackRate = model.playbackRate
@@ -82,7 +83,8 @@ final class AppDevSurface: DevHTTPSurface {
             try await Task.sleep(for: .milliseconds(50))
         }
         guard let front = windows.front else { throw NoEditWindow() }
-        try await front.open(URL(fileURLWithPath: path))
+        // A YouTube link, or a video's id, is fetched as the app's own Open Link fetches it.
+        try await front.open(youTubeVideoID(in: path).flatMap(youTubeLink(toVideo:)) ?? URL(fileURLWithPath: path))
     }
 
     private struct NoEditWindow: Error, CustomStringConvertible {

@@ -18,11 +18,19 @@ struct EmptyWindow: View {
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: Self.iconSize, maxHeight: Self.iconSize)
                 .accessibilityHidden(true)
-            Text("Drop a video or GIF on this window")
-                .foregroundStyle(.secondary)
-            Button("Open\u{2026}") { model.chooseSource() }
-                .controlSize(.large)
-                .keyboardShortcut(.defaultAction)
+            if let progress = model.fetchProgress {
+                Text("Fetching the video")
+                    .foregroundStyle(.secondary)
+                ProgressView(value: progress)
+                    .frame(width: 220)
+                Button("Cancel") { model.stopOpening() }
+            } else {
+                Text("Drop a video or GIF on this window")
+                    .foregroundStyle(.secondary)
+                Button("Open\u{2026}") { model.chooseSource() }
+                    .controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
+            }
             if !model.recentFiles.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Recent")

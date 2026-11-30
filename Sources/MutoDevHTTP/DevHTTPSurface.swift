@@ -35,6 +35,8 @@ public struct DevState: Codable, Equatable, Sendable {
     public var playbackRate = 0.0
     /// How many edit windows are open. Everything else here is of the one in front.
     public var windowCount = 1
+    /// How far the fetch of a video has got, from 0 to 1, while one runs.
+    public var fetchProgress: Double?
     /// Whether the app is in front of every other app, and whether the front edit window has the keyboard. Input needs both.
     public var appIsActive = false
     public var windowIsKey = false

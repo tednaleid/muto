@@ -89,8 +89,11 @@ final class AppModel {
     /// The window the edit is in, and the app's list of windows, which says where a file opens.
     @ObservationIgnored weak var window: NSWindow?
     @ObservationIgnored weak var windows: Windows?
-    /// The file being opened, until it is open or has failed to open.
+    /// The file being opened, or the link to the video being fetched, until it is open or has failed to open.
     var opening: URL?
+    @ObservationIgnored var openingTask: Task<Void, Never>?
+    /// How far the fetch of a video has got, from 0 to 1, while one runs.
+    var fetchProgress: Double?
     /// Whether the window is being fitted to the output's size, which changes the preview's scale without the user changing it.
     var isFittingWindow = false
     /// Counts the fits of the window to the output's size.
@@ -334,7 +337,9 @@ extension AppModel {
 
     /// Opens a source, or a project file with the source it names.
     func open(_ url: URL) async throws {
-        if url.pathExtension.lowercased() == projectFileExtension {
+        if !url.isFileURL {
+            try await openFetched(url)
+        } else if url.pathExtension.lowercased() == projectFileExtension {
             try await openProject(at: url)
         } else if Self.isSubtitles(url) {
             try await openSubtitles(at: url)
@@ -368,10 +373,12 @@ extension AppModel {
 
     func openReportingErrors(_ url: URL) {
         if !Self.isSubtitles(url) { opening = url }
-        Task {
+        openingTask = Task {
             defer { opening = nil }
             do {
                 try await open(url)
+            } catch is CancellationError {
+                // The user stopped it, and knows.
             } catch {
                 errorMessage = Self.words(for: error)
             }
@@ -383,14 +390,5 @@ extension AppModel {
     static func words(for error: any Error) -> String {
         guard type(of: error) is AnyClass else { return "\(error)" }
         return (error as NSError).localizedFailureReason ?? error.localizedDescription
-    }
-
-    func chooseSource() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie, .gif] + Self.projectFileTypes + Self.subtitleFileTypes
-        panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url {
-            openChosen(url)
-        }
     }
 }

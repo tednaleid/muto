@@ -2,6 +2,8 @@
 // ABOUTME: It decides which window a file opens in: the one that has it, one with nothing open, or a window made for it.
 
 import AppKit
+import MutoAdapters
+import MutoCore
 import Observation
 
 @MainActor
@@ -57,7 +59,7 @@ final class Windows {
             target.openReportingErrors(url)
             return
         }
-        if !AppModel.isSubtitles(url) {
+        if url.isFileURL, !AppModel.isSubtitles(url) {
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
             refreshRecentFiles()
         }
@@ -80,6 +82,33 @@ final class Windows {
 
     func chooseSource() {
         current.chooseSource()
+    }
+
+    /// Asks for a link to a YouTube video, offering one that has been copied, and opens the video.
+    func chooseLink() {
+        let alert = NSAlert()
+        alert.messageText = "Open a YouTube video"
+        alert.informativeText = "Paste a link to the video, or its id. The video is fetched into \(defaultFetchFolder().path) and opened."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
+        field.placeholderString = "https://www.youtube.com/watch?v=\u{2026}"
+        if let copied = NSPasteboard.general.string(forType: .string), youTubeVideoID(in: copied) != nil {
+            field.stringValue = copied.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Open")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        openLink(field.stringValue)
+    }
+
+    /// Opens the YouTube video that `text` names, in a window with nothing open or one made for it.
+    func openLink(_ text: String) {
+        guard let link = youTubeVideoID(in: text).flatMap(youTubeLink(toVideo:)) else {
+            current.errorMessage = "\(NotAVideoLink(text: text))"
+            return
+        }
+        open(link)
     }
 
     func clearRecentFiles() {
