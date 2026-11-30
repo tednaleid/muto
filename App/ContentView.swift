@@ -163,6 +163,11 @@ struct ContentView: View {
             .labelsHidden()
             .fixedSize()
             .disabled(!model.hasSource)
+            if let speed = ShuttleCommands.label(for: model.playbackRate) {
+                Text(speed)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
             Spacer()
             twoPart(outputSummary, model.measureSummary, alignment: .trailing)
                 .foregroundStyle(.secondary)

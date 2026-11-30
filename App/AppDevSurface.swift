@@ -32,6 +32,7 @@ final class AppDevSurface: DevHTTPSurface {
             lastError: model.errorMessage
         )
         state.cropDraft = model.cropDraft
+        state.playbackRate = model.playbackRate
         state.selectedCaption = model.selectedCaption
         state.selectedZoom = model.selectedZoom
         state.selectedCaptions = model.selectedCaptions.sorted()

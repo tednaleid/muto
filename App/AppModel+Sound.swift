@@ -33,7 +33,8 @@ extension AppModel {
     /// Called as each frame of playback is shown, with the source time of the frame before it.
     func cueSound(after previous: Time?, at current: Time) {
         guard let source, let sound = source.sound else { return }
-        guard soundIsOn, soundVolume > 0 else {
+        // Sound is heard only at the output's own speed, played forward.
+        guard soundIsOn, soundVolume > 0, playbackRate == 1 else {
             sound.stop()
             return
         }

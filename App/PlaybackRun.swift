@@ -21,6 +21,8 @@ final class PlaybackRun: NSObject {
     private let reader: any SequentialFrameReader
     /// Whether the reader is asked for a frame by its time in the output, as the encoded output is read, and not by its source time.
     private let readsOutputTime: Bool
+    /// How many times the output's own speed the plan is played at.
+    private let rate: Double
     /// The size to read frames at, which follows the window.
     var size: () -> PixelSize? = { nil }
     /// Puts a frame on show. The time is the source time of the frame shown before it, or nil where playback starts afresh.
@@ -44,11 +46,12 @@ final class PlaybackRun: NSObject {
     private var ready: (index: Int, image: CGImage)?
     private var reading: Int?
 
-    init(plan: RenderPlan, from first: Int, reader: any SequentialFrameReader, readsOutputTime: Bool = false) {
+    init(plan: RenderPlan, from first: Int, rate: Double = 1, reader: any SequentialFrameReader, readsOutputTime: Bool = false) {
         self.plan = plan
         schedule = PlaybackSchedule(plan)
         self.reader = reader
         self.readsOutputTime = readsOutputTime
+        self.rate = rate
         self.first = first
     }
 
@@ -77,14 +80,17 @@ final class PlaybackRun: NSObject {
         origin = began
         // A frame due between two refreshes goes on at the nearer one, so that frames of one length are not
         // shown for different numbers of refreshes by times that fall a hair to either side of a refresh.
-        guard let due = schedule.frame(from: first, after: link.targetTimestamp - began + interval / 2) else {
+        let elapsed = link.targetTimestamp - began + interval / 2
+        guard let due = schedule.frame(from: first, after: elapsed * rate) else {
             ended()
             return
         }
         wanted = due
         if due != shown, let ready, ready.index == due { present(ready.index, ready.image) }
         // One frame is kept in hand: the one that follows the frame on show, or the frame due when that is not yet on show.
-        let needed = due == shown ? schedule.frame(after: due) : due
+        // At a speed that passes frames over, that is the frame due at the next refresh.
+        let next = schedule.frame(from: first, after: (elapsed + interval) * rate)
+        let needed = due != shown ? due : next != nil && next != due ? next : schedule.frame(after: due)
         if let needed, ready?.index != needed, reading == nil { read(needed) }
     }
 

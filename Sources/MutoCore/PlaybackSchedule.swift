@@ -40,7 +40,23 @@ public struct PlaybackSchedule: Sendable {
             guard loops else { return nil }
             time = time.truncatingRemainder(dividingBy: duration)
         }
-        // The last frame that starts at or before the time.
+        return frame(at: time)
+    }
+
+    /// The frame on show `seconds` before frame `first` came on, as a plan played backward shows it.
+    /// Nil before the plan's start, which a plan that loops goes on from its end.
+    public func frame(from first: Int, back seconds: Double) -> Int? {
+        guard starts.indices.contains(first), duration > 0 else { return nil }
+        var time = starts[first] - seconds + Self.tolerance
+        if time < 0 {
+            guard loops else { return nil }
+            time = time.truncatingRemainder(dividingBy: duration) + duration
+        }
+        return frame(at: time)
+    }
+
+    /// The last frame that starts at or before `time`.
+    private func frame(at time: Double) -> Int {
         var low = 0
         var high = starts.count - 1
         while low < high {

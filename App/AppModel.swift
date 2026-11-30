@@ -22,7 +22,9 @@ final class AppModel {
 
     private(set) var source: OpenSource?
     private(set) var previewImage: CGImage?
-    private(set) var isPlaying = false
+    /// How many times the output's own speed playback runs at: negative when it plays backward, and 0 when nothing plays.
+    private(set) var playbackRate = 0.0
+    var isPlaying: Bool { playbackRate != 0 }
     /// 0 to 1 while an export encodes.
     var encodingExportProgress: Double?
     /// Whether an export waits for the encoded output that is already being made.
@@ -64,6 +66,7 @@ final class AppModel {
     /// Bumped on every editor change, so views that read editor state are redrawn.
     private var revision = 0
     private var playback: PlaybackRun?
+    private var backwardPlayback: BackwardRun?
     /// The project whose plan is being played.
     private var playingProject: Project?
     /// What the last run of playback did, or the one in progress.
@@ -247,46 +250,72 @@ final class AppModel {
 
     // MARK: Playback
 
+    /// Playback that is already running keeps its speed and direction, as it does when it starts again on an edited plan.
     func setPlaying(_ playing: Bool) {
-        let wasPlaying = isPlaying
+        play(at: playing ? (isPlaying ? playbackRate : 1) : 0)
+    }
+
+    func pressShuttle(_ key: ShuttleKey) {
+        play(at: shuttleRate(from: playbackRate, pressing: key))
+    }
+
+    private func stopPlayback() {
         if let playback {
             lastPlaybackStatistics = playback.statistics
             playback.stop()
         }
         playback = nil
-        isPlaying = false
+        backwardPlayback?.stop()
+        backwardPlayback = nil
+        playbackRate = 0
         source?.sound?.stop()
+    }
+
+    private func play(at rate: Double) {
+        let wasPlaying = isPlaying
+        stopPlayback()
         // The source preview is timed without the format's rounding of delays, which a screen shows as judder. The encoded output has them.
         let gif = shownGIFOutput
-        guard playing, let source, let plan = gif?.plan ?? (try? source.editor.plan(timing: TimingModel.gif.playback)), !plan.frames.isEmpty,
+        guard rate != 0, let source, let plan = gif?.plan ?? (try? source.editor.plan(timing: TimingModel.gif.playback)), !plan.frames.isEmpty,
               let view = Self.editWindow?.contentView else {
             // Playback may have skipped the frame at the playhead.
             if wasPlaying { refreshPreview() }
             return
         }
         let editor = source.editor
-        isPlaying = true
+        playbackRate = rate
         playingProject = editor.project
         var index = plan.frameIndex(forSourceTime: editor.playbackStart)
-        if index == plan.frames.count - 1 { index = 0 }
-        let reader = gif?.renderer.makeSequentialReader()
-            ?? previewRenderer(of: source).makeSequentialReader()
-        let run = PlaybackRun(plan: plan, from: index, reader: reader, readsOutputTime: gif != nil)
+        if rate > 0, index == plan.frames.count - 1 { index = 0 }
+        let renderer: any FrameRenderer = gif?.renderer ?? previewRenderer(of: source)
         // Where playback last put the playhead. A playhead somewhere else was moved by the user.
         var placed = editor.playhead
-        run.size = { [weak self] in self?.previewPixelSize }
-        run.show = { [weak self] frame, image, previous in
+        let show: (PlannedFrame, CGImage, Time?) -> Void = { [weak self] frame, image, previous in
             guard let self else { return }
             previewImage = image
             editor.setPlayhead(frame.sourceTime)
             placed = editor.playhead
             cueSound(after: previous, at: frame.sourceTime)
         }
-        run.movedTo = {
+        let movedTo: () -> Int? = {
             guard editor.playhead != placed else { return nil }
             placed = editor.playhead
             return plan.frameIndex(forSourceTime: editor.playbackStart)
         }
+        guard rate > 0 else {
+            let run = BackwardRun(plan: plan, from: index, rate: -rate, renderer: renderer, readsOutputTime: gif != nil)
+            run.size = { [weak self] in self?.previewPixelSize }
+            run.show = { show($0, $1, nil) }
+            run.movedTo = movedTo
+            run.ended = { [weak self] in self?.setPlaying(false) }
+            backwardPlayback = run
+            run.start()
+            return
+        }
+        let run = PlaybackRun(plan: plan, from: index, rate: rate, reader: renderer.makeSequentialReader(), readsOutputTime: gif != nil)
+        run.size = { [weak self] in self?.previewPixelSize }
+        run.show = show
+        run.movedTo = movedTo
         run.ended = { [weak self] in self?.setPlaying(false) }
         playback = run
         run.start(in: view)

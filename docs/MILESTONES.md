@@ -127,7 +127,6 @@ Found by a review of the documents against the code at 0.4.0. Each is asked for 
 
 - The title bar's file name and source facts; the window's title is always "Muto".
 - One window per source. There is one window, and opening a source replaces the edit without asking.
-- J/K/L shuttle.
 - The Format row of the settings panel, and the note that a palindrome roughly doubles size and duration.
 - Advanced encoder options (F11): lossy level, dithering, color count.
 - A number appended to the suggested export name when that name exists.

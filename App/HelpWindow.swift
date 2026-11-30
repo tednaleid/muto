@@ -7,6 +7,7 @@ struct HelpWindow: View {
     private static let shortcuts: [(keys: String, does: String)] = [
         ("Space", "Play or pause"),
         ("\u{2190} \u{2192}", "Step one frame back or forward"),
+        ("J  K  L", "Play backward, stop, or play forward; press J or L again to go faster"),
         ("M", "Turn sound off or on"),
         ("I  O", "Set the start or the end at the playhead"),
         ("\u{2318}B", "Split at the playhead"),

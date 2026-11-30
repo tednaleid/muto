@@ -31,6 +31,8 @@ public struct DevState: Codable, Equatable, Sendable {
     public var selectedZoom: Int?
     /// Every selected caption, in order of position.
     public var selectedCaptions: [Int] = []
+    /// How many times the output's own speed playback runs at: negative when it plays backward, and 0 when nothing plays.
+    public var playbackRate = 0.0
     /// The subtitle file the app is offering to import.
     public var subtitleOffer: String?
     /// Whether the source has sound, whether it is on and how loud, and the source time of the sound being heard.

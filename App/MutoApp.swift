@@ -119,6 +119,8 @@ struct MutoApp: App {
                 Button("Step Back") { model.perform(.step(frames: -1)) }
                     .keyboardShortcut(.leftArrow, modifiers: [])
                     .disabled(model.isTyping || !model.hasSource)
+                Divider()
+                ShuttleCommands(model: model)
             }
             CommandMenu("Clip") {
                 Button("Set Start at Playhead") { model.perform(.setTrimStartAtPlayhead) }
