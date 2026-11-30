@@ -286,7 +286,7 @@ private struct DocumentWindow: ViewModifier {
         named(content)
             .navigationTitle(model.windowTitle)
             .onChange(of: model.hasUnsavedEdits, initial: true) { _, unsaved in
-                AppModel.editWindow?.isDocumentEdited = unsaved
+                model.window?.isDocumentEdited = unsaved
             }
             .dismissalConfirmationDialog("Do you want to save the changes to \(model.windowTitle)?", shouldPresent: model.hasUnsavedEdits) {
                 Button("Save") { model.saveProject() }

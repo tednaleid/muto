@@ -77,6 +77,7 @@ Present only in debug builds, and only when the app is launched with `--dev`.
 
 - Every file in `MutoDevHTTP` is wrapped in `#if DEBUG`.
 - It binds to loopback, port 9876.
+- The app has a window for each source, and the server acts on the one in front: `/state` describes it and says how many windows are open, and input goes to it. `POST /open` opens its file in that window in place of what is there, so that one window can be driven through many files; a file opened the way a user opens one (`open -a` with the debug app and a file) goes to a window of its own.
 - Routes call `DevHTTPSurface`, which the app implements over its model and `Editor`. Tests use a recording fake of the surface. The routes are `GET /state`, `/project`, `/plan` and `/screenshot`, and `POST /open`, `/action`, `/play`, `/pause`, `/tool`, `/export`, `/save-project`, `/key`, `/type`, `/click` and `/drag`. Only `/action` performs an `EditorAction`; the others read or act on the app's model.
 - A request that carries an `Origin` header is refused, since that is what a page in a web browser sends and the tools this server is for do not.
 - Each route has a `just inspect-*` recipe. Screenshots are written to `.llm/inspect/` and the recipe prints the path.

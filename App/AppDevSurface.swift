@@ -1,4 +1,4 @@
-// ABOUTME: The app's implementation of the dev server's surface port, over the window's model.
+// ABOUTME: The app's implementation of the dev server's surface port, over the model of the edit window in front.
 // ABOUTME: Compiled only in debug builds.
 
 #if DEBUG
@@ -8,10 +8,14 @@ import MutoDevHTTP
 
 @MainActor
 final class AppDevSurface: DevHTTPSurface {
-    private let model: AppModel
+    private let windows: Windows
+    private var model: AppModel { windows.current }
 
-    init(model: AppModel) {
-        self.model = model
+    /// How long a file to open waits for the first window, which comes on screen a moment after launch.
+    private static let windowWait = Duration.seconds(5)
+
+    init(windows: Windows) {
+        self.windows = windows
     }
 
     func state() -> DevState {
@@ -32,6 +36,9 @@ final class AppDevSurface: DevHTTPSurface {
             lastError: model.errorMessage
         )
         state.cropDraft = model.cropDraft
+        state.windowCount = windows.models.count
+        state.appIsActive = NSApp.isActive
+        state.windowIsKey = model.window?.isKeyWindow ?? false
         state.playbackRate = model.playbackRate
         state.selectedCaption = model.selectedCaption
         state.selectedZoom = model.selectedZoom
@@ -67,8 +74,19 @@ final class AppDevSurface: DevHTTPSurface {
         try model.plan()
     }
 
+    /// Opens the file in the front window in place of what is open there, which lets one window be driven through many files.
     func open(path: String) async throws {
-        try await model.open(URL(fileURLWithPath: path))
+        let clock = ContinuousClock()
+        let deadline = clock.now + Self.windowWait
+        while windows.front == nil, clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        guard let front = windows.front else { throw NoEditWindow() }
+        try await front.open(URL(fileURLWithPath: path))
+    }
+
+    private struct NoEditWindow: Error, CustomStringConvertible {
+        let description = "no edit window is open to open the file in"
     }
 
     func perform(_ action: EditorAction) -> Bool {
@@ -103,7 +121,7 @@ final class AppDevSurface: DevHTTPSurface {
     }
 
     private var window: NSWindow? {
-        AppModel.editWindow
+        model.window
     }
 
     func screenshotPNG() -> Data? {

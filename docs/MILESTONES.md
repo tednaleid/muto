@@ -125,7 +125,6 @@ Built: crop, output size (width, height or scale), speed, frame rate, loop mode 
 
 Found by a review of the documents against the code at 0.4.0. Each is asked for in `REQUIREMENTS.md` and is in no milestone above.
 
-- One window per source. There is one window, and opening a source replaces the edit without asking.
 - Advanced encoder options (F11): lossy level, dithering, color count.
 
 ## Found by the review and left as they are

@@ -19,7 +19,7 @@ extension AppModel {
     /// Whether the edit has changes that are in no project file and no exported output.
     var hasUnsavedEdits: Bool { project != nil && project != keptProject }
 
-    /// Whether what is open may be replaced or closed: at once when nothing would be lost, and otherwise as the user answers.
+    /// Whether what is open may be closed: at once when nothing would be lost, and otherwise as the user answers.
     func mayDiscardEdit() -> Bool {
         guard hasUnsavedEdits else { return true }
         let alert = NSAlert()
@@ -45,27 +45,30 @@ extension AppModel {
         keptProject = project
     }
 
-    /// Opens a file the user chose, after asking about changes that opening it would lose.
-    func openChosen(_ url: URL) {
-        // Subtitles are added to the edit that is open, so nothing is lost by opening them.
-        guard !Self.isSubtitles(url) else { return openReportingErrors(url) }
-        guard mayDiscardEdit() else { return }
-        NSDocumentController.shared.noteNewRecentDocumentURL(url)
-        recentFiles = NSDocumentController.shared.recentDocumentURLs
-        openReportingErrors(url)
+    /// Whether nothing is open in the window and nothing is being opened, so that a file may open here.
+    var isEmpty: Bool { source == nil && opening == nil }
+
+    /// Whether `url` is the file open in the window, or the one being opened.
+    func holds(_ url: URL) -> Bool {
+        [projectFile, source?.url, opening].compactMap { $0?.standardizedFileURL.path }.contains(url.standardizedFileURL.path)
     }
 
-    func clearRecentFiles() {
-        NSDocumentController.shared.clearRecentDocuments(nil)
-        recentFiles = []
+    /// Opens a file the user chose, in the window the app's list of windows says: an edit that is open stays in its window.
+    func openChosen(_ url: URL) {
+        windows?.open(url, from: self)
     }
 }
 
-/// Asks about unsaved changes before the app quits.
+/// Opens the files Finder and the Dock send, and asks about unsaved changes before the app quits.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var model: AppModel?
+    /// The app's list of windows, which the app sets as it starts.
+    @MainActor static var windows: Windows?
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { Self.windows?.open(url) }
+    }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        model?.mayDiscardEdit() == false ? .terminateCancel : .terminateNow
+        Self.windows?.mayQuit() == false ? .terminateCancel : .terminateNow
     }
 }

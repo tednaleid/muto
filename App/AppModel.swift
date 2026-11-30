@@ -86,6 +86,11 @@ final class AppModel {
     var displayScale = 2.0
     /// The output size the window was last fitted to.
     private var fittedSize: PixelSize?
+    /// The window the edit is in, and the app's list of windows, which says where a file opens.
+    @ObservationIgnored weak var window: NSWindow?
+    @ObservationIgnored weak var windows: Windows?
+    /// The file being opened, until it is open or has failed to open.
+    var opening: URL?
     /// Whether the window is being fitted to the output's size, which changes the preview's scale without the user changing it.
     var isFittingWindow = false
     /// Counts the fits of the window to the output's size.
@@ -279,7 +284,7 @@ final class AppModel {
         // The source preview is timed without the format's rounding of delays, which a screen shows as judder. The encoded output has them.
         let gif = shownGIFOutput
         guard rate != 0, let source, let plan = gif?.plan ?? (try? source.editor.plan(timing: TimingModel.gif.playback)), !plan.frames.isEmpty,
-              let view = Self.editWindow?.contentView else {
+              let view = window?.contentView else {
             // Playback may have skipped the frame at the playhead.
             if wasPlaying { refreshPreview() }
             return
@@ -362,7 +367,9 @@ extension AppModel {
     }
 
     func openReportingErrors(_ url: URL) {
+        if !Self.isSubtitles(url) { opening = url }
         Task {
+            defer { opening = nil }
             do {
                 try await open(url)
             } catch {

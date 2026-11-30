@@ -9,24 +9,32 @@ import MutoDevHTTP
 
 @main
 struct MutoApp: App {
-    @State private var model: AppModel
+    @State private var windows: Windows
+    /// The front window's model, which the menus act on.
+    private var model: AppModel { windows.current }
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #if DEBUG
     private let devServer: DevHTTPServer?
     #endif
 
     init() {
-        let model = AppModel()
-        _model = State(initialValue: model)
+        let windows = Windows()
+        _windows = State(initialValue: windows)
+        AppDelegate.windows = windows
+        // Each edit has a window of its own size, which a tab would not let it keep.
+        NSWindow.allowsAutomaticWindowTabbing = false
+        // A window the system brought back at launch would have nothing open in it, so its saved windows are not read:
+        // every launch starts with one edit window.
+        UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true, "NSQuitAlwaysKeepsWindows": false])
         #if DEBUG
-        devServer = CommandLine.arguments.contains("--dev") ? Self.startDevServer(for: model) : nil
+        devServer = CommandLine.arguments.contains("--dev") ? Self.startDevServer(for: windows) : nil
         #endif
     }
 
     #if DEBUG
-    private static func startDevServer(for model: AppModel) -> DevHTTPServer? {
+    private static func startDevServer(for windows: Windows) -> DevHTTPServer? {
         do {
-            let server = try DevHTTPServer(surface: AppDevSurface(model: model))
+            let server = try DevHTTPServer(surface: AppDevSurface(windows: windows))
             server.start()
             NSLog("muto dev HTTP listening on localhost:\(DevHTTPServer.defaultPort)")
             return server
@@ -38,22 +46,22 @@ struct MutoApp: App {
     #endif
 
     var body: some Scene {
-        Window("Muto", id: AppModel.editWindowID) {
-            ContentView(model: model)
-                // A file opened with Muto from Finder, or dropped on its Dock icon, arrives here.
-                .onOpenURL { model.openChosen($0) }
-                .onAppear { appDelegate.model = model }
+        WindowGroup("Muto", id: AppModel.editWindowID) {
+            EditWindow(windows: windows)
         }
+        // A file sent to the app is opened by the app delegate, in the window the list of windows says.
+        // Left to itself the group would make an empty window for each one as well.
+        .handlesExternalEvents(matching: [])
         .commands {
-            CommandGroup(replacing: .newItem) {
-                Button("Open…") { model.chooseSource() }
+            CommandGroup(after: .newItem) {
+                Button("Open…") { windows.chooseSource() }
                     .keyboardShortcut("o")
                 Menu("Open Recent") {
                     ForEach(model.recentFiles, id: \.self) { file in
-                        Button(file.lastPathComponent) { model.openChosen(file) }
+                        Button(file.lastPathComponent) { windows.open(file) }
                     }
                     Divider()
-                    Button("Clear Menu") { model.clearRecentFiles() }
+                    Button("Clear Menu") { windows.clearRecentFiles() }
                         .disabled(model.recentFiles.isEmpty)
                 }
                 Button("Save Project") { model.saveProject() }
@@ -152,6 +160,8 @@ struct MutoApp: App {
         }
         Window("Muto Help", id: HelpCommand.windowID) { HelpWindow() }
             .windowResizability(.contentSize)
+            // Without this the Help window comes up for a file sent to the app, since the edit windows decline it.
+            .handlesExternalEvents(matching: [])
         Settings { PreferencesView(model: model) }
     }
 }

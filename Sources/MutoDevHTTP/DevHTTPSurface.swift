@@ -33,6 +33,11 @@ public struct DevState: Codable, Equatable, Sendable {
     public var selectedCaptions: [Int] = []
     /// How many times the output's own speed playback runs at: negative when it plays backward, and 0 when nothing plays.
     public var playbackRate = 0.0
+    /// How many edit windows are open. Everything else here is of the one in front.
+    public var windowCount = 1
+    /// Whether the app is in front of every other app, and whether the front edit window has the keyboard. Input needs both.
+    public var appIsActive = false
+    public var windowIsKey = false
     /// The subtitle file the app is offering to import.
     public var subtitleOffer: String?
     /// Whether the source has sound, whether it is on and how loud, and the source time of the sound being heard.

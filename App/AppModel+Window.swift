@@ -7,15 +7,9 @@ import MutoCore
 extension AppModel {
     static let editWindowID = "main"
 
-    /// The window the edit is in, which the Help and Settings windows are not.
-    static var editWindow: NSWindow? {
-        NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix(editWindowID) == true }
-    }
-
     /// Resizes the window so the preview shows one output pixel per screen pixel, or as near as the screen allows.
     func fitWindow(to outputSize: PixelSize) {
-        guard let window = Self.editWindow,
-              let screen = window.screen, previewArea.height > 0 else { return }
+        guard let window, let screen = window.screen, previewArea.height > 0 else { return }
         // Everything in the window that is not the frame's room: the title bar, the transport, the timeline and the preview's margin.
         let chromeHeight = window.frame.height - previewArea.height
         let chromeWidth = window.frame.width - previewArea.width
@@ -38,8 +32,7 @@ extension AppModel {
 
     /// Makes the window taller or shorter by `change` points, as far as the screen and the window's least height allow.
     func changeWindowHeight(by change: Double) {
-        guard abs(change) >= 1, let window = Self.editWindow,
-              let screen = window.screen else { return }
+        guard abs(change) >= 1, let window, let screen = window.screen else { return }
         let visible = screen.visibleFrame
         let height = min(max(window.frame.height + change, window.minSize.height), visible.height)
         // The top left corner stays where it is, unless that would put part of the window off the screen.
