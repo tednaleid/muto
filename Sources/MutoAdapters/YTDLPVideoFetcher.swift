@@ -1,5 +1,5 @@
 // ABOUTME: Fetches a YouTube video with yt-dlp: the picture and the sound as YouTube has them, joined into one MP4, and its word captions.
-// ABOUTME: One run of yt-dlp looks the video up, and one more downloads each of its files.
+// ABOUTME: One run of yt-dlp looks the video up, and one more downloads each of its files and its captions.
 
 import Foundation
 import MutoCore
@@ -19,6 +19,9 @@ public struct YTDLPVideoFetcher: VideoFetcher {
     private static let tries = 5
     /// How many times the video is looked up, each of which gives new links, before YouTube is taken to mean its refusal.
     private static let looks = 3
+
+    /// Where yt-dlp writes what it finds out about a video whose files it is told to name "video".
+    private static let factsFile = "video.info.json"
 
     public init(toolFolder: URL? = nil) {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
@@ -51,6 +54,7 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         var sound: URL?
         for look in 1...Self.looks {
             try await lookUp(videoID, in: scratch, with: program) { report(.title($0)) }
+            try await downloadCaptions(in: scratch, with: program)
             do {
                 let (format, order) = Self.pictureChoice(upTo: size)
                 try await download(format, sortedBy: order, to: picture, with: program) {
@@ -74,8 +78,7 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         try Task.checkCancellation()
         try files.moveItem(at: joined, to: video)
         var captions: URL?
-        // Named for the language that is spoken in the video.
-        let words = try? files.contentsOfDirectory(at: scratch, includingPropertiesForKeys: nil).first { $0.lastPathComponent.hasSuffix("-orig.json3") }
+        let words = try files.contentsOfDirectory(at: scratch, includingPropertiesForKeys: nil).first { $0.pathExtension == "json3" }
         if let words {
             let kept = folder.appendingPathComponent(name).appendingPathExtension("json3")
             try? files.moveItem(at: words, to: kept)
@@ -95,17 +98,28 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         return ("bv*[vcodec~='^(avc1|vp09)'][ext=mp4][dynamic_range=SDR]", "res:\(size.rawValue),vcodec:h264,fps,proto")
     }
 
-    /// Looks the video up once, which leaves its title, its captions and the links to its files in `folder`.
+    /// Looks the video up once, which leaves its title and the facts about it, the links to its files among them, in `folder`.
     private func lookUp(_ videoID: String, in folder: URL, with program: URL, titled: @escaping @Sendable (String) -> Void) async throws {
-        // Captions are a help and not the point: told to go on past errors, yt-dlp only warns when it cannot have them.
         try await runTool(program, [
-            "--no-config", "--no-playlist", "--ignore-errors", "--force-overwrites", "--skip-download", "--write-info-json",
-            "--write-auto-subs", "--sub-langs", ".*-orig", "--sub-format", "json3",
+            "--no-config", "--no-playlist", "--force-overwrites", "--skip-download", "--write-info-json",
             "-o", "video", "--print-to-file", "%(title)s", "title.txt",
             // Printing a value takes the place of doing the work, unless the work is asked for too.
             "--print", "\(fetchTitleWord) %(title)s", "--no-simulate", "https://www.youtube.com/watch?v=\(videoID)"
         ], in: folder) { line in
             if let title = fetchedTitle(fromLine: line) { titled(title) }
+        }
+    }
+
+    /// Downloads the video's word captions, if it has any, by the facts the look at the video left.
+    private func downloadCaptions(in folder: URL, with program: URL) async throws {
+        guard let facts = try? Data(contentsOf: folder.appendingPathComponent(Self.factsFile)), let track = wordCaptionTrack(inFacts: facts) else { return }
+        do {
+            try await runTool(program, [
+                "--no-config", "--load-info-json", Self.factsFile, "--skip-download", "--force-overwrites",
+                "--write-auto-subs", "--sub-langs", track, "--sub-format", "json3", "-o", "video"
+            ], in: folder)
+        } catch is ToolError {
+            // Captions are a help and not the point, so the fetch goes on without them.
         }
     }
 
@@ -128,7 +142,7 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         for attempt in 1... {
             do {
                 try await runTool(program, [
-                    "--no-config", "--load-info-json", "video.info.json", "--newline", "--progress-template", template,
+                    "--no-config", "--load-info-json", Self.factsFile, "--newline", "--progress-template", template,
                     // Left to itself, yt-dlp leaves out a piece it cannot get and says nothing.
                     "--concurrent-fragments", "4", "--abort-on-unavailable-fragments", "-f", format, "-o", file.lastPathComponent
                 ] + (order.map { ["-S", $0] } ?? []), in: file.deletingLastPathComponent()) { line in
