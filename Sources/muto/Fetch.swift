@@ -15,12 +15,15 @@ struct Fetch: AsyncParsableCommand {
     @Option(name: [.short, .long], help: "The folder to keep the video in. Defaults to Muto in the Movies folder.")
     var folder: String?
 
+    @Option(help: "The largest size to fetch, as the length of the shorter side: \(FetchSize.allCases.map { String($0.rawValue) }.joined(separator: ", ")).")
+    var size: FetchSize = .p720
+
     func run() async throws {
         guard let id = youTubeVideoID(in: link) else {
             throw ValidationError("\(link) is not a link to a YouTube video or a video's id.")
         }
         let into = folder.map { URL(fileURLWithPath: $0) } ?? defaultFetchFolder()
-        let fetched = try await YTDLPVideoFetcher().fetch(videoID: id, into: into) { report in
+        let fetched = try await YTDLPVideoFetcher().fetch(videoID: id, upTo: size, into: into) { report in
             var status = FetchStatus()
             status.take(report)
             let line = if case .progress(let fraction) = report { "\rFetching \(Int(fraction * 100))%" } else { status.words + "\n" }
@@ -31,3 +34,5 @@ struct Fetch: AsyncParsableCommand {
         if let captions = fetched.captions { print(captions.path) }
     }
 }
+
+extension FetchSize: ExpressibleByArgument {}

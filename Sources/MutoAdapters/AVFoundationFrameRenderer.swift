@@ -36,6 +36,8 @@ public struct AVFoundationFrameRenderer: FrameRenderer {
 
     /// Reads the source's duration, size and nominal frame rate. Nothing is read per frame.
     public init(url: URL) async throws {
+        // A video fetched above 1080p is VP9, which opens only once its decoder has been asked for.
+        _ = readsVP9
         let asset = AVURLAsset(url: url)
         do {
             guard let track = try await asset.loadTracks(withMediaType: .video).first else {

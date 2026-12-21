@@ -13,6 +13,7 @@ struct PreferencesView: View {
     @AppStorage(Preferences.Key.captionSize) private var captionSize = Preferences.Initial.captionSize
     @AppStorage(Preferences.Key.captionColor) private var captionColor = Preferences.Initial.captionColor
     @AppStorage(Preferences.Key.captionHeight) private var captionHeight = Preferences.Initial.captionHeight
+    @AppStorage(Preferences.Key.fetchSize) private var fetchSize = Preferences.Initial.fetchSize
 
     /// Where a caption's center lies down the frame, as a fraction of its height.
     private static let heights = [("Top", 0.1), ("Middle", 0.5), ("Bottom", Preferences.Initial.captionHeight)]
@@ -69,6 +70,19 @@ struct PreferencesView: View {
             }
             Section("Subtitles") {
                 Toggle("Offer to import subtitles found beside a video", isOn: $offersSubtitles)
+            }
+            Section {
+                Picker("Largest size", selection: $fetchSize) {
+                    ForEach(FetchSize.allCases, id: \.self) { size in
+                        Text(size.name).tag(size)
+                    }
+                }
+            } header: {
+                Text("YouTube videos")
+            } footer: {
+                Text("A larger size helps when you crop closely. 4K can take 200 MB for each minute, and other apps may not open videos above 1080p.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

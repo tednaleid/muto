@@ -25,7 +25,7 @@ extension AppModel {
         guard let id = youTubeVideoID(in: link.absoluteString) else { throw NotAVideoLink(text: link.absoluteString) }
         fetchStatus = FetchStatus()
         defer { fetchStatus = nil }
-        let fetched = try await Self.fetcher.fetch(videoID: id, into: defaultFetchFolder()) { [weak self] report in
+        let fetched = try await Self.fetcher.fetch(videoID: id, upTo: Preferences.fetchSize, into: defaultFetchFolder()) { [weak self] report in
             // A report that arrives after the fetch has ended finds no status to change.
             Task { @MainActor in self?.fetchStatus?.take(report) }
         }

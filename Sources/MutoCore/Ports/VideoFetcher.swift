@@ -16,6 +16,8 @@ public struct FetchedVideo: Equatable, Sendable {
 
 public protocol VideoFetcher: Sendable {
     /// Fetches the YouTube video with this id into `folder`, or finds it there when it was fetched before.
-    /// `report` is called as the fetch goes on.
-    func fetch(videoID: String, into folder: URL, report: @escaping @Sendable (FetchReport) -> Void) async throws -> FetchedVideo
+    /// The largest picture there is up to `size` is taken. `report` is called as the fetch goes on.
+    func fetch(
+        videoID: String, upTo size: FetchSize, into folder: URL, report: @escaping @Sendable (FetchReport) -> Void
+    ) async throws -> FetchedVideo
 }

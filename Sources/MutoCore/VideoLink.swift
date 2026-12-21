@@ -32,20 +32,39 @@ private func isYouTubeVideoID(_ text: String) -> Bool {
     text.count == 11 && text.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_") }
 }
 
+/// The largest size a video is fetched at, as the length of the picture's shorter side, so that it means the same for an upright video.
+public enum FetchSize: Int, CaseIterable, Sendable {
+    case p720 = 720
+    case p1080 = 1080
+    case p1440 = 1440
+    case p2160 = 2160
+
+    public var name: String { self == .p2160 ? "4K" : "\(rawValue)p" }
+}
+
+/// What a fetched video's file name ends with: its id, and the size it was fetched up to when that is not the usual one.
+/// The same video fetched up to another size is another file, since a project can depend on the one it was made with.
+private func fetchedVideoMark(id: String, upTo size: FetchSize) -> String {
+    size == .p720 ? "[\(id)]" : "[\(id) up to \(size.name)]"
+}
+
 /// The longest a fetched video's title is kept in its file's name.
 private let longestTitleInName = 80
 
 /// The name, without an extension, of the files a fetched video is kept in: its title, then its id in brackets, which finds it again.
-public func fetchedVideoName(title: String, id: String) -> String {
+public func fetchedVideoName(title: String, id: String, upTo size: FetchSize) -> String {
     let unsafe = CharacterSet(charactersIn: "/:\\").union(.newlines).union(.controlCharacters)
     let cleaned = String(title.unicodeScalars.map { unsafe.contains($0) ? "-" : Character($0) })
         .trimmingCharacters(in: .whitespaces)
     let kept = String(cleaned.prefix(longestTitleInName)).trimmingCharacters(in: .whitespaces)
-    return kept.isEmpty ? "[\(id)]" : "\(kept) [\(id)]"
+    let mark = fetchedVideoMark(id: id, upTo: size)
+    return kept.isEmpty ? mark : "\(kept) \(mark)"
 }
 
-/// Whether a file is the video with this id, as its name says.
-public func isFetchedVideo(_ file: URL, id: String) -> Bool { file.lastPathComponent.hasSuffix("[\(id)].mp4") }
+/// Whether a file is the video with this id, fetched up to this size, as its name says.
+public func isFetchedVideo(_ file: URL, id: String, upTo size: FetchSize) -> Bool {
+    file.lastPathComponent.hasSuffix(fetchedVideoMark(id: id, upTo: size) + ".mp4")
+}
 
 /// The word a progress line begins with. The fetching tool is told to print its progress as this word, the bytes it has,
 /// the total it knows and the total it estimates, with NA for a number it has not got.

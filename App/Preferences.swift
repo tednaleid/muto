@@ -14,6 +14,7 @@ enum Preferences {
         static let captionSize = "newEditCaptionSize"
         static let captionColor = "newEditCaptionColor"
         static let captionHeight = "newEditCaptionHeight"
+        static let fetchSize = "fetchSize"
     }
 
     /// What each is until the user chooses otherwise. A frame rate of zero stands for the source's default rate.
@@ -26,6 +27,7 @@ enum Preferences {
         static let captionSize = CaptionStyle().size
         static let captionColor = CaptionStyle().color
         static let captionHeight = CaptionStyle().y
+        static let fetchSize = FetchSize.p720
     }
 
     private static var store: UserDefaults { .standard }
@@ -37,6 +39,9 @@ enum Preferences {
 
     /// Whether subtitles found beside a source just opened are offered for import.
     static var offersSubtitles: Bool { store.object(forKey: Key.offersSubtitles) as? Bool ?? Initial.offersSubtitles }
+
+    /// The largest size a YouTube video is fetched at.
+    static var fetchSize: FetchSize { (store.object(forKey: Key.fetchSize) as? Int).flatMap(FetchSize.init) ?? Initial.fetchSize }
 
     /// The edit a source starts with when it is opened without a project file.
     static var newProject: Project {

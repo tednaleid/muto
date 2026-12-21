@@ -40,9 +40,9 @@ struct VideoLinkTests {
 
     @Test("a fetched video is named for its title and id, without the characters a file name cannot hold")
     func fileName() {
-        #expect(fetchedVideoName(title: "Why 2/3 of it: works", id: "X64AVDWEu3g") == "Why 2-3 of it- works [X64AVDWEu3g]")
-        #expect(fetchedVideoName(title: "  ", id: "X64AVDWEu3g") == "[X64AVDWEu3g]")
-        #expect(fetchedVideoName(title: String(repeating: "a", count: 200), id: "X64AVDWEu3g") == String(repeating: "a", count: 80) + " [X64AVDWEu3g]")
+        #expect(fetchedVideoName(title: "Why 2/3 of it: works", id: "X64AVDWEu3g", upTo: .p720) == "Why 2-3 of it- works [X64AVDWEu3g]")
+        #expect(fetchedVideoName(title: "  ", id: "X64AVDWEu3g", upTo: .p720) == "[X64AVDWEu3g]")
+        #expect(fetchedVideoName(title: String(repeating: "a", count: 200), id: "X64AVDWEu3g", upTo: .p720) == String(repeating: "a", count: 80) + " [X64AVDWEu3g]")
     }
 
     @Test("how far a fetch has got is read from the tool's progress line, by the total it knows or the one it estimates")
@@ -65,8 +65,15 @@ struct VideoLinkTests {
     @Test("a fetched video's file is told by the id its name ends with")
     func fetchedFile() {
         let file = URL(fileURLWithPath: "/Movies/Muto/Why [X64AVDWEu3g].mp4")
-        #expect(isFetchedVideo(file, id: "X64AVDWEu3g"))
-        #expect(!isFetchedVideo(file, id: "Vkfpi2H8tOE"))
-        #expect(!isFetchedVideo(file.deletingPathExtension().appendingPathExtension("json3"), id: "X64AVDWEu3g"))
+        #expect(isFetchedVideo(file, id: "X64AVDWEu3g", upTo: .p720))
+        #expect(!isFetchedVideo(file, id: "Vkfpi2H8tOE", upTo: .p720))
+        #expect(!isFetchedVideo(file.deletingPathExtension().appendingPathExtension("json3"), id: "X64AVDWEu3g", upTo: .p720))
+    }
+
+    @Test("a video fetched up to another size is another file")
+    func sizes() {
+        #expect(fetchedVideoName(title: "Why", id: "X64AVDWEu3g", upTo: .p2160) == "Why [X64AVDWEu3g up to 4K]")
+        let file = URL(fileURLWithPath: "/Movies/Muto/Why [X64AVDWEu3g up to 1080p].mp4")
+        #expect(FetchSize.allCases.filter { isFetchedVideo(file, id: "X64AVDWEu3g", upTo: $0) } == [.p1080])
     }
 }
