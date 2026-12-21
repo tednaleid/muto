@@ -43,4 +43,30 @@ struct ToolRunnerTests {
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(ContinuousClock.now - started < .seconds(5))
     }
+
+    @Test("a program that prints nothing does not hold up another", .timeLimit(.minutes(1)))
+    func quietNeighbor() async throws {
+        let (shell, folder) = (shell, folder)
+        let quiet = Task { try await runTool(shell, ["-c", "exec sleep 8"], in: folder) }
+        try await Task.sleep(for: .milliseconds(200))
+        let started = ContinuousClock.now
+        try await runTool(shell, ["-c", "echo one; sleep 0.2; echo two"], in: folder)
+        #expect(ContinuousClock.now - started < .seconds(4))
+        quiet.cancel()
+        _ = await quiet.result
+    }
+
+    @Test("each line comes whole, the last one too when nothing ends it")
+    func lines() async throws {
+        let lines = Lines()
+        try await runTool(shell, ["-c", "printf 'caf\\303'; sleep 0.1; printf '\\251\\n\\ntwo\\rthree'"], in: folder) { lines.add($0) }
+        #expect(lines.all == ["caf\u{E9}", "two", "three"])
+    }
+}
+
+private final class Lines: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: [String] = []
+    var all: [String] { lock.withLock { kept } }
+    func add(_ line: String) { lock.withLock { kept.append(line) } }
 }

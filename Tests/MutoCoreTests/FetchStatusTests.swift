@@ -36,6 +36,7 @@ struct FetchStatusTests {
         ("ERROR: [youtube] abc: Sign in to confirm you\u{2019}re not a bot. Use --cookies", "Try again later"),
         ("ERROR: [youtube] abc: Private video. Sign in if you've been granted access", "is private"),
         ("ERROR: unable to download video data: HTTP Error 403: Forbidden", "refused"),
+        ("ERROR: fragment 2 not found, unable to continue", "Part of the video"),
         ("ERROR: [youtube] abc: Requested format is not available. Use --list-formats", "live stream"),
         ("ERROR: [youtube] abc: Unable to download API page: Failed to establish a new connection", "internet connection")
     ])
@@ -49,6 +50,7 @@ struct FetchStatusTests {
         let missing = "ERROR: [youtube] X64AVDWEu3g: Requested format is not available. Use --list-formats for a list of available formats"
         let other = "ERROR: [youtube] X64AVDWEu3g: Private video"
         #expect([refusal, missing, other].map(saysNotYet) == [true, false, false])
+        #expect(saysNotYet("ERROR: fragment 2 not found, unable to continue"))
         #expect([refusal, missing, other].map(saysFormatIsMissing) == [false, true, false])
     }
 }

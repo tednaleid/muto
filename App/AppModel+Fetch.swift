@@ -33,7 +33,7 @@ extension AppModel {
         projectFile = nil
         NSDocumentController.shared.noteNewRecentDocumentURL(fetched.video)
         recentFiles = NSDocumentController.shared.recentDocumentURLs
-        if let captions = fetched.captions { subtitleOffer = captions }
+        if Preferences.offersSubtitles, let captions = fetched.captions { subtitleOffer = captions }
     }
 
     /// Puts the insertion point in the field for a link, with the link in it that the user has copied, if any.

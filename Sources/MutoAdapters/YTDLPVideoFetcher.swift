@@ -43,8 +43,8 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         if let kept = Self.kept(videoID, upTo: size, in: folder) { return kept }
         let program = try await tool.ready { report(.gettingTool) }
         report(.lookingUp)
-        let scratch = files.temporaryDirectory.appendingPathComponent("muto-fetch-\(UUID().uuidString)")
-        try files.createDirectory(at: scratch, withIntermediateDirectories: true)
+        // On the disk the video will be kept on, so that it can be moved there whole.
+        let scratch = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
         defer { try? files.removeItem(at: scratch) }
 
         let picture = scratch.appendingPathComponent("picture.mp4")
@@ -52,7 +52,8 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         for look in 1...Self.looks {
             try await lookUp(videoID, in: scratch, with: program) { report(.title($0)) }
             do {
-                try await download(Self.pictureFormat(upTo: size), sortedBy: "res:\(size.rawValue)", to: picture, with: program) {
+                let (format, order) = Self.pictureChoice(upTo: size)
+                try await download(format, sortedBy: order, to: picture, with: program) {
                     report(.progress(Self.pictureShare * $0))
                 }
                 sound = try await downloadSound(to: scratch.appendingPathComponent("sound.m4a"), with: program) {
@@ -67,13 +68,15 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         let title = (try? String(contentsOf: scratch.appendingPathComponent("title.txt"), encoding: .utf8)) ?? ""
         let name = fetchedVideoName(title: title.components(separatedBy: .newlines).first ?? "", id: videoID, upTo: size)
         let video = folder.appendingPathComponent(name).appendingPathExtension("mp4")
-        // Joined beside where it will be kept and moved there whole, so that a fetch that is stopped leaves no half of a video.
+        // Joined elsewhere and moved whole, so that a fetch that is stopped leaves no half of a video.
         let joined = scratch.appendingPathComponent("joined.mp4")
         try await joinMedia(video: picture, audio: sound, into: joined)
+        try Task.checkCancellation()
         try files.moveItem(at: joined, to: video)
         var captions: URL?
-        let words = scratch.appendingPathComponent("video.en-orig.json3")
-        if files.fileExists(atPath: words.path) {
+        // Named for the language that is spoken in the video.
+        let words = try? files.contentsOfDirectory(at: scratch, includingPropertiesForKeys: nil).first { $0.lastPathComponent.hasSuffix("-orig.json3") }
+        if let words {
             let kept = folder.appendingPathComponent(name).appendingPathExtension("json3")
             try? files.moveItem(at: words, to: kept)
             captions = files.fileExists(atPath: kept.path) ? kept : nil
@@ -82,12 +85,14 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         return FetchedVideo(video: video, captions: captions)
     }
 
-    /// The kind of picture to ask for, as yt-dlp is told it. H.264 is what every Mac reads, but YouTube has it only up to 1080p.
-    /// Above that a Mac with a VP9 decoder takes VP9, which comes in an MP4 only as a stream of pieces.
-    private static func pictureFormat(upTo size: FetchSize) -> String {
-        let usual = "bv*[vcodec^=avc1][protocol=https]"
-        guard size.rawValue > FetchSize.p1080.rawValue, readsVP9 else { return usual }
-        return "bv*[vcodec^=vp09][protocol^=m3u8][dynamic_range=SDR][width>1080][height>1080]/" + usual
+    /// Which pictures to choose from and the order to prefer them in, as yt-dlp is told them.
+    /// H.264 is what every Mac reads, but YouTube has it only up to 1080p. Above that a Mac with a VP9 decoder takes VP9,
+    /// which comes in an MP4 only as a stream of pieces. At the same size H.264 is still preferred.
+    private static func pictureChoice(upTo size: FetchSize) -> (format: String, order: String) {
+        guard size.rawValue > FetchSize.p1080.rawValue, readsVP9 else {
+            return ("bv*[vcodec^=avc1][protocol=https]", "res:\(size.rawValue)")
+        }
+        return ("bv*[vcodec~='^(avc1|vp09)'][ext=mp4][dynamic_range=SDR]", "res:\(size.rawValue),vcodec:h264,fps,proto")
     }
 
     /// Looks the video up once, which leaves its title, its captions and the links to its files in `folder`.
@@ -95,7 +100,7 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         // Captions are a help and not the point: told to go on past errors, yt-dlp only warns when it cannot have them.
         try await runTool(program, [
             "--no-config", "--no-playlist", "--ignore-errors", "--force-overwrites", "--skip-download", "--write-info-json",
-            "--write-auto-subs", "--sub-langs", "en-orig", "--sub-format", "json3",
+            "--write-auto-subs", "--sub-langs", ".*-orig", "--sub-format", "json3",
             "-o", "video", "--print-to-file", "%(title)s", "title.txt",
             // Printing a value takes the place of doing the work, unless the work is asked for too.
             "--print", "\(fetchTitleWord) %(title)s", "--no-simulate", "https://www.youtube.com/watch?v=\(videoID)"
@@ -124,7 +129,8 @@ public struct YTDLPVideoFetcher: VideoFetcher {
             do {
                 try await runTool(program, [
                     "--no-config", "--load-info-json", "video.info.json", "--newline", "--progress-template", template,
-                    "--concurrent-fragments", "4", "-f", format, "-o", file.lastPathComponent
+                    // Left to itself, yt-dlp leaves out a piece it cannot get and says nothing.
+                    "--concurrent-fragments", "4", "--abort-on-unavailable-fragments", "-f", format, "-o", file.lastPathComponent
                 ] + (order.map { ["-S", $0] } ?? []), in: file.deletingLastPathComponent()) { line in
                     if let fraction = fetchFraction(fromProgressLine: line) { progress(fraction) }
                 }

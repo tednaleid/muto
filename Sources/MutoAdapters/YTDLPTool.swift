@@ -34,8 +34,10 @@ struct YTDLPTool: Sendable {
             if let kept { try? files.removeItem(at: kept) }
             return program(in: fresh)
         } catch {
+            // A download that is cancelled fails with an error of its own kind.
+            try Task.checkCancellation()
             // A copy that cannot be replaced may still work, so the fetch goes on with it.
-            guard let kept, !(error is CancellationError), !Task.isCancelled else { throw error }
+            guard let kept else { throw error }
             return program(in: kept)
         }
     }

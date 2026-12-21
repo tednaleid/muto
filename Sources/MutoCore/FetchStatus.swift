@@ -38,7 +38,10 @@ public struct FetchStatus: Equatable, Sendable {
 }
 
 /// Whether the fetching tool's error says the site refused to hand over a file, which it does while a link is too new to be used.
-public func saysNotYet(_ error: String) -> Bool { error.contains("HTTP Error 403") }
+/// Of a video that comes in pieces, the error says only that a piece was not to be had.
+public func saysNotYet(_ error: String) -> Bool { error.contains("HTTP Error 403") || error.contains(missingPiece) }
+
+private let missingPiece = "not found, unable to continue"
 
 /// Whether the fetching tool's error says the video has no file of the kind asked for, as a video without sound has no sound file.
 public func saysFormatIsMissing(_ error: String) -> Bool { error.contains("Requested format is not available") }
@@ -50,6 +53,7 @@ public func fetchProblem(fromToolError error: String) -> String {
         ("not a bot", "YouTube is asking this connection to sign in before it gives any video. Try again later."),
         ("Private video", "This video is private."),
         ("HTTP Error 403", "YouTube refused to hand over the video. Try again in a few minutes."),
+        (missingPiece, "Part of the video could not be fetched. Try again in a few minutes."),
         ("Requested format is not available", "This video has no picture that Muto can open. A live stream can be fetched once it has ended."),
         ("Unable to download", "YouTube could not be reached. Check the internet connection.")
     ]

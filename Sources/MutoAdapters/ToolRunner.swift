@@ -30,7 +30,7 @@ func runTool(_ tool: URL, _ arguments: [String], in folder: URL, eachLine: @esca
         if Task.isCancelled { process.terminate() }
         var last = ""
         var failure: String?
-        for try await line in pipe.fileHandleForReading.bytes.lines {
+        for await line in lines(from: pipe.fileHandleForReading) {
             last = line
             if line.hasPrefix("ERROR:") { failure = line }
             eachLine(line)
@@ -43,4 +43,36 @@ func runTool(_ tool: URL, _ arguments: [String], in folder: URL, eachLine: @esca
     } onCancel: {
         if process.isRunning { process.terminate() }
     }
+}
+
+/// The lines that arrive at `handle`, without the empty ones, until its other end is closed. A carriage return ends a line too.
+/// FileHandle's own lines are read one handle at a time in the whole process, so a program that prints nothing would hold up the others.
+private func lines(from handle: FileHandle) -> AsyncStream<String> {
+    AsyncStream { lines in
+        let partial = PartialLine()
+        handle.readabilityHandler = { handle in
+            let data = handle.availableData
+            for line in data.isEmpty ? partial.end() : partial.take(data) { lines.yield(line) }
+            if data.isEmpty { lines.finish() }
+        }
+        lines.onTermination = { _ in handle.readabilityHandler = nil }
+    }
+}
+
+/// What has arrived of a line whose end has not. Only a handle's readability handler uses it, which is called once at a time.
+private final class PartialLine: @unchecked Sendable {
+    private var bytes = Data()
+
+    /// The lines that `data` completes.
+    func take(_ data: Data) -> [String] {
+        bytes.append(data)
+        var parts = bytes.split(omittingEmptySubsequences: false) { $0 == UInt8(ascii: "\n") || $0 == UInt8(ascii: "\r") }
+        bytes = Data(parts.removeLast())
+        return parts.filter { !$0.isEmpty }.map(Self.text)
+    }
+
+    /// The line that was left without an end.
+    func end() -> [String] { bytes.isEmpty ? [] : [Self.text(bytes)] }
+
+    private static func text(_ bytes: Data) -> String { String(bytes: bytes, encoding: .utf8) ?? String(bytes: bytes, encoding: .isoLatin1) ?? "" }
 }

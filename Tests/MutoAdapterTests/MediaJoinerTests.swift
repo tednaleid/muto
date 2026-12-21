@@ -87,4 +87,32 @@ struct MediaJoinerTests {
         #expect(try await asset.loadTracks(withMediaType: .video).count == 1)
         #expect(try await asset.loadTracks(withMediaType: .audio).count == (withSound ? 1 : 0))
     }
+
+    @Test("a sound file that breaks off is an error, not a shorter video")
+    func brokenSound() async throws {
+        let folder = FileManager.default.temporaryDirectory
+        let picture = folder.appendingPathComponent("muto-\(UUID().uuidString).mp4")
+        let joined = folder.appendingPathComponent("muto-\(UUID().uuidString).mp4")
+        try await writeFragments().write(to: picture)
+        let sound = try writeSound(seconds: 20)
+        defer { for file in [picture, joined, sound] { try? FileManager.default.removeItem(at: file) } }
+        // The header comes first in the file, and still tells of the samples that are cut off.
+        let whole = try Data(contentsOf: sound)
+        try whole.prefix(whole.count / 2).write(to: sound)
+        await #expect(throws: (any Error).self) { try await joinMedia(video: picture, audio: sound, into: joined) }
+    }
+
+    @Test("a join whose task is cancelled ends as cancelled")
+    func cancelled() async throws {
+        let folder = FileManager.default.temporaryDirectory
+        let picture = folder.appendingPathComponent("muto-\(UUID().uuidString).mp4")
+        let joined = folder.appendingPathComponent("muto-\(UUID().uuidString).mp4")
+        try await writeFragments().write(to: picture)
+        defer { for file in [picture, joined] { try? FileManager.default.removeItem(at: file) } }
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            try await joinMedia(video: picture, audio: nil, into: joined)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
 }

@@ -374,9 +374,10 @@ extension AppModel {
     }
 
     func openReportingErrors(_ url: URL) {
-        if !Self.isSubtitles(url) { opening = url }
+        let takesWindow = !Self.isSubtitles(url)
+        if takesWindow { opening = url }
         openingTask = Task {
-            defer { opening = nil }
+            defer { if takesWindow { opening = nil } }
             do {
                 try await open(url)
             } catch is CancellationError {

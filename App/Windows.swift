@@ -55,9 +55,10 @@ final class Windows {
         if models.contains(where: { $0 === model }) { front = model }
     }
 
-    /// Lets go of a closed window's model, and stops what it was playing or encoding.
+    /// Lets go of a closed window's model, and stops what it was playing, fetching or encoding.
     func closed(_ model: AppModel) {
         model.setPlaying(false)
+        model.stopOpening()
         model.outputTask?.cancel()
         models.removeAll { $0 === model }
         // The window that takes its place in front may have said so already, or may say so next.
@@ -65,10 +66,11 @@ final class Windows {
     }
 
     /// Opens a file the user chose. A window that has the file comes to the front. Otherwise it opens in a window with nothing open,
-    /// the asking window first, or in a window made for it. Subtitles are added to the edit in the asking window, or the front one.
+    /// the asking window first, or in a window made for it. Subtitles are added to the edit in the asking window, or the front one,
+    /// unless something is still being opened there.
     func open(_ url: URL, from asker: AppModel? = nil) {
         let asker = asker.flatMap { asker in models.contains { $0 === asker } ? asker : nil }
-        if AppModel.isSubtitles(url), let target = asker ?? front {
+        if AppModel.isSubtitles(url), let target = asker ?? front, target.opening == nil {
             target.openReportingErrors(url)
             return
         }
@@ -78,6 +80,8 @@ final class Windows {
         }
         if let holder = models.first(where: { $0.holds(url) }) {
             bringForward(holder)
+            // An empty window that a link was given in has nothing left to do.
+            if !url.isFileURL, let asker, asker.isEmpty { asker.window?.close() }
         } else if let empty = emptyWindow(askedBy: asker) {
             empty.openReportingErrors(url)
             bringForward(empty)
