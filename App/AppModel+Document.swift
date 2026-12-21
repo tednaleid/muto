@@ -48,12 +48,13 @@ extension AppModel {
     /// Whether nothing is open in the window and nothing is being opened, so that a file may open here.
     var isEmpty: Bool { source == nil && opening == nil }
 
-    /// Whether `url` is the file open in the window, or the one being opened.
+    /// Whether `url` is the file open in the window, or the one being opened. A link's video is only held while its file is there.
     func holds(_ url: URL) -> Bool {
         guard url.isFileURL else {
             guard let id = youTubeVideoID(in: url.absoluteString) else { return false }
             if let opening, !opening.isFileURL { return youTubeVideoID(in: opening.absoluteString) == id }
-            return [source?.url, opening].compactMap { $0 }.contains { isFetchedVideo($0, id: id, upTo: Preferences.fetchSize) }
+            return [source?.url, opening].compactMap { $0 }
+                .contains { isFetchedVideo($0, id: id, upTo: Preferences.fetchSize) && FileManager.default.fileExists(atPath: $0.path) }
         }
         return [projectFile, source?.url, opening].compactMap { $0 }
             .contains { $0.isFileURL && $0.standardizedFileURL.path == url.standardizedFileURL.path }

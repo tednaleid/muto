@@ -66,6 +66,13 @@ public func isFetchedVideo(_ file: URL, id: String, upTo size: FetchSize) -> Boo
     file.lastPathComponent.hasSuffix(fetchedVideoMark(id: id, upTo: size) + ".mp4")
 }
 
+/// The id of the video that a file was fetched from, up to any size, as its name says. Nil for a file with any other name.
+public func fetchedVideoID(of file: URL) -> String? {
+    guard let mark = file.lastPathComponent.firstMatch(of: #/\[([A-Za-z0-9_-]{11})(?: up to [0-9A-Za-z]+)?\]\.mp4$/#) else { return nil }
+    let id = String(mark.1)
+    return FetchSize.allCases.contains { isFetchedVideo(file, id: id, upTo: $0) } ? id : nil
+}
+
 /// The word a progress line begins with. The fetching tool is told to print its progress as this word, the bytes it has,
 /// the total it knows and the total it estimates, with NA for a number it has not got.
 public let fetchProgressWord = "muto-progress"

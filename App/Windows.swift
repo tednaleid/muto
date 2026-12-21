@@ -67,8 +67,9 @@ final class Windows {
 
     /// Opens a file the user chose. A window that has the file comes to the front. Otherwise it opens in a window with nothing open,
     /// the asking window first, or in a window made for it. Subtitles are added to the edit in the asking window, or the front one,
-    /// unless something is still being opened there.
+    /// unless something is still being opened there. A fetched video whose file is gone is fetched again, up to the size now chosen.
     func open(_ url: URL, from asker: AppModel? = nil) {
+        let url = Self.linkToLostVideo(url) ?? url
         let asker = asker.flatMap { asker in models.contains { $0 === asker } ? asker : nil }
         if AppModel.isSubtitles(url), let target = asker ?? front, target.opening == nil {
             target.openReportingErrors(url)
@@ -89,6 +90,14 @@ final class Windows {
             waiting.append(url)
             openWindow?()
         }
+    }
+
+    /// The link to the video `file` was fetched from, when the file is not there any more. The system follows a recent file into the Trash,
+    /// where an app may not read it.
+    private static func linkToLostVideo(_ file: URL) -> URL? {
+        guard file.isFileURL, let id = fetchedVideoID(of: file) else { return nil }
+        let isThere = FileManager.default.fileExists(atPath: file.path) && !file.pathComponents.contains(".Trash")
+        return isThere ? nil : youTubeLink(toVideo: id)
     }
 
     /// A window of an app that is not active does not say that it came to the front, so it is taken as the front one here.

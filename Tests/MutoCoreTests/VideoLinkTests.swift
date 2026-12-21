@@ -76,4 +76,12 @@ struct VideoLinkTests {
         let file = URL(fileURLWithPath: "/Movies/Muto/Why [X64AVDWEu3g up to 1080p].mp4")
         #expect(FetchSize.allCases.filter { isFetchedVideo(file, id: "X64AVDWEu3g", upTo: $0) } == [.p1080])
     }
+
+    @Test("a fetched video's file tells which video it is, whatever size it was fetched up to", arguments: [
+        ("Why [X64AVDWEu3g].mp4", "X64AVDWEu3g"), ("Why [not] [X64AVDWEu3g up to 4K].mp4", "X64AVDWEu3g"), ("[X64AVDWEu3g].mp4", "X64AVDWEu3g"),
+        ("Why [X64AVDWEu3g up to 5K].mp4", nil), ("Why [X64AVDWEu3g].json3", nil), ("Why [X64AVDWEu3g] cut.mp4", nil), ("talk.mp4", nil)
+    ])
+    func idOfFile(name: String, id: String?) {
+        #expect(fetchedVideoID(of: URL(fileURLWithPath: "/Movies/Muto/" + name)) == id)
+    }
 }
