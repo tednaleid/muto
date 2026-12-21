@@ -110,6 +110,26 @@ struct AVFoundationSourceKindsTests {
         #expect(seconds < 5.9)
     }
 
+    @Test("a video whose frame times are rounded gives each of its frames once")
+    func roundedTimes() async throws {
+        // 29.97 frames a second in 600ths of a second. From the 25th frame on, times are rounded up, past the time that the rate gives.
+        let frames = try (0..<50).map { index in
+            let gray = UInt8(index * 5)
+            return (pixels: try pixelBuffer(width: 64, height: 48) { _, _ in [gray, gray, gray] },
+                    start: CMTime(value: CMTimeValue((Double(index) * 20.02).rounded()), timescale: 600))
+        }
+        let url = try await VideoFixture().write(frames, end: CMTime(value: 1001, timescale: 600))
+        defer { try? FileManager.default.removeItem(at: url) }
+        let renderer = try await AVFoundationFrameRenderer(url: url)
+        let (size, reader) = (PixelSize(width: 64, height: 48), renderer.makeSequentialReader())
+        for index in 25..<50 {
+            let time = Double(index) * 1001 / 30000
+            let whole = try await renderer.frame(at: Time(seconds: time + 0.015), size: size)
+            #expect(try await renderer.frame(at: Time(seconds: time), size: size) == whole, "renderer, frame \(index)")
+            #expect(pixel(try await reader.frame(at: Time(seconds: time), size: size), x: 0.5, y: 0.5)[0].distance(to: pixel(whole, x: 0.5, y: 0.5)[0]).magnitude <= 2, "reader, frame \(index)")
+        }
+    }
+
     @Test("a video recorded on its side has the size and the frames of the picture as a player shows it")
     func rotated() async throws {
         // The left half is red and the right half blue before the quarter turn.

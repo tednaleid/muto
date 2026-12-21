@@ -29,8 +29,6 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
     /// A new start begins this long before the time asked for, so that the frame on show at that time is read.
     /// When that frame turns out to begin earlier still, the start is made again with each longer lead-in in turn.
     private static let leadIns = [0.05, 0.5, 5]
-    /// The frame renderer rounds a time to this fraction of a second, so a time this close to a frame's start shows that frame.
-    private static let timeTolerance = 1.0 / 120_000
 
     init(asset: AVURLAsset, latestTime: Double) {
         self.asset = asset
@@ -38,11 +36,11 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
     }
 
     func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
-        let time = min(max(sourceTime.seconds, 0), latestTime)
+        let time = min(max(sourceTime.seconds, 0) + AVFoundationFrameRenderer.startTolerance, latestTime)
         if size != readingSize || needsNewStart(for: time) {
             try await start(at: time, size: size)
         }
-        while let following = next, following.time <= time + Self.timeTolerance {
+        while let following = next, following.time <= time {
             current = following
             next = try readSample()
         }
@@ -60,7 +58,7 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
             let from = max(0, time - leadIn)
             try await start(from: from, size: size)
             // A first frame that begins after the time means the frame on show then was not read.
-            if from == 0 || (next.map { $0.time <= time + Self.timeTolerance } ?? false) { return }
+            if from == 0 || (next.map { $0.time <= time } ?? false) { return }
         }
         try await start(from: 0, size: size)
     }

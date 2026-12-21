@@ -70,6 +70,10 @@ public struct AVFoundationFrameRenderer: FrameRenderer {
         return abs(exact - nominal) < nominal * 0.000_01 ? exact : nominal
     }
 
+    /// A time this soon before a frame's start shows that frame. Many files round their frames' times, to a 600th or a 1000th of a second,
+    /// and a frame whose time was rounded up would be missed at the time its rate gives, and the frame before it shown twice.
+    static let startTolerance = 0.002
+
     public func frame(at sourceTime: Time, size: PixelSize) async throws -> PixelBuffer {
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
@@ -79,7 +83,7 @@ public struct AVFoundationFrameRenderer: FrameRenderer {
         generator.dynamicRangePolicy = .forceSDR
         // The last frame is displayed up to the end, but no frame starts at the end itself.
         let latest = max(0, info.duration.seconds - Self.endMargin)
-        let time = CMTime(seconds: min(max(sourceTime.seconds, 0), latest), preferredTimescale: 60000)
+        let time = CMTime(seconds: min(max(sourceTime.seconds, 0) + Self.startTolerance, latest), preferredTimescale: 60000)
         let image = try await generator.image(at: time).image
         return try PixelBuffer(drawing: image, size: size)
     }

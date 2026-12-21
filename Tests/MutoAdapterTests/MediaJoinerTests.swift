@@ -17,8 +17,8 @@ private final class Segments: NSObject, AVAssetWriterDelegate, @unchecked Sendab
     }
 }
 
-/// Two seconds of picture at 10 fps, in fragments.
-private func writeFragments() async throws -> Data {
+/// Twenty frames of picture in fragments, each `frame` long: two seconds of it unless told otherwise.
+private func writeFragments(frame length: CMTime = CMTime(value: 60, timescale: 600)) async throws -> Data {
     let writer = AVAssetWriter(contentType: .mpeg4Movie)
     writer.outputFileTypeProfile = .mpeg4AppleHLS
     writer.preferredOutputSegmentInterval = CMTime(seconds: 1, preferredTimescale: 600)
@@ -26,7 +26,7 @@ private func writeFragments() async throws -> Data {
     let segments = Segments()
     writer.delegate = segments
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 48])
-    input.mediaTimeScale = 600
+    input.mediaTimeScale = length.timescale
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
     writer.add(input)
     try #require(writer.startWriting())
@@ -35,10 +35,10 @@ private func writeFragments() async throws -> Data {
         var made: CVPixelBuffer?
         CVPixelBufferCreate(nil, 64, 48, kCVPixelFormatType_32BGRA, nil, &made)
         while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
-        adaptor.append(try #require(made), withPresentationTime: CMTime(value: CMTimeValue(frame * 60), timescale: 600))
+        adaptor.append(try #require(made), withPresentationTime: CMTimeMultiply(length, multiplier: Int32(frame)))
     }
     input.markAsFinished()
-    writer.endSession(atSourceTime: CMTime(seconds: 2, preferredTimescale: 600))
+    writer.endSession(atSourceTime: CMTimeMultiply(length, multiplier: 20))
     await writer.finishWriting()
     return segments.data
 }
@@ -56,6 +56,20 @@ private func claim(seconds: Int, in file: Data) throws -> Data {
         file.replaceSubrange(timescale + 4..<timescale + 8, with: duration)
     }
     return file
+}
+
+private func frameTimes(of file: URL) async throws -> [CMTime] {
+    let asset = AVURLAsset(url: file)
+    let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+    let reader = try AVAssetReader(asset: asset)
+    let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+    reader.add(output)
+    try #require(reader.startReading())
+    var times: [CMTime] = []
+    while let sample = output.copyNextSampleBuffer() {
+        if CMSampleBufferGetNumSamples(sample) > 0 { times.append(sample.presentationTimeStamp) }
+    }
+    return times.sorted()
 }
 
 private func writeSound(seconds: Int) throws -> URL {
@@ -86,6 +100,21 @@ struct MediaJoinerTests {
         #expect(abs(try await asset.load(.duration).seconds - 2) < 0.1)
         #expect(try await asset.loadTracks(withMediaType: .video).count == 1)
         #expect(try await asset.loadTracks(withMediaType: .audio).count == (withSound ? 1 : 0))
+    }
+
+    @Test("each frame keeps its exact time, at a rate that is no whole number")
+    func exactTimes() async throws {
+        let folder = FileManager.default.temporaryDirectory
+        let picture = folder.appendingPathComponent("muto-\(UUID().uuidString).mp4")
+        let joined = folder.appendingPathComponent("muto-\(UUID().uuidString).mp4")
+        defer { for file in [picture, joined] { try? FileManager.default.removeItem(at: file) } }
+        let length = CMTime(value: 1001, timescale: 30000)
+        try await writeFragments(frame: length).write(to: picture)
+        try await joinMedia(video: picture, audio: nil, into: joined)
+
+        let times = try await frameTimes(of: joined)
+        #expect(times.count == 20)
+        #expect(zip(times.dropFirst(), times).allSatisfy { $0 - $1 == length })
     }
 
     @Test("a sound file that breaks off is an error, not a shorter video")

@@ -53,14 +53,18 @@ private func startCopy(of type: AVMediaType, from url: URL) async throws -> Trac
         if type == .video { throw MediaJoinError(description: "\(url.lastPathComponent) has no picture") }
         return nil
     }
-    let format = try await track.load(.formatDescriptions).first
+    let (formats, timescale) = try await track.load(.formatDescriptions, .naturalTimeScale)
     let reader = try AVAssetReader(asset: asset)
     let samples = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
     reader.add(samples)
     guard reader.startReading() else {
         throw MediaJoinError(description: "\(url.lastPathComponent) could not be read: \(reader.error?.localizedDescription ?? "no reason given")")
     }
-    return TrackCopy(reader: reader, output: samples, input: AVAssetWriterInput(mediaType: type, outputSettings: nil, sourceFormatHint: format))
+    let input = AVAssetWriterInput(mediaType: type, outputSettings: nil, sourceFormatHint: formats.first)
+    // Left to itself the writer rounds the frames' times to a 600th of a second. At 29.97 frames a second that makes their lengths uneven,
+    // and an output sampled from them shows some frames twice and leaves others out.
+    if type == .video { input.mediaTimeScale = timescale }
+    return TrackCopy(reader: reader, output: samples, input: input)
 }
 
 /// Hands a track's samples to the writer as it asks for them, until the track has no more or the writer refuses one.
