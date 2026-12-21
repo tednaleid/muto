@@ -26,14 +26,15 @@ final class PlaybackRun: NSObject {
     /// The size to read frames at, which follows the window.
     var size: () -> PixelSize? = { nil }
     /// Puts a frame on show. The time is the source time of the frame shown before it, or nil where playback starts afresh.
-    var show: (PlannedFrame, CGImage, Time?) -> Void = { _, _, _ in }
+    var show: (PlannedFrame, PreviewFrame, Time?) -> Void = { _, _, _ in }
     /// The frame to carry on from when the playhead has been moved since playback last put it somewhere.
     var movedTo: () -> Int? = { nil }
     var ended: () -> Void = {}
     private(set) var statistics = PlaybackStatistics()
 
     private var link: CADisplayLink?
-    /// The frame playback is counted from, and the screen's time at which it came on.
+    /// The frame playback is counted from, and the screen's time at which it came on. There is no time until that frame has been read:
+    /// the first one takes longer than those after it, which would all be late if they were counted from before it.
     private var first: Int
     private var origin: Double?
     /// The frame due at the last refresh, and the frame on show.
@@ -43,7 +44,7 @@ final class PlaybackRun: NSObject {
     private var shownAt = 0.0
     private var refreshedAt = 0.0
     /// A frame read ahead of its time, and the frame being read.
-    private var ready: (index: Int, image: CGImage)?
+    private var ready: (index: Int, image: PreviewFrame)?
     private var reading: Int?
 
     init(plan: RenderPlan, from first: Int, rate: Double = 1, reader: any SequentialFrameReader, readsOutputTime: Bool = false) {
@@ -70,14 +71,17 @@ final class PlaybackRun: NSObject {
         if let moved = movedTo() {
             first = moved
             origin = nil
+            wanted = nil
             shown = nil
             ready = nil
         }
         let interval = link.targetTimestamp - link.timestamp
         statistics.refreshRate = interval > 0 ? 1 / interval : 0
         refreshedAt = link.targetTimestamp
-        let began = origin ?? link.targetTimestamp
-        origin = began
+        guard let began = origin else {
+            if reading == nil { read(first) }
+            return
+        }
         // A frame due between two refreshes goes on at the nearer one, so that frames of one length are not
         // shown for different numbers of refreshes by times that fall a hair to either side of a refresh.
         let elapsed = link.targetTimestamp - began + interval / 2
@@ -99,10 +103,17 @@ final class PlaybackRun: NSObject {
         reading = index
         let time = readsOutputTime ? schedule.start(of: index) : plan.frames[index].sourceTime
         Task {
-            let image = try? await reader.frame(at: time, size: size).makeCGImage()
+            let image = try? await PreviewFrame.of(reader.frame(at: time, size: size))
             guard link != nil else { return }
             reading = nil
+            let isFirst = origin == nil
+            // A first frame that cannot be read is passed over like any other.
+            if index == first, isFirst { origin = refreshedAt }
             guard let image else { return }
+            if isFirst {
+                present(index, image)
+                return
+            }
             // A frame whose refresh has passed goes on show as soon as it is read.
             if wanted != shown {
                 statistics.lateFrames += 1
@@ -113,7 +124,7 @@ final class PlaybackRun: NSObject {
         }
     }
 
-    private func present(_ index: Int, _ image: CGImage) {
+    private func present(_ index: Int, _ image: PreviewFrame) {
         if shown != nil, statistics.refreshRate > 0 {
             let refreshes = Int(((refreshedAt - shownAt) * statistics.refreshRate).rounded())
             statistics.framesHeldForRefreshes[refreshes, default: 0] += 1

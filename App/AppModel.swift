@@ -21,7 +21,7 @@ final class AppModel {
     }
 
     private(set) var source: OpenSource?
-    private(set) var previewImage: CGImage?
+    private(set) var previewFrame: PreviewFrame?
     /// How many times the output's own speed playback runs at: negative when it plays backward, and 0 when nothing plays.
     private(set) var playbackRate = 0.0
     var isPlaying: Bool { playbackRate != 0 }
@@ -247,10 +247,10 @@ final class AppModel {
             } else {
                 try? await renderer.frame(at: time, size: size)
             }
-            let image = try? frame?.makeCGImage()
+            let shown = if let frame { try? await PreviewFrame.of(frame) } else { PreviewFrame?.none }
             // Playback that began while this frame was rendered has shown later ones.
-            if let image, self.source?.url == source.url, !isPlaying {
-                previewImage = image
+            if let shown, self.source?.url == source.url, !isPlaying {
+                previewFrame = shown
             }
             isRenderingPreview = false
             if previewIsStale {
@@ -302,9 +302,9 @@ final class AppModel {
         let renderer: any FrameRenderer = gif?.renderer ?? previewRenderer(of: source)
         // Where playback last put the playhead. A playhead somewhere else was moved by the user.
         var placed = editor.playhead
-        let show: (PlannedFrame, CGImage, Time?) -> Void = { [weak self] frame, image, previous in
+        let show: (PlannedFrame, PreviewFrame, Time?) -> Void = { [weak self] frame, shown, previous in
             guard let self else { return }
-            previewImage = image
+            previewFrame = shown
             editor.setPlayhead(frame.sourceTime)
             placed = editor.playhead
             cueSound(after: previous, at: frame.sourceTime)
@@ -364,7 +364,7 @@ extension AppModel {
         source = OpenSource(url: url, renderer: renderer, editor: editor, thumbnails: ThumbnailStore(renderer: renderer), sound: sound)
         errorMessage = nil
         keptProject = project
-        previewImage = nil
+        previewFrame = nil
         fittedSize = nil
         outputMeasure.reset()
         outputMeasure.onEncoded = { [weak self] in self?.updateGIFOutput() }

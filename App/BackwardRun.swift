@@ -17,7 +17,7 @@ final class BackwardRun {
     private var task: Task<Void, Never>?
     /// The size to render frames at, which follows the window.
     var size: () -> PixelSize? = { nil }
-    var show: (PlannedFrame, CGImage) -> Void = { _, _ in }
+    var show: (PlannedFrame, PreviewFrame) -> Void = { _, _ in }
     /// The frame to carry on from when the playhead has been moved since playback last put it somewhere.
     var movedTo: () -> Int? = { nil }
     var ended: () -> Void = {}
@@ -70,9 +70,9 @@ final class BackwardRun {
         }
     }
 
-    private func image(of index: Int) async -> CGImage? {
+    private func image(of index: Int) async -> PreviewFrame? {
         guard let size = size() else { return nil }
         let time = readsOutputTime ? schedule.start(of: index) : plan.frames[index].sourceTime
-        return try? await renderer.frame(at: time, size: size).makeCGImage()
+        return try? await PreviewFrame.of(renderer.frame(at: time, size: size))
     }
 }

@@ -44,7 +44,7 @@ struct SettingsPanel: View {
     /// and a button that copies the GIF.
     private var footer: some View {
         HStack(spacing: 10) {
-            if let image = model.previewImage {
+            if let image = model.previewFrame?.image {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .scaledToFit()

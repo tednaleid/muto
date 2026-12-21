@@ -67,13 +67,12 @@ struct ContentView: View {
     private var preview: some View {
         ZStack {
             Color.black
-            if let image = model.previewImage, let size = model.previewedSize {
+            if let frame = model.previewFrame, let size = model.previewedSize {
                 // The image is sized from the room the preview is given. Sized from a stored measurement,
                 // it would hold the preview at that size and the window could not be made smaller.
                 GeometryReader { geometry in
                     let shown = model.previewRect(of: size, in: geometry.size)
-                    Image(decorative: image, scale: 1)
-                        .resizable()
+                    PreviewFrameView(frame: frame)
                         .frame(width: shown.width, height: shown.height)
                         .position(x: shown.midX, y: shown.midY)
                 }
