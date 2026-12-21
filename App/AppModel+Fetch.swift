@@ -17,13 +17,17 @@ extension AppModel {
     func openFetched(_ link: URL) async throws {
         guard let id = youTubeVideoID(in: link.absoluteString) else { throw NotAVideoLink(text: link.absoluteString) }
         fetchProgress = 0
-        defer { fetchProgress = nil }
-        let fetched = try await Self.fetcher.fetch(videoID: id, into: defaultFetchFolder()) { fraction in
+        defer { (fetchProgress, fetchTitle) = (nil, nil) }
+        let fetched = try await Self.fetcher.fetch(videoID: id, into: defaultFetchFolder(), titled: { title in
             Task { @MainActor [weak self] in
                 // A report that arrives after the fetch has ended says nothing.
+                if self?.fetchProgress != nil { self?.fetchTitle = title }
+            }
+        }, progress: { fraction in
+            Task { @MainActor [weak self] in
                 if self?.fetchProgress != nil { self?.fetchProgress = fraction }
             }
-        }
+        })
         try await open(fetched.video, editing: Preferences.newProject)
         projectFile = nil
         NSDocumentController.shared.noteNewRecentDocumentURL(fetched.video)

@@ -1,5 +1,5 @@
 // ABOUTME: Reads a YouTube video's id out of a link or a bare id, and names the files a fetched video is kept in.
-// ABOUTME: Also reads how far a fetch has got from a line of the fetching tool's output.
+// ABOUTME: Also reads the video's title, and how far a fetch has got, from the lines the fetching tool prints.
 
 import Foundation
 
@@ -54,4 +54,14 @@ public func fetchFraction(fromProgressLine line: String) -> Double? {
     guard words.count == 4, words[0] == fetchProgressWord, let got = Double(words[1]),
           let total = Double(words[2]) ?? Double(words[3]), total > 0 else { return nil }
     return min(max(got / total, 0), 1)
+}
+
+/// The word the title line begins with. The fetching tool is told to print the video's title after it, before it fetches the video.
+public let fetchTitleWord = "muto-title"
+
+/// The video's title, as the title line says. Nil for any other line, and for a title with nothing in it.
+public func fetchedTitle(fromLine line: String) -> String? {
+    guard line.hasPrefix(fetchTitleWord + " ") else { return nil }
+    let title = line.dropFirst(fetchTitleWord.count + 1).trimmingCharacters(in: .whitespaces)
+    return title.isEmpty ? nil : title
 }

@@ -19,8 +19,11 @@ struct EmptyWindow: View {
                 .frame(maxWidth: Self.iconSize, maxHeight: Self.iconSize)
                 .accessibilityHidden(true)
             if let progress = model.fetchProgress {
-                Text("Fetching the video")
+                Text(model.fetchTitle.map { "Fetching \u{201C}\($0)\u{201D}" } ?? "Finding the video")
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .frame(maxWidth: 480)
                 ProgressView(value: progress)
                     .frame(width: 220)
                 Button("Cancel") { model.stopOpening() }

@@ -96,7 +96,7 @@ final class Windows {
         let alert = NSAlert()
         alert.messageText = "Open a YouTube video"
         alert.informativeText = "Paste a link to the video, or its id. The video is fetched into \(defaultFetchFolder().path) and opened."
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
+        let field = LinkField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
         field.placeholderString = "https://www.youtube.com/watch?v=\u{2026}"
         if let copied = NSPasteboard.general.string(forType: .string), youTubeVideoID(in: copied) != nil {
             field.stringValue = copied.trimmingCharacters(in: .whitespacesAndNewlines)

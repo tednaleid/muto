@@ -20,9 +20,11 @@ struct Fetch: AsyncParsableCommand {
             throw ValidationError("\(link) is not a link to a YouTube video or a video's id.")
         }
         let into = folder.map { URL(fileURLWithPath: $0) } ?? defaultFetchFolder()
-        let fetched = try await YTDLPVideoFetcher().fetch(videoID: id, into: into) { fraction in
+        let fetched = try await YTDLPVideoFetcher().fetch(videoID: id, into: into, titled: { title in
+            FileHandle.standardError.write(Data("\(title)\n".utf8))
+        }, progress: { fraction in
             FileHandle.standardError.write(Data("\rFetching \(Int(fraction * 100))%".utf8))
-        }
+        })
         FileHandle.standardError.write(Data("\n".utf8))
         print(fetched.video.path)
         if let captions = fetched.captions { print(captions.path) }

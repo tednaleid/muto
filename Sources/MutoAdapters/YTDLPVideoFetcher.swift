@@ -28,7 +28,9 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         tool = (toolFolder ?? support.appendingPathComponent("Muto")).appendingPathComponent("yt-dlp")
     }
 
-    public func fetch(videoID: String, into folder: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> FetchedVideo {
+    public func fetch(
+        videoID: String, into folder: URL, titled: @escaping @Sendable (String) -> Void, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> FetchedVideo {
         let files = FileManager.default
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         if let kept = Self.kept(videoID, in: folder) { return kept }
@@ -44,15 +46,20 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         let template = "download:\(fetchProgressWord) %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s"
         let download = [
             "--no-config", "--no-playlist", "--newline", "--progress-template", template, "-f", formats,
-            "-o", "%(format_id)s.%(ext)s", "--print-to-file", "%(title)s", "title.txt", link
+            "-o", "%(format_id)s.%(ext)s", "--print-to-file", "%(title)s", "title.txt",
+            // Printing a value silences the rest of the output, progress included, unless that is asked for too.
+            "--print", "before_dl:\(fetchTitleWord) %(title)s", "--no-quiet", "--progress", link
         ]
+        let read: @Sendable (String) -> Void = { line in
+            if let title = fetchedTitle(fromLine: line) { titled(title) } else { stages.read(line) }
+        }
         do {
-            try await runTool(tool, download, in: scratch) { stages.read($0) }
+            try await runTool(tool, download, in: scratch, eachLine: read)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             // YouTube now and then refuses the video's data to a request it has just answered, and gives it to the next.
-            try await runTool(tool, download, in: scratch) { stages.read($0) }
+            try await runTool(tool, download, in: scratch, eachLine: read)
         }
         // Captions are a help and not the point: a video without them, or a refusal to hand them over, leaves the video fetched.
         try? await runTool(tool, [

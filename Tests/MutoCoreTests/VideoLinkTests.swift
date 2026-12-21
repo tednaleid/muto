@@ -52,4 +52,12 @@ struct VideoLinkTests {
         #expect(fetchFraction(fromProgressLine: "muto-progress 50 NA NA") == nil)
         #expect(fetchFraction(fromProgressLine: "[download] Destination: video.mp4") == nil)
     }
+
+    @Test("the video's title is read whole from the tool's title line, and from no other line")
+    func title() {
+        #expect(fetchedTitle(fromLine: "muto-title Dirge of Morkai | Part 2  (HD)") == "Dirge of Morkai | Part 2  (HD)")
+        #expect(fetchedTitle(fromLine: "muto-title ") == nil)
+        #expect(fetchedTitle(fromLine: "muto-titles") == nil)
+        #expect(fetchedTitle(fromLine: "[info] muto-title Dirge") == nil)
+    }
 }
