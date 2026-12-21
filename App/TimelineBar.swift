@@ -61,7 +61,7 @@ struct TimelineBar: NSViewRepresentable {
         view.tool = model.tool
         view.thumbnails = model.source?.thumbnails
         view.aspectRatio = info.map { Double($0.pixelSize.width) / Double(max($0.pixelSize.height, 1)) } ?? 1
-        view.frameRate = info.map { $0.nominalFrameRate > 0 ? $0.nominalFrameRate : 25 } ?? 25
+        view.magnified = model.magnifier.magnified
         view.thumbnails?.onLoad = { [weak view] in view?.needsDisplay = true }
         view.needsDisplay = true
         view.window?.invalidateCursorRects(for: view)
@@ -86,33 +86,25 @@ final class TimelineBarView: NSView {
     var thumbnails: ThumbnailStore?
     /// Width over height of a source frame.
     var aspectRatio = 1.0
-    /// Source frames per second.
-    var frameRate = 25.0
+    /// Given so that the view is drawn again when it changes; the layout is always the magnifier's.
+    var magnified: TimelineLayout?
 
     private var drag: Drag?
     private var lastDragX = 0.0
-    /// The magnified layout shown while an edge drag has paused. Its segments are those at the time of the pause.
-    private var magnified: TimelineLayout?
 
-    private static let inset = 12.0
+    private static let inset = TimelineMagnifier.inset
     private static let rulerHeight = 16.0
     private static let tickSpacing = 64.0
     private static let grabberWidth = 9.0
     private static let frameWidth = 2.5
     /// The frame of the selected segment or cut.
     static let selectionColor = NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: 1)
-    private static let pauseBeforeMagnifying = 0.5
-    /// The width of one source frame in the magnified timeline.
-    private static let magnifiedFrameWidth = 8.0
 
     override var isFlipped: Bool { true }
 
     private var layout: TimelineLayout {
-        if var magnified {
-            magnified.segments = segments
-            return magnified
-        }
-        return TimelineLayout.fitting(segments, duration: duration, width: bounds.width, inset: Self.inset)
+        model?.magnifier.layout(segments, duration: duration, width: bounds.width)
+            ?? .fitting(segments, duration: duration, width: bounds.width, inset: Self.inset)
     }
 
     /// The filmstrip's rectangle, below the ruler.
@@ -147,8 +139,7 @@ final class TimelineBarView: NSView {
         }
         NSGraphicsContext.restoreGraphicsState()
 
-        NSColor.systemRed.setFill()
-        NSRect(x: layout.x(for: playhead) - 1, y: 0, width: 2, height: bounds.height).fill()
+        drawPlayhead(playhead, layout)
     }
 
     private func drawThumbnails(_ layout: TimelineLayout) {
@@ -307,38 +298,41 @@ final class TimelineBarView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(magnifyAroundDraggedEdge), object: nil)
+        model?.magnifier.dragEnded()
         if case .edge = drag { model?.endGesture() }
         drag = nil
-        magnified = nil
         needsDisplay = true
         window?.invalidateCursorRects(for: self)
     }
 
-    /// Starts the wait again; when the pointer has held still for the whole of it, the timeline is magnified.
+    /// Magnifies the timeline around the dragged edge once the pointer has held still.
     private func magnifyAfterPause() {
-        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(magnifyAroundDraggedEdge), object: nil)
-        guard magnified == nil else { return }
-        // The pointer is tracked in a run loop mode of its own, so the default mode would not fire until release.
-        perform(#selector(magnifyAroundDraggedEdge), with: nil, afterDelay: Self.pauseBeforeMagnifying, inModes: [.common])
-    }
-
-    /// Magnifies the timeline around the dragged edge, which stays where it is drawn.
-    @objc private func magnifyAroundDraggedEdge() {
-        guard case .edge(let segment, let edge, _, _) = drag, segments.indices.contains(segment) else { return }
-        let layout = self.layout
-        let scale = Self.magnifiedFrameWidth * frameRate
-        guard scale > layout.pointsPerSecond else { return }
-        let time = edge == .start ? segments[segment].start : segments[segment].end
-        magnified = layout.zoomed(to: scale, keeping: time, atX: layout.x(for: time))
-        drag = .edge(segment: segment, edge, from: time, downX: lastDragX)
-        needsDisplay = true
+        guard let model, case .edge(let segment, let edge, _, _) = drag else { return }
+        model.magnifier.magnifyAfterPause(frameRate: model.sourceFrameRate) { [unowned self] in
+            layout
+        } edge: {
+            model.segments[safe: segment].map { edge == .start ? $0.start : $0.end }
+        } then: { [weak self] time in
+            guard let self else { return }
+            drag = .edge(segment: segment, edge, from: time, downX: lastDragX)
+            needsDisplay = true
+        }
     }
 
     /// Puts the playhead on the dragged edge, so the preview shows the frame the edge is on.
     private func showEdge(_ edge: TimelineLayout.Edge, ofSegment index: Int) {
         guard let segment = model?.segments[safe: index] else { return }
         model?.perform(.setPlayhead(edge == .start ? segment.start : segment.end))
+    }
+}
+
+extension NSView {
+    /// The playhead over a track, unless the track is magnified around a part of the source it is not in.
+    func drawPlayhead(_ time: Time, _ layout: TimelineLayout) {
+        let line = NSRect(x: layout.x(for: time) - 1, y: 0, width: 2, height: bounds.height)
+        guard bounds.intersects(line) else { return }
+        NSColor.systemRed.setFill()
+        line.fill()
     }
 }
 

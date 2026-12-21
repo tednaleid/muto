@@ -20,39 +20,24 @@ struct ZoomTrack: NSViewRepresentable {
         view.segments = model.segments
         view.duration = model.duration
         view.playhead = model.playhead
+        view.magnified = model.magnifier.magnified
         view.needsDisplay = true
         view.window?.invalidateCursorRects(for: view)
     }
 }
 
 final class ZoomTrackView: NSView {
-    private enum Part {
-        case start
-        case body
-        case end
-    }
-
-    /// The region being dragged, the part of it held, and that part's time when the pointer was at `downX`.
-    private struct Drag {
-        let index: Int
-        let part: Part
-        let from: Time
-        let downX: Double
-    }
-
     weak var model: AppModel?
     var regions: [ZoomRegion] = []
     var selected: Int?
     var segments: [TimeRange] = []
     var duration: Time = .zero
     var playhead: Time = .zero
+    /// Given so that the view is drawn again when it changes; the layout is always the magnifier's.
+    var magnified: TimelineLayout?
 
-    private var drag: Drag?
+    private var drag: BarDrag?
 
-    /// The same as the timeline's, so that a time is at the same place in both.
-    private static let inset = 12.0
-    /// How near an end of a bar the pointer takes hold of that end.
-    private static let endReach = 5.0
     /// The narrowest bar that shows its region's scale.
     private static let narrowestLabeled = 16.0
     private static let barColor = NSColor(srgbRed: 0.16, green: 0.42, blue: 0.62, alpha: 1)
@@ -60,21 +45,27 @@ final class ZoomTrackView: NSView {
     override var isFlipped: Bool { true }
 
     private var layout: TimelineLayout {
-        TimelineLayout.fitting(segments, duration: duration, width: bounds.width, inset: Self.inset)
+        model?.magnifier.layout(segments, duration: duration, width: bounds.width)
+            ?? .fitting(segments, duration: duration, width: bounds.width, inset: TimelineMagnifier.inset)
     }
 
-    private func bar(of region: ZoomRegion, _ layout: TimelineLayout) -> NSRect {
-        let span = layout.span(of: region.range)
-        return NSRect(x: span.lowerBound, y: 2, width: max(span.upperBound - span.lowerBound, 3), height: bounds.height - 4)
+    private var bars: TrackBars { TrackBars(regions.map(\.range), layout: layout) }
+
+    private func rect(of span: ClosedRange<Double>) -> NSRect {
+        NSRect(x: span.lowerBound, y: 2, width: span.upperBound - span.lowerBound, height: bounds.height - 4)
     }
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor(white: 0.16, alpha: 1).setFill()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: Self.inset, dy: 0), xRadius: 5, yRadius: 5).fill()
+        let track = NSBezierPath(roundedRect: bounds.insetBy(dx: TimelineMagnifier.inset, dy: 0), xRadius: 5, yRadius: 5)
+        track.fill()
         guard !segments.isEmpty else { return }
-        let layout = self.layout
+        let (layout, bars) = (self.layout, self.bars)
+        NSGraphicsContext.saveGraphicsState()
+        // A magnified bar can reach past the track.
+        if magnified != nil { track.addClip() }
         for (index, region) in regions.enumerated() {
-            let bar = bar(of: region, layout).insetBy(dx: 0.5, dy: 0.5)
+            let bar = rect(of: bars.span(of: index)).insetBy(dx: 0.5, dy: 0.5)
             let path = NSBezierPath(roundedRect: bar, xRadius: 4, yRadius: 4)
             Self.barColor.setFill()
             path.fill()
@@ -91,38 +82,23 @@ final class ZoomTrackView: NSView {
             ])
             NSGraphicsContext.restoreGraphicsState()
         }
-        NSColor.systemRed.setFill()
-        NSRect(x: layout.x(for: playhead) - 1, y: 0, width: 2, height: bounds.height).fill()
-    }
-
-    private func region(atX x: Double, _ layout: TimelineLayout) -> Int? {
-        regions.indices.last { index in
-            let bar = bar(of: regions[index], layout)
-            return bar.minX <= x && x <= bar.maxX
-        }
-    }
-
-    private func part(of bar: NSRect, atX x: Double) -> Part {
-        guard bar.width > 3 * Self.endReach else { return .body }
-        if x - bar.minX <= Self.endReach { return .start }
-        return bar.maxX - x <= Self.endReach ? .end : .body
+        NSGraphicsContext.restoreGraphicsState()
+        drawPlayhead(playhead, layout)
     }
 
     override func resetCursorRects() {
-        let layout = self.layout
-        for region in regions {
-            let bar = bar(of: region, layout)
-            guard bar.width > 3 * Self.endReach else { continue }
-            addCursorRect(NSRect(x: bar.minX, y: bar.minY, width: Self.endReach, height: bar.height), cursor: .resizeLeftRight)
-            addCursorRect(NSRect(x: bar.maxX - Self.endReach, y: bar.minY, width: Self.endReach, height: bar.height), cursor: .resizeLeftRight)
+        let bars = self.bars
+        for index in regions.indices {
+            for edge in [TimelineLayout.Edge.start, .end] {
+                addCursorRect(rect(of: bars.grabber(of: index, edge, width: BarDrag.endReach)), cursor: .resizeLeftRight)
+            }
         }
     }
 
     override func mouseDown(with event: NSEvent) {
         guard !segments.isEmpty else { return }
         let x = convert(event.locationInWindow, from: nil).x
-        let layout = self.layout
-        guard let index = region(atX: x, layout) else {
+        guard let target = bars.target(atX: x, selected: selected, grabDistance: BarDrag.endReach) else {
             // A double click on the empty track adds a region there.
             if event.clickCount == 2 {
                 model?.addZoom(at: layout.time(atX: x))
@@ -131,26 +107,43 @@ final class ZoomTrackView: NSView {
             }
             return
         }
-        let part = part(of: bar(of: regions[index], layout), atX: x)
+        let index = target.index
         model?.selectZoom(index)
         model?.beginGesture()
-        drag = Drag(index: index, part: part, from: part == .end ? regions[index].range.end : regions[index].range.start, downX: x)
+        drag = BarDrag(target, of: regions[index].range, atX: x)
+        magnifyAfterPause()
     }
 
     override func mouseDragged(with event: NSEvent) {
         // A region deleted in the middle of its drag leaves another at its index.
-        guard let drag, model?.selectedZoom == drag.index else { return }
-        let time = layout.time(drag.from, movedBy: convert(event.locationInWindow, from: nil).x - drag.downX)
-        switch drag.part {
-        case .start: model?.perform(.setZoomStart(index: drag.index, time))
-        case .body: model?.perform(.moveZoom(index: drag.index, time))
-        case .end: model?.perform(.setZoomEnd(index: drag.index, time))
+        guard let index = drag?.target.index, model?.selectedZoom == index,
+              let time = drag?.move(toX: convert(event.locationInWindow, from: nil).x, in: layout) else { return }
+        switch drag?.target.part {
+        case .edge(.start): model?.perform(.setZoomStart(index: index, time))
+        case .edge(.end): model?.perform(.setZoomEnd(index: index, time))
+        case .body: model?.perform(.moveZoom(index: index, time))
+        case nil: break
         }
+        magnifyAfterPause()
     }
 
     override func mouseUp(with event: NSEvent) {
+        model?.magnifier.dragEnded()
         if drag != nil { model?.endGesture() }
         drag = nil
         window?.invalidateCursorRects(for: self)
+    }
+
+    /// Magnifies the tracks and the timeline around the end that is dragged once the pointer has held still.
+    private func magnifyAfterPause() {
+        guard let model, let target = drag?.target, target.part != .body else { return }
+        model.magnifier.magnifyAfterPause(frameRate: model.sourceFrameRate) { [unowned self] in
+            layout
+        } edge: {
+            guard model.selectedZoom == target.index, model.zoomRegions.indices.contains(target.index) else { return nil }
+            return BarDrag.time(of: target.part, in: model.zoomRegions[target.index].range)
+        } then: { [weak self] time in
+            self?.drag?.restart(at: time)
+        }
     }
 }

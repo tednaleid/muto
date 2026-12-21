@@ -124,9 +124,13 @@ public struct TimelineLayout: Equatable, Sendable {
     /// grabbers has its grabber outside the edge where there is room for two grabbers beside it; without that
     /// room the grabber stays inside and takes a third of the segment.
     public func grabber(ofSegment index: Int, _ edge: Edge, width: Double) -> ClosedRange<Double> {
-        let span = span(ofSegment: index)
+        Self.grabber(on: span(ofSegment: index), edge, width: width, room: room(besideSegment: index, edge))
+    }
+
+    /// The grabber at an edge of a span that has `room` beside that edge.
+    static func grabber(on span: ClosedRange<Double>, _ edge: Edge, width: Double, room: Double) -> ClosedRange<Double> {
         let length = span.upperBound - span.lowerBound
-        if length < 3 * width, room(besideSegment: index, edge) >= 2 * width {
+        if length < 3 * width, room >= 2 * width {
             return edge == .start ? span.lowerBound - width...span.lowerBound : span.upperBound...span.upperBound + width
         }
         let inner = min(width, length / 3)

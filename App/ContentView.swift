@@ -254,7 +254,7 @@ struct ContentView: View {
         }
         if let caption = model.selectedCaption, model.captions.indices.contains(caption) {
             let length = String(format: "%.2f s", model.captions[caption].range.duration.seconds)
-            return "Caption \(caption + 1) of \(model.captions.count) selected \u{00B7} \(length) \u{00B7} drag it on the preview or on its track \u{00B7} Command-click another to select both"
+            return "Caption \(caption + 1) of \(model.captions.count) selected \u{00B7} \(length) \u{00B7} drag it on the preview or on its track, or an end of its bar to change its length \u{00B7} Command-click another to select both"
         }
         if let hint = zoomHint { return hint }
         if model.tool == .text { return "Click the preview to add a caption at the playhead, or double-click the caption track \u{00B7} click a caption to type in it" }

@@ -52,6 +52,7 @@ final class AppModel {
     var soundVolume = SoundSettings.volume {
         didSet { soundSettingsChanged() }
     }
+    let magnifier = TimelineMagnifier()
     var tool: EditTool = .select {
         didSet { if tool != oldValue { toolChanged(from: oldValue) } }
     }

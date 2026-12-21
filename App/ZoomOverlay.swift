@@ -176,7 +176,7 @@ extension ContentView {
             let percent = Int((region.scale * 100).rounded())
             let soft = model.zoomIsSoft(index) ? " \u{00B7} enlarged past the source's pixels, so it will be soft" : ""
             return String(format: "Zoom region %d of %d \u{00B7} %d%% \u{00B7} %.2f s", index + 1, model.zoomRegions.count, percent, region.range.duration.seconds)
-                + soft + " \u{00B7} drag the rectangle or a corner \u{00B7} \u{232B} to delete"
+                + soft + " \u{00B7} drag the rectangle, or an end of its bar to change its length \u{00B7} \u{232B} to delete"
         }
         return model.tool == .zoom ? "Drag a corner of the frame inward to zoom in from the playhead, or double-click the zoom track" : nil
     }
