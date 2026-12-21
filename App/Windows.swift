@@ -2,7 +2,6 @@
 // ABOUTME: It decides which window a file opens in: the one that has it, one with nothing open, or a window made for it.
 
 import AppKit
-import MutoAdapters
 import MutoCore
 import Observation
 
@@ -15,6 +14,8 @@ final class Windows {
     private(set) var front: AppModel?
     /// Files that wait for a window to be made for them.
     private var waiting: [URL] = []
+    /// Whether the next window made is to ask for a link.
+    private var asksForLink = false
     /// Makes another edit window. The app sets it as it starts.
     @ObservationIgnored private var openWindow: (() -> Void)?
     /// What the menus read while no edit window is open. Nothing is ever opened in it.
@@ -42,7 +43,12 @@ final class Windows {
         guard !models.contains(where: { $0 === model }) else { return }
         models.append(model)
         front = model
-        if !waiting.isEmpty { model.openReportingErrors(waiting.removeFirst()) }
+        if !waiting.isEmpty {
+            model.openReportingErrors(waiting.removeFirst())
+        } else if asksForLink {
+            asksForLink = false
+            model.askForLink()
+        }
     }
 
     func cameToFront(_ model: AppModel) {
@@ -72,7 +78,7 @@ final class Windows {
         }
         if let holder = models.first(where: { $0.holds(url) }) {
             bringForward(holder)
-        } else if let empty = ([asker, front].compactMap { $0 } + models).first(where: { $0.isEmpty }) {
+        } else if let empty = emptyWindow(askedBy: asker) {
             empty.openReportingErrors(url)
             bringForward(empty)
         } else {
@@ -91,31 +97,20 @@ final class Windows {
         current.chooseSource()
     }
 
-    /// Asks for a link to a YouTube video, offering one that has been copied, and opens the video.
-    func chooseLink() {
-        let alert = NSAlert()
-        alert.messageText = "Open a YouTube video"
-        alert.informativeText = "Paste a link to the video, or its id. The video is fetched into \(defaultFetchFolder().path) and opened."
-        let field = LinkField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
-        field.placeholderString = "https://www.youtube.com/watch?v=\u{2026}"
-        if let copied = NSPasteboard.general.string(forType: .string), youTubeVideoID(in: copied) != nil {
-            field.stringValue = copied.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Brings forward a window with nothing open, or makes one, for the user to give a YouTube video's link in.
+    func askForLink() {
+        if let empty = emptyWindow() {
+            bringForward(empty)
+            empty.askForLink()
+        } else {
+            asksForLink = true
+            openWindow?()
         }
-        alert.accessoryView = field
-        alert.addButton(withTitle: "Open")
-        alert.addButton(withTitle: "Cancel")
-        alert.window.initialFirstResponder = field
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        openLink(field.stringValue)
     }
 
-    /// Opens the YouTube video that `text` names, in a window with nothing open or one made for it.
-    func openLink(_ text: String) {
-        guard let link = youTubeVideoID(in: text).flatMap(youTubeLink(toVideo:)) else {
-            current.errorMessage = "\(NotAVideoLink(text: text))"
-            return
-        }
-        open(link)
+    /// The model of a window with nothing open: the asking window's first, then the front one's.
+    private func emptyWindow(askedBy asker: AppModel? = nil) -> AppModel? {
+        ([asker, front].compactMap { $0 } + models).first { $0.isEmpty }
     }
 
     func clearRecentFiles() {

@@ -19,6 +19,7 @@ struct HelpWindow: View {
         ("Return  Esc", "Apply or cancel a crop"),
         ("\u{2318}Z  \u{21E7}\u{2318}Z", "Undo or redo"),
         ("\u{2318}O", "Open a video, GIF, project or subtitle file"),
+        ("\u{2318}L", "Open a YouTube video from its link"),
         ("\u{2318}S  \u{21E7}\u{2318}S", "Save the project, or save it as another file"),
         ("\u{2318}E", "Export the GIF"),
         ("\u{2318}C", "Copy the GIF")

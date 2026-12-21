@@ -65,3 +65,9 @@ public func fetchedTitle(fromLine line: String) -> String? {
     let title = line.dropFirst(fetchTitleWord.count + 1).trimmingCharacters(in: .whitespaces)
     return title.isEmpty ? nil : title
 }
+
+/// Whether the fetching tool's error says the site refused to hand over a file, which it does while a link is too new to be used.
+public func saysNotYet(_ error: String) -> Bool { error.contains("HTTP Error 403") }
+
+/// Whether the fetching tool's error says the video has no file of the kind asked for, as a video without sound has no sound file.
+public func saysFormatIsMissing(_ error: String) -> Bool { error.contains("Requested format is not available") }

@@ -15,6 +15,7 @@ enum CaptionTextFocus {
 enum TypingPlace {
     case settings
     case captionRow
+    case linkField
 }
 
 extension AppModel {

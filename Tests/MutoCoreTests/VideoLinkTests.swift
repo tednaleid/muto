@@ -60,4 +60,13 @@ struct VideoLinkTests {
         #expect(fetchedTitle(fromLine: "muto-titles") == nil)
         #expect(fetchedTitle(fromLine: "[info] muto-title Dirge") == nil)
     }
+
+    @Test("a refusal and a missing kind of file are told from other errors")
+    func errors() {
+        let refusal = "ERROR: unable to download video data: HTTP Error 403: Forbidden"
+        let missing = "ERROR: [youtube] X64AVDWEu3g: Requested format is not available. Use --list-formats for a list of available formats"
+        let other = "ERROR: [youtube] X64AVDWEu3g: Private video"
+        #expect([refusal, missing, other].map(saysNotYet) == [true, false, false])
+        #expect([refusal, missing, other].map(saysFormatIsMissing) == [false, true, false])
+    }
 }

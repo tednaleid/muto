@@ -10,6 +10,13 @@ struct NotAVideoLink: Error, CustomStringConvertible {
     var description: String { "\(text) is not a link to a YouTube video" }
 }
 
+/// The empty window's field for a link to a YouTube video.
+struct LinkEntry {
+    var text = ""
+    /// Counts the times the user asked to give a link, each of which puts the insertion point in the field.
+    var asks = 0
+}
+
 extension AppModel {
     private static let fetcher: any VideoFetcher = YTDLPVideoFetcher()
 
@@ -33,6 +40,23 @@ extension AppModel {
         NSDocumentController.shared.noteNewRecentDocumentURL(fetched.video)
         recentFiles = NSDocumentController.shared.recentDocumentURLs
         if let captions = fetched.captions { subtitleOffer = captions }
+    }
+
+    /// Puts the insertion point in the field for a link, with the link in it that the user has copied, if any.
+    func askForLink() {
+        if let copied = NSPasteboard.general.string(forType: .string), youTubeVideoID(in: copied) != nil {
+            linkEntry.text = copied.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        linkEntry.asks += 1
+    }
+
+    /// Opens the video the typed link names.
+    func openTypedLink() {
+        guard let link = youTubeVideoID(in: linkEntry.text).flatMap(youTubeLink(toVideo:)) else {
+            errorMessage = "\(NotAVideoLink(text: linkEntry.text))"
+            return
+        }
+        openChosen(link)
     }
 
     func stopOpening() {

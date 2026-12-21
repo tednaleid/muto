@@ -62,7 +62,7 @@ struct MutoApp: App {
             CommandGroup(after: .newItem) {
                 Button("Open…") { windows.chooseSource() }
                     .keyboardShortcut("o")
-                Button("Open Link…") { windows.chooseLink() }
+                Button("Open Link…") { windows.askForLink() }
                     .keyboardShortcut("l")
                 Menu("Open Recent") {
                     ForEach(model.recentFiles, id: \.self) { file in

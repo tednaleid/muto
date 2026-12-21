@@ -5,7 +5,7 @@ Every third-party dependency, with its license and the reason it is here. Ask th
 | Dependency | License | Used by | Why |
 |---|---|---|---|
 | [swift-argument-parser](https://github.com/apple/swift-argument-parser) | Apache-2.0 | `muto` CLI | Parsing subcommands and the many `render` flags, with generated help. |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense | App and `muto` CLI, to fetch a YouTube video | YouTube has no way to fetch a video that it offers to other programs, and keeping up with its changes is this project's whole work. It is not built in or shipped: Muto downloads the project's own macOS build into `~/Library/Application Support/Muto` when a video is first fetched, runs it as a separate program, and has it update itself when the copy is a week old. |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense | App and `muto` CLI, to fetch a YouTube video | YouTube has no way to fetch a video that it offers to other programs, and keeping up with its changes is this project's whole work. It is not built in or shipped: Muto downloads the project's own macOS build into `~/Library/Application Support/Muto` when a video is first fetched, runs it as a separate program, and replaces the copy when it is a week old and there is a newer release. |
 
 Each dependency's license text is in `Resources/Licenses`, one file named for the dependency, and the app bundle carries that folder in `Contents/Resources/Licenses`. A new dependency adds its license there.
 
