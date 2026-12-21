@@ -5,7 +5,6 @@ import AVFoundation
 import CoreGraphics
 import Foundation
 import MutoCore
-import VideoToolbox
 
 actor AVFoundationSequentialReader: SequentialFrameReader {
     private struct Sample {
@@ -23,6 +22,7 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
     private var next: Sample?
     /// The size the frames being read are scaled to.
     private var readingSize: PixelSize?
+    private var converter = VideoFrameConverter()
 
     /// A time this far past the frames in hand is reached sooner by starting again there than by decoding up to it.
     private static let longestReadAhead = 1.0
@@ -47,10 +47,7 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
             next = try readSample()
         }
         guard let pixels = (current ?? next)?.pixels else { throw SourceError.cannotDecodeFrame(0) }
-        var image: CGImage?
-        VTCreateCGImageFromCVPixelBuffer(pixels, options: nil, imageOut: &image)
-        guard let image else { throw SourceError.cannotDecodeFrame(0) }
-        return try PixelBuffer(drawing: image, size: size)
+        return try converter.convert(pixels, size: size)
     }
 
     private func needsNewStart(for time: Double) -> Bool {
