@@ -17,8 +17,10 @@ public struct YTDLPVideoFetcher: VideoFetcher {
     private static let tallest = 720
     /// How much of the whole fetch the picture and the sound are taken to be. The rest is the joining.
     private static let (pictureShare, soundShare) = (0.8, 0.15)
-    /// How many times a file is asked for, a second apart, before YouTube is taken to mean its refusal.
-    private static let tries = 12
+    /// How many times a file is asked for by one link, a second apart, before the link is taken to be no good.
+    private static let tries = 5
+    /// How many times the video is looked up, each of which gives new links, before YouTube is taken to mean its refusal.
+    private static let looks = 3
 
     public init(toolFolder: URL? = nil) {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
@@ -36,27 +38,22 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         try files.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: scratch) }
 
-        // One look at the video finds its title, its captions and the links to its files. Captions are a help and not the point:
-        // told to go on past errors, yt-dlp only warns when it cannot have them.
-        try await runTool(program, [
-            "--no-config", "--no-playlist", "--ignore-errors", "--skip-download", "--write-info-json",
-            "--write-auto-subs", "--sub-langs", "en-orig", "--sub-format", "json3",
-            "-o", "video", "--print-to-file", "%(title)s", "title.txt",
-            // Printing a value takes the place of doing the work, unless the work is asked for too.
-            "--print", "\(fetchTitleWord) %(title)s", "--no-simulate", "https://www.youtube.com/watch?v=\(videoID)"
-        ], in: scratch) { line in
-            if let title = fetchedTitle(fromLine: line) { titled(title) }
-        }
-        // H.264 and AAC are what every Mac reads. Each comes as a file of its own, which needs no other tool to fetch.
         let picture = scratch.appendingPathComponent("picture.mp4")
-        try await download("bv*[vcodec^=avc1][height<=\(Self.tallest)][protocol=https]", to: picture, with: program) { progress(Self.pictureShare * $0) }
-        var sound: URL? = scratch.appendingPathComponent("sound.m4a")
-        do {
-            try await download("ba[ext=m4a][protocol=https]", to: scratch.appendingPathComponent("sound.m4a"), with: program) {
-                progress(Self.pictureShare + Self.soundShare * $0)
+        var sound: URL?
+        for look in 1...Self.looks {
+            try await lookUp(videoID, in: scratch, with: program, titled: titled)
+            do {
+                // H.264 and AAC are what every Mac reads. Each comes as a file of its own, which needs no other tool to fetch.
+                try await download("bv*[vcodec^=avc1][height<=\(Self.tallest)][protocol=https]", to: picture, with: program) {
+                    progress(Self.pictureShare * $0)
+                }
+                sound = try await downloadSound(to: scratch.appendingPathComponent("sound.m4a"), with: program) {
+                    progress(Self.pictureShare + Self.soundShare * $0)
+                }
+                break
+            } catch let error as ToolError where saysNotYet(error.description) && look < Self.looks {
+                continue
             }
-        } catch let error as ToolError where saysFormatIsMissing(error.description) {
-            sound = nil
         }
 
         let title = (try? String(contentsOf: scratch.appendingPathComponent("title.txt"), encoding: .utf8)) ?? ""
@@ -75,6 +72,30 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         }
         progress(1)
         return FetchedVideo(video: video, captions: captions)
+    }
+
+    /// Looks the video up once, which leaves its title, its captions and the links to its files in `folder`.
+    private func lookUp(_ videoID: String, in folder: URL, with program: URL, titled: @escaping @Sendable (String) -> Void) async throws {
+        // Captions are a help and not the point: told to go on past errors, yt-dlp only warns when it cannot have them.
+        try await runTool(program, [
+            "--no-config", "--no-playlist", "--ignore-errors", "--force-overwrites", "--skip-download", "--write-info-json",
+            "--write-auto-subs", "--sub-langs", "en-orig", "--sub-format", "json3",
+            "-o", "video", "--print-to-file", "%(title)s", "title.txt",
+            // Printing a value takes the place of doing the work, unless the work is asked for too.
+            "--print", "\(fetchTitleWord) %(title)s", "--no-simulate", "https://www.youtube.com/watch?v=\(videoID)"
+        ], in: folder) { line in
+            if let title = fetchedTitle(fromLine: line) { titled(title) }
+        }
+    }
+
+    /// Downloads the video's sound, or gives nil for a video that has none.
+    private func downloadSound(to file: URL, with program: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL? {
+        do {
+            try await download("ba[ext=m4a][protocol=https]", to: file, with: program, progress: progress)
+            return file
+        } catch let error as ToolError where saysFormatIsMissing(error.description) {
+            return nil
+        }
     }
 
     /// Downloads one of the video's files, by the links the look at the video found. A link can be too new for YouTube to honor.
