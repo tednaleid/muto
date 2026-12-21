@@ -7,7 +7,6 @@ import SwiftUI
 struct EditWindow: View {
     let windows: Windows
     @State private var model = AppModel()
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ContentView(model: model)
@@ -16,7 +15,6 @@ struct EditWindow: View {
                     found: { windows.add(model, in: $0) }, cameToFront: { windows.cameToFront(model) }, closed: { windows.closed(model) }
                 )
             )
-            .onAppear { windows.openWindow = { openWindow(id: AppModel.editWindowID) } }
     }
 }
 

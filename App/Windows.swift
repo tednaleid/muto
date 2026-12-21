@@ -13,8 +13,8 @@ final class Windows {
     private(set) var front: AppModel?
     /// Files that wait for a window to be made for them.
     private var waiting: [URL] = []
-    /// Makes another edit window. A view sets it, since a view is what can make one.
-    @ObservationIgnored var openWindow: (() -> Void)?
+    /// Makes another edit window. The app sets it as it starts.
+    @ObservationIgnored private var openWindow: (() -> Void)?
     /// What the menus read while no edit window is open. Nothing is ever opened in it.
     let none = AppModel()
 
@@ -23,6 +23,13 @@ final class Windows {
 
     init() {
         none.windows = self
+    }
+
+    /// Takes up the way to make an edit window, and makes one for each file that was sent before there was a way.
+    func canOpenWindows(_ open: @escaping () -> Void) {
+        let isFirst = openWindow == nil
+        openWindow = open
+        if isFirst { for _ in waiting { open() } }
     }
 
     /// Takes up the model of a window that has come on screen, and gives it a file that waits for a window.
