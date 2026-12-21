@@ -1,6 +1,7 @@
 // ABOUTME: Tests for reading a YouTube video's id out of what a user pastes, and for the names a fetched video is kept under.
 // ABOUTME: Also covers reading how far a fetch has got from a line the fetching tool prints.
 
+import Foundation
 import MutoCore
 import Testing
 
@@ -61,12 +62,11 @@ struct VideoLinkTests {
         #expect(fetchedTitle(fromLine: "[info] muto-title Dirge") == nil)
     }
 
-    @Test("a refusal and a missing kind of file are told from other errors")
-    func errors() {
-        let refusal = "ERROR: unable to download video data: HTTP Error 403: Forbidden"
-        let missing = "ERROR: [youtube] X64AVDWEu3g: Requested format is not available. Use --list-formats for a list of available formats"
-        let other = "ERROR: [youtube] X64AVDWEu3g: Private video"
-        #expect([refusal, missing, other].map(saysNotYet) == [true, false, false])
-        #expect([refusal, missing, other].map(saysFormatIsMissing) == [false, true, false])
+    @Test("a fetched video's file is told by the id its name ends with")
+    func fetchedFile() {
+        let file = URL(fileURLWithPath: "/Movies/Muto/Why [X64AVDWEu3g].mp4")
+        #expect(isFetchedVideo(file, id: "X64AVDWEu3g"))
+        #expect(!isFetchedVideo(file, id: "Vkfpi2H8tOE"))
+        #expect(!isFetchedVideo(file.deletingPathExtension().appendingPathExtension("json3"), id: "X64AVDWEu3g"))
     }
 }

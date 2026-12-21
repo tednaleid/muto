@@ -92,12 +92,10 @@ final class AppModel {
     /// The file being opened, or the link to the video being fetched, until it is open or has failed to open.
     var opening: URL?
     @ObservationIgnored var openingTask: Task<Void, Never>?
-    /// How far the fetch of a video has got, from 0 to 1, while one runs.
-    var fetchProgress: Double?
+    /// How the fetch of a video is going, while one runs.
+    var fetchStatus: FetchStatus?
     /// The link typed into the empty window.
     var linkEntry = LinkEntry()
-    /// The title of the video being fetched, once it is known.
-    var fetchTitle: String?
     /// Whether the window is being fitted to the output's size, which changes the preview's scale without the user changing it.
     var isFittingWindow = false
     /// Counts the fits of the window to the output's size.

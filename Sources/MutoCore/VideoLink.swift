@@ -44,6 +44,9 @@ public func fetchedVideoName(title: String, id: String) -> String {
     return kept.isEmpty ? "[\(id)]" : "\(kept) [\(id)]"
 }
 
+/// Whether a file is the video with this id, as its name says.
+public func isFetchedVideo(_ file: URL, id: String) -> Bool { file.lastPathComponent.hasSuffix("[\(id)].mp4") }
+
 /// The word a progress line begins with. The fetching tool is told to print its progress as this word, the bytes it has,
 /// the total it knows and the total it estimates, with NA for a number it has not got.
 public let fetchProgressWord = "muto-progress"
@@ -65,9 +68,3 @@ public func fetchedTitle(fromLine line: String) -> String? {
     let title = line.dropFirst(fetchTitleWord.count + 1).trimmingCharacters(in: .whitespaces)
     return title.isEmpty ? nil : title
 }
-
-/// Whether the fetching tool's error says the site refused to hand over a file, which it does while a link is too new to be used.
-public func saysNotYet(_ error: String) -> Bool { error.contains("HTTP Error 403") }
-
-/// Whether the fetching tool's error says the video has no file of the kind asked for, as a video without sound has no sound file.
-public func saysFormatIsMissing(_ error: String) -> Bool { error.contains("Requested format is not available") }

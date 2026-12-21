@@ -37,8 +37,8 @@ final class AppDevSurface: DevHTTPSurface {
         )
         state.cropDraft = model.cropDraft
         state.windowCount = windows.models.count
-        state.fetchProgress = model.fetchProgress
-        state.fetchTitle = model.fetchTitle
+        state.fetchProgress = model.fetchStatus?.fraction
+        state.fetchTitle = model.fetchStatus?.title
         state.appIsActive = NSApp.isActive
         state.windowIsKey = model.window?.isKeyWindow ?? false
         state.playbackRate = model.playbackRate

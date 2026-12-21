@@ -50,7 +50,10 @@ extension AppModel {
 
     /// Whether `url` is the file open in the window, or the one being opened.
     func holds(_ url: URL) -> Bool {
-        guard url.isFileURL else { return opening == url }
+        guard url.isFileURL else {
+            guard let id = youTubeVideoID(in: url.absoluteString) else { return false }
+            return opening == url || [source?.url, opening].compactMap { $0 }.contains { isFetchedVideo($0, id: id) }
+        }
         return [projectFile, source?.url, opening].compactMap { $0 }
             .contains { $0.isFileURL && $0.standardizedFileURL.path == url.standardizedFileURL.path }
     }

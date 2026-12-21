@@ -1,6 +1,7 @@
 // ABOUTME: Muto's own copy of yt-dlp: downloaded when first needed, and replaced when it has grown old and there is a newer release.
 // ABOUTME: Each release is kept unpacked in a folder named for it, since the form that comes as one file takes seconds to start.
 
+import CryptoKit
 import Foundation
 
 struct YTDLPTool: Sendable {
@@ -9,11 +10,12 @@ struct YTDLPTool: Sendable {
 
     private static let releases = "https://github.com/yt-dlp/yt-dlp/releases"
     private static let prefix = "yt-dlp-"
+    private static let archiveName = "yt-dlp_macos.zip"
     /// YouTube changes often enough that a copy this old may no longer work.
     private static let oldAfter: TimeInterval = 7 * 24 * 60 * 60
 
-    /// The program, downloaded or replaced first when that is due.
-    func ready() async throws -> URL {
+    /// The program, downloaded or replaced first when that is due. `downloading` is called before a download starts.
+    func ready(downloading: @Sendable () -> Void) async throws -> URL {
         let files = FileManager.default
         let kept = releaseFolder()
         if let kept, let checked = try? files.attributesOfItem(atPath: kept.path)[.modificationDate] as? Date,
@@ -27,6 +29,7 @@ struct YTDLPTool: Sendable {
                 try files.setAttributes([.modificationDate: Date()], ofItemAtPath: kept.path)
                 return program(in: kept)
             }
+            downloading()
             let fresh = try await download(newest)
             if let kept { try? files.removeItem(at: kept) }
             return program(in: fresh)
@@ -58,10 +61,15 @@ struct YTDLPTool: Sendable {
 
     private func download(_ release: String) async throws -> URL {
         let files = FileManager.default
-        let (archive, response) = try await URLSession.shared.download(from: try address("download/\(release)/yt-dlp_macos.zip"))
+        let (archive, response) = try await URLSession.shared.download(from: try address("download/\(release)/\(Self.archiveName)"))
         defer { try? files.removeItem(at: archive) }
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             throw ToolError(description: "yt-dlp, which fetches the video, could not be downloaded")
+        }
+        let (sums, _) = try await URLSession.shared.data(from: try address("download/\(release)/SHA2-256SUMS"))
+        guard let expected = checksum(of: Self.archiveName, in: String(bytes: sums, encoding: .utf8) ?? ""),
+              try expected == sha256(of: archive) else {
+            throw ToolError(description: "yt-dlp, which fetches the video, did not arrive as its makers published it, so it was not used. Try again.")
         }
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         // Unpacked under another name and moved whole, so that a download that is stopped leaves no half of a program.
@@ -78,4 +86,17 @@ struct YTDLPTool: Sendable {
         guard let url = URL(string: "\(Self.releases)/\(path)") else { throw URLError(.badURL) }
         return url
     }
+}
+
+/// The checksum a release's list gives for one of its files: each line of the list is a checksum, two spaces and a file's name.
+func checksum(of file: String, in list: String) -> String? {
+    for line in list.split(whereSeparator: \.isNewline) {
+        let words = line.split(separator: " ")
+        if words.count == 2, words[1] == file { return String(words[0]) }
+    }
+    return nil
+}
+
+func sha256(of file: URL) throws -> String {
+    SHA256.hash(data: try Data(contentsOf: file, options: .mappedIfSafe)).map { String(format: "%02x", $0) }.joined()
 }

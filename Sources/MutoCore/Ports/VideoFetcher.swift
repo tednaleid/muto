@@ -16,9 +16,6 @@ public struct FetchedVideo: Equatable, Sendable {
 
 public protocol VideoFetcher: Sendable {
     /// Fetches the YouTube video with this id into `folder`, or finds it there when it was fetched before.
-    /// `titled` is called with the video's title once it is known, which is before the video is fetched, and again if the fetch starts over.
-    /// `progress` is called with how far the fetch has got, from 0 to 1.
-    func fetch(
-        videoID: String, into folder: URL, titled: @escaping @Sendable (String) -> Void, progress: @escaping @Sendable (Double) -> Void
-    ) async throws -> FetchedVideo
+    /// `report` is called as the fetch goes on.
+    func fetch(videoID: String, into folder: URL, report: @escaping @Sendable (FetchReport) -> Void) async throws -> FetchedVideo
 }

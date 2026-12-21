@@ -13,8 +13,9 @@ public func defaultFetchFolder() -> URL {
 public struct YTDLPVideoFetcher: VideoFetcher {
     private let tool: YTDLPTool
 
-    /// The tallest picture fetched. A GIF is rarely wanted larger, and a taller picture is a much larger file.
-    private static let tallest = 720
+    /// The shorter side of the largest picture fetched, so that an upright video is as sharp as a wide one.
+    /// A GIF is rarely wanted larger, and a larger picture is a much larger file.
+    private static let shorterSide = 720
     /// How much of the whole fetch the picture and the sound are taken to be. The rest is the joining.
     private static let (pictureShare, soundShare) = (0.8, 0.15)
     /// How many times a file is asked for by one link, a second apart, before the link is taken to be no good.
@@ -27,13 +28,20 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         tool = YTDLPTool(folder: toolFolder ?? support.appendingPathComponent("Muto"))
     }
 
-    public func fetch(
-        videoID: String, into folder: URL, titled: @escaping @Sendable (String) -> Void, progress: @escaping @Sendable (Double) -> Void
-    ) async throws -> FetchedVideo {
+    public func fetch(videoID: String, into folder: URL, report: @escaping @Sendable (FetchReport) -> Void) async throws -> FetchedVideo {
+        do {
+            return try await fetchFiles(of: videoID, into: folder, report: report)
+        } catch let error as ToolError {
+            throw ToolError(description: fetchProblem(fromToolError: error.description))
+        }
+    }
+
+    private func fetchFiles(of videoID: String, into folder: URL, report: @escaping @Sendable (FetchReport) -> Void) async throws -> FetchedVideo {
         let files = FileManager.default
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         if let kept = Self.kept(videoID, in: folder) { return kept }
-        let program = try await tool.ready()
+        let program = try await tool.ready { report(.gettingTool) }
+        report(.lookingUp)
         let scratch = files.temporaryDirectory.appendingPathComponent("muto-fetch-\(UUID().uuidString)")
         try files.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: scratch) }
@@ -41,14 +49,14 @@ public struct YTDLPVideoFetcher: VideoFetcher {
         let picture = scratch.appendingPathComponent("picture.mp4")
         var sound: URL?
         for look in 1...Self.looks {
-            try await lookUp(videoID, in: scratch, with: program, titled: titled)
+            try await lookUp(videoID, in: scratch, with: program) { report(.title($0)) }
             do {
                 // H.264 and AAC are what every Mac reads. Each comes as a file of its own, which needs no other tool to fetch.
-                try await download("bv*[vcodec^=avc1][height<=\(Self.tallest)][protocol=https]", to: picture, with: program) {
-                    progress(Self.pictureShare * $0)
+                try await download("bv*[vcodec^=avc1][protocol=https]", to: picture, with: program) {
+                    report(.progress(Self.pictureShare * $0))
                 }
                 sound = try await downloadSound(to: scratch.appendingPathComponent("sound.m4a"), with: program) {
-                    progress(Self.pictureShare + Self.soundShare * $0)
+                    report(.progress(Self.pictureShare + Self.soundShare * $0))
                 }
                 break
             } catch let error as ToolError where saysNotYet(error.description) && look < Self.looks {
@@ -70,7 +78,7 @@ public struct YTDLPVideoFetcher: VideoFetcher {
             try? files.moveItem(at: words, to: kept)
             captions = files.fileExists(atPath: kept.path) ? kept : nil
         }
-        progress(1)
+        report(.progress(1))
         return FetchedVideo(video: video, captions: captions)
     }
 
@@ -106,7 +114,7 @@ public struct YTDLPVideoFetcher: VideoFetcher {
             do {
                 try await runTool(program, [
                     "--no-config", "--load-info-json", "video.info.json", "--newline", "--progress-template", template,
-                    "-f", format, "-o", file.lastPathComponent
+                    "-f", format, "-S", "res:\(Self.shorterSide)", "-o", file.lastPathComponent
                 ], in: file.deletingLastPathComponent()) { line in
                     if let fraction = fetchFraction(fromProgressLine: line) { progress(fraction) }
                 }
@@ -120,7 +128,7 @@ public struct YTDLPVideoFetcher: VideoFetcher {
     /// The video with this id as an earlier fetch left it in `folder`, found by the id in its name.
     private static func kept(_ videoID: String, in folder: URL) -> FetchedVideo? {
         let names = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        guard let video = names.first(where: { $0.lastPathComponent.hasSuffix("[\(videoID)].mp4") }) else { return nil }
+        guard let video = names.first(where: { isFetchedVideo($0, id: videoID) }) else { return nil }
         let captions = video.deletingPathExtension().appendingPathExtension("json3")
         return FetchedVideo(video: video, captions: FileManager.default.fileExists(atPath: captions.path) ? captions : nil)
     }
