@@ -5,7 +5,7 @@
 - Swift 6 language mode with strict concurrency. Minimum macOS 26.
 - A SwiftPM package (`Package.swift`) holds the library targets and the CLI. An xcodegen `project.yml` generates the Xcode project for the app, which consumes the package locally. See `docs/adr/0001-swiftpm-package-with-xcodegen-app.md`.
 - `just` is the only entry point. SwiftLint for linting. Swift Testing for tests.
-- Bundle identifier `com.naleid.muto`.
+- Bundle identifier `com.naleid.muto`; the debug app's is `com.naleid.muto.debug`, so its settings and recent files are its own.
 
 ## Common commands
 

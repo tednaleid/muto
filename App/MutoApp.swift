@@ -13,6 +13,8 @@ struct MutoApp: App {
     /// The front window's model, which the menus act on.
     private var model: AppModel { windows.current }
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
     private let devServer: DevHTTPServer?
     #endif
@@ -52,6 +54,10 @@ struct MutoApp: App {
         // A file sent to the app is opened by the app delegate, in the window the list of windows says.
         // Left to itself the group would make an empty window for each one as well.
         .handlesExternalEvents(matching: [])
+        // The app itself says how to make a window, since a launch that opens a file starts with no window to say it.
+        .onChange(of: scenePhase, initial: true) {
+            windows.canOpenWindows { openWindow(id: AppModel.editWindowID) }
+        }
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Open…") { windows.chooseSource() }
