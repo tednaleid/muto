@@ -149,6 +149,7 @@ muto fetch  <link>              # fetch a YouTube video into the Muto folder in 
 muto init   <source>            # print a project file with defaults for this source, naming it by its whole path
 ```
 
+- The app holds the command. Muto > Install 'muto' Command links it into `~/.local/bin`, the XDG base directory specification's place for a user's own commands, and says so. The folder is made if it is missing; the shell's settings are never changed. A link to a copy of Muto is replaced, and anything else named `muto` there is left alone.
 - `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop none|forever|palindrome`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--caption <start:end:text>` (repeatable), `--subtitles <file>` (SRT, or json3 by its extension), `--caption-size`, `--caption-color`, `--caption-position x,y`, `--encoder muto|imageio`, `--overwrite`. `--trim` and `--segment` are not given together. Zoom regions have no flag; they come from a project file. `--estimate` prints an estimate of the output's size in bytes and writes no output.
 - Precedence: built-in defaults < project file < command-line flags. A flag changes what it names and leaves the rest of the project file's edit. A width, height or scale flag replaces all three of the file's, since they are one choice, and caption or subtitle flags replace the file's captions.
 - With `--project` and no `<source>`, use the `source` named in the project file, resolved relative to that file.

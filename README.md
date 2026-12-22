@@ -51,6 +51,8 @@ muto plan   SOURCE                 # print the frames an edit would give, withou
 muto init   SOURCE                 # print a project file with the default settings
 ```
 
+The app holds the command: choose Muto > Install 'muto' Command to link it into `~/.local/bin`, which has to be on your `PATH`. From source, use `just cli` instead.
+
 `render` takes the edit as flags, a project file, or both, with flags taking precedence. For example:
 
 ```

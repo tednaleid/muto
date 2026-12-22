@@ -59,6 +59,7 @@ struct MutoApp: App {
             windows.canOpenWindows { openWindow(id: AppModel.editWindowID) }
         }
         .commands {
+            CommandGroup(after: .appSettings) { InstallCommand() }
             CommandGroup(after: .newItem) {
                 Button("Open…") { windows.chooseSource() }
                     .keyboardShortcut("o")

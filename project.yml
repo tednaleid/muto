@@ -37,6 +37,17 @@ targets:
         # signed another way uses it. The debug app has its own, so that running it leaves the installed app's alone.
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: com.naleid.muto.debug
+    postBuildScripts:
+      # The command is built by SwiftPM before the app is. It is not beside the app's own program, whose name differs only in case.
+      - name: Copy the muto command
+        inputFiles:
+          - $(SYMROOT)/spm/$(CONFIGURATION:lower)/muto
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/muto
+        script: |
+          set -eu
+          ditto "$SCRIPT_INPUT_FILE_0" "$SCRIPT_OUTPUT_FILE_0"
+          codesign --force --options runtime --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$SCRIPT_OUTPUT_FILE_0"
     dependencies:
       - package: Muto
         product: MutoCore

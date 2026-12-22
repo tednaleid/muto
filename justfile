@@ -69,14 +69,14 @@ build-cli:
 build-cli-release:
     swift build {{spm}} -c release --product muto
 
-# Build the debug app
+# Build the debug app, with the CLI inside it
 [group('build')]
-build-app: generate
+build-app: generate build-cli
     {{xcb}} -quiet build
 
 # Build the app as it is released, without the dev server, into /tmp/muto-build/Release
 [group('build')]
-build-app-release: generate
+build-app-release: generate build-cli-release
     {{replace(xcb, "-configuration Debug", "-configuration Release")}} -quiet build
 
 # Remove build output and the generated Xcode project

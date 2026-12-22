@@ -91,7 +91,8 @@ The app is not sandboxed and is signed with Developer ID. It is written so the s
 
 - Files are read and written only at locations the user chose: an open panel, a save panel, or a drop.
 - A project file is saved through an explicit save, never written beside the source automatically.
-- The CLI is a separate product of the package. The app does not depend on it.
+- The CLI is a separate product of the package. The app carries a copy in `Contents/Helpers` for the user to link to, and does not run it.
+- Linking the command into `~/.local/bin` writes outside the places the user chose, so a sandboxed build would leave that menu item out.
 - An adapter that runs an external program works only in an unsandboxed build and must have a fallback.
 
 ## Licensing
