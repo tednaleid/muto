@@ -18,6 +18,7 @@ struct SettingsPanel: View {
 
     /// The space between the edge of a bordered field and its text.
     private static let fieldTextInset = 6.0
+    private static let largestThumbnail = CGSize(width: 96, height: 54)
     private static let scales = [1, 0.75, 0.5, 1.0 / 3, 0.25]
     static let rates: [Double] = [50, 30, 25, 24, 20, 15, 12, 10, 8, 5]
     private static let speeds: [Double] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
@@ -44,12 +45,13 @@ struct SettingsPanel: View {
     /// and a button that copies the GIF.
     private var footer: some View {
         HStack(spacing: 10) {
-            if let image = model.previewFrame?.image {
-                Image(decorative: image, scale: 1)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 96, maxHeight: 54)
+            if let frame = model.previewFrame {
+                // An exact size: the panel does not make room for a view that is only given the most it may take.
+                let thumbnailWidth = min(Self.largestThumbnail.width, Self.largestThumbnail.height * frame.aspectRatio)
+                PreviewFrameView(frame: frame)
+                    .frame(width: thumbnailWidth, height: thumbnailWidth / frame.aspectRatio)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .contentShape(Rectangle())
                     .onDrag { model.outputItemProvider() }
                     .help("Drag the GIF to a folder or another app")
             }
@@ -104,6 +106,7 @@ struct SettingsPanel: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                    .fixedSize()
                     .padding(.trailing, Self.fieldTextInset)
             }
         }

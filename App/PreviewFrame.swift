@@ -16,7 +16,7 @@ struct PreviewFrame: @unchecked Sendable {
         PreviewFrame(pixels: pixels, surface: try pixels.makeSurface())
     }
 
-    var image: CGImage? { try? pixels.makeCGImage() }
+    var aspectRatio: Double { Double(pixels.size.width) / Double(max(pixels.size.height, 1)) }
 }
 
 /// Shows a frame over the whole of the view.
