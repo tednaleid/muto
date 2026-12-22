@@ -1,4 +1,4 @@
-# ABOUTME: Builds, signs and notarizes the app when a version tag is pushed, and attaches its DMG to a GitHub release.
+# ABOUTME: Builds, signs and notarizes the app when a version tag is pushed, attaches its DMG to a GitHub release and updates the Homebrew cask.
 # ABOUTME: Without the Apple secrets the app is signed ad hoc and not notarized, so the workflow still produces a DMG.
 name: release
 
@@ -125,3 +125,24 @@ jobs:
         with:
           body_path: /tmp/release-notes.txt
           files: ${{ env.DMG_PATH }}
+
+      # A DMG that is not notarized is not offered through Homebrew.
+      - name: Update the Homebrew cask
+        if: steps.signing.outputs.available == 'true'
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "::warning::There is no HOMEBREW_TAP_TOKEN, so the Homebrew cask was not updated."
+            exit 0
+          fi
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/tednaleid/homebrew-muto.git" "$RUNNER_TEMP/tap"
+          mkdir -p "$RUNNER_TEMP/tap/Casks"
+          scripts/write-cask.sh "$GITHUB_REF_NAME" "$DMG_PATH" > "$RUNNER_TEMP/tap/Casks/muto.rb"
+          cd "$RUNNER_TEMP/tap"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Casks/muto.rb
+          git diff --cached --quiet && exit 0
+          git commit -m "Update Muto to $GITHUB_REF_NAME"
+          git push

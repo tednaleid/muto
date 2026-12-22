@@ -248,6 +248,11 @@ install-release VERSION="":
     installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$target/Contents/Info.plist")
     echo "Installed Muto $installed in /Applications (was $previous)."
 
+# Create the Homebrew tap with a cask for the latest release, and say how to let the release workflow update it. Needed once.
+[group('release')]
+setup-homebrew-tap:
+    ./scripts/setup-homebrew-tap.sh
+
 # Delete a version's GitHub release and tag it again on the current commit, which runs the release workflow again. The tag keeps its notes. VERSION is bare, as in `just retag 0.2.0`.
 [group('release')]
 retag VERSION:

@@ -6,7 +6,7 @@ Product name: **Muto**. CLI command: `muto`. Terms in bold in `GLOSSARY.md` are 
 
 Open a video or an existing GIF, edit part of it, and export an animated image, with the polish of a good native Mac utility. Typical uses are turning a few seconds of a downloaded video into a meme or a clip to share, and tidying a screen recording. GIF Brewery 3 used to do this; it is Intel-only and unmaintained.
 
-It is a personal tool first. Whether it becomes open source, or closed source on the App Store, is undecided, and nothing is released publicly until that is decided.
+It is a personal tool first. It is open source under the MIT license and distributed outside the App Store, whose rules leave no room for opening a YouTube video (F22).
 
 ### Non-goals
 
@@ -149,7 +149,7 @@ muto fetch  <link>              # fetch a YouTube video into the Muto folder in 
 muto init   <source>            # print a project file with defaults for this source, naming it by its whole path
 ```
 
-- The app holds the command. Muto > Install 'muto' Command links it into `~/.local/bin`, the XDG base directory specification's place for a user's own commands, and says so. The folder is made if it is missing; the shell's settings are never changed. A link to a copy of Muto is replaced, and anything else named `muto` there is left alone.
+- The Homebrew cask links the command into Homebrew's own folder of commands. For an app installed without Homebrew, Muto > Install 'muto' Command links it into `~/.local/bin`, the XDG base directory specification's place for a user's own commands, and says so. The folder is made if it is missing; the shell's settings are never changed. A link to a copy of Muto is replaced, and anything else named `muto` there is left alone.
 - `render` options mirror the project model: `--segment <start:end>` (repeatable), `--trim <start:end>`, `--speed`, `--fps`, `--loop none|forever|palindrome`, `--crop x,y,w,h`, `--width`, `--height`, `--scale`, `--quality`, `--caption <start:end:text>` (repeatable), `--subtitles <file>` (SRT, or json3 by its extension), `--caption-size`, `--caption-color`, `--caption-position x,y`, `--encoder muto|imageio`, `--overwrite`. `--trim` and `--segment` are not given together. Zoom regions have no flag; they come from a project file. `--estimate` prints an estimate of the output's size in bytes and writes no output.
 - Precedence: built-in defaults < project file < command-line flags. A flag changes what it names and leaves the rest of the project file's edit. A width, height or scale flag replaces all three of the file's, since they are one choice, and caption or subtitle flags replace the file's captions.
 - With `--project` and no `<source>`, use the `source` named in the project file, resolved relative to that file.
@@ -181,6 +181,5 @@ muto init   <source>            # print a project file with defaults for this so
 
 What this document asks for and is not built is listed under "Not built from the requirements" in `MILESTONES.md`.
 
-- Before any public release, check the name "Muto" for conflicts (Homebrew, App Store, GitHub, trademark register).
-- Open source or App Store. The encoder is decided: Muto's own (`docs/adr/0003-gif-encoder-written-here.md`).
+- Check the name "Muto" against the App Store and the trademark register. No Homebrew cask or formula has it.
 - The whole-number divisor ceiling for the default frame rate (milestone M2).

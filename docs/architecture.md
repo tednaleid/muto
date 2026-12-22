@@ -101,4 +101,5 @@ The app is not sandboxed and is signed with Developer ID. It is written so the s
 - Do not copy, paste, port or closely translate source from AGPL or GPL projects (gifski, libimagequant, gifsicle and others). Reading their documentation, public API descriptions and published papers is fine.
 - An encoder written here must be written from the format specification and published algorithms.
 - Code from MIT, BSD or Apache projects may be used with attribution, after asking the owner.
+- Muto is under the MIT license. The app bundle carries `LICENSE` and, in `Licenses`, the license of each dependency in it.
 - Every dependency is recorded in `docs/DEPENDENCIES.md` with its license and its reason.

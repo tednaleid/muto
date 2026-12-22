@@ -22,6 +22,8 @@ targets:
     platform: macOS
     sources:
       - path: App
+      - path: LICENSE
+        buildPhase: resources
       # The licenses of third-party code, copied into the bundle as a folder.
       - path: Resources/Licenses
         type: folder

@@ -1,6 +1,6 @@
 # Dependencies
 
-Every third-party dependency, with its license and the reason it is here. Ask the owner before adding one.
+Muto itself is under the MIT license, in `LICENSE`. This lists every third-party dependency, with its license and the reason it is here. Ask the owner before adding one.
 
 | Dependency | License | Used by | Why |
 |---|---|---|---|
