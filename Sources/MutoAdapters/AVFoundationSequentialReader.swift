@@ -12,6 +12,11 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
         var pixels: CVPixelBuffer
     }
 
+    /// Reading a sample blocks its thread until the sample is decoded. Swift's shared threads are few and must not be blocked,
+    /// so the reader runs on a queue of its own.
+    private let queue = DispatchSerialQueue(label: "muto.sequential-reader")
+    nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
     private let asset: AVURLAsset
     /// No frame starts at the end of the source itself, so later times are read as this one.
     private let latestTime: Double
