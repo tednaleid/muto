@@ -97,7 +97,8 @@ test-contract:
     set -euo pipefail
     swift build {{spm}} --build-tests
     started=$(date +%s)
-    swift test {{spm}} --skip-build --filter MutoAdapterTests &
+    # One at a time: on a busy machine AVFoundation sometimes says that a damaged file was read to its end.
+    swift test {{spm}} --skip-build --no-parallel --filter MutoAdapterTests &
     tests=$!
     while kill -0 "$tests" 2>/dev/null; do
         if [ $(( $(date +%s) - started )) -ge {{contract_hang_seconds}} ]; then
