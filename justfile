@@ -97,8 +97,7 @@ test-contract:
     set -euo pipefail
     swift build {{spm}} --build-tests
     started=$(date +%s)
-    # One at a time: on a machine with few cores, many files read at once can leave AVFoundation's readers waiting on each other for good.
-    swift test {{spm}} --skip-build --no-parallel --filter MutoAdapterTests &
+    swift test {{spm}} --skip-build --filter MutoAdapterTests &
     tests=$!
     while kill -0 "$tests" 2>/dev/null; do
         if [ $(( $(date +%s) - started )) -ge {{contract_hang_seconds}} ]; then
