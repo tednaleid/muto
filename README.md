@@ -44,6 +44,7 @@ Build output goes to `/tmp/muto-build`, never into the repository.
 ## The CLI
 
 ```
+muto open   SOURCE                 # open a file, or a YouTube video from its link, in the app
 muto info   SOURCE                 # duration, size and frame rate
 muto render SOURCE -o OUT.gif      # render a source or a project file to a GIF
 muto plan   SOURCE                 # print the frames an edit would give, without encoding

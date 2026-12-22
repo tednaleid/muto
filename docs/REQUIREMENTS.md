@@ -143,6 +143,7 @@ Binary name `muto`. The CLI is a thin shell over Core and Adapters; it must not 
 ```
 muto render <source> [-o <output>] [--project <file>] [options]
 muto plan   <source> [--project <file>] [options] [--json]
+muto open   <file or link>      # open a file, or a YouTube video from its link, in the app, which fetches the video
 muto info   <source> [--json]
 muto fetch  <link>              # fetch a YouTube video into the Muto folder in Movies and print its path
 muto init   <source>            # print a project file with defaults for this source, naming it by its whole path
