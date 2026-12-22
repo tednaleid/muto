@@ -11,10 +11,6 @@ jobs:
   check:
     runs-on: macos-26
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        attempt: [fixed-1, fixed-2, fixed-3, control-1, control-2]
     steps:
       - uses: actions/checkout@v6
 
@@ -24,10 +20,6 @@ jobs:
 
       - name: Install xcodegen and swiftlint
         run: brew install xcodegen swiftlint
-
-      - name: Take the reader's queue out
-        if: startsWith(matrix.attempt, 'control')
-        run: sed -i '' '/unownedExecutor/d' Sources/MutoAdapters/AVFoundationSequentialReader.swift
 
       - name: Check (test + lint + build)
         run: just check
