@@ -97,7 +97,7 @@ test-contract:
     set -euo pipefail
     swift build {{spm}} --build-tests
     started=$(date +%s)
-    # One at a time: on a machine with few cores, many files read at once can leave AVFoundation's readers waiting on each other for good.
+    # One at a time: on a busy machine AVFoundation sometimes says that a damaged file was read to its end.
     swift test {{spm}} --skip-build --no-parallel --filter MutoAdapterTests &
     tests=$!
     while kill -0 "$tests" 2>/dev/null; do

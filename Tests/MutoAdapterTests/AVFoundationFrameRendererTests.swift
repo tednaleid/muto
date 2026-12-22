@@ -125,6 +125,19 @@ struct AVFoundationFrameRendererTests {
         #expect(try await channel(0.1) == "green")
     }
 
+    @Test("many videos are read at once without waiting on each other for good")
+    func manyReaders() async throws {
+        let url = try await writeVideo(colors: [red, green])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let renderer = try await AVFoundationFrameRenderer(url: url)
+        try await withThrowingTaskGroup(of: PixelBuffer.self) { group in
+            for _ in 0..<16 {
+                group.addTask { try await renderer.makeSequentialReader().frame(at: Time(seconds: 0.1), size: fullSize) }
+            }
+            for try await frame in group { #expect(dominantChannel(frame) == "green") }
+        }
+    }
+
     @Test("a sequential reader scales to the requested size, and its pixels are the renderer's")
     func sequentialReaderScales() async throws {
         let url = try await writeVideo(colors: [red, green])
