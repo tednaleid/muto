@@ -25,6 +25,9 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
     /// The frame on show at the time last asked for, and the frame after it.
     private var current: Sample?
     private var next: Sample?
+    /// How far the video had been read before the last new start. A damaged file can seem to end at the damage and fail only when it is
+    /// read again from beyond it.
+    private var readBefore = 0.0
     /// The size the frames being read are scaled to.
     private var readingSize: PixelSize?
     private var converter = VideoFrameConverter()
@@ -70,6 +73,7 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
 
     private func start(from: Double, size: PixelSize) async throws {
         reader?.cancelReading()
+        readBefore = (next ?? current)?.time ?? readBefore
         current = nil
         next = nil
         let tracks = try await asset.loadTracks(withMediaType: .video)
@@ -97,7 +101,7 @@ actor AVFoundationSequentialReader: SequentialFrameReader {
         guard let buffer = output?.copyNextSampleBuffer(), let pixels = CMSampleBufferGetImageBuffer(buffer) else {
             if let reader, reader.status == .failed {
                 let reason = (reader.error as NSError?)?.localizedFailureReason ?? reader.error?.localizedDescription ?? "The file may be damaged."
-                throw SourceError.readingStopped(afterSeconds: (next ?? current)?.time ?? 0, reason: reason)
+                throw SourceError.readingStopped(afterSeconds: (next ?? current)?.time ?? readBefore, reason: reason)
             }
             return nil
         }
