@@ -86,6 +86,8 @@ struct PreferencesView: View {
             }
         }
         .formStyle(.grouped)
+        // The window is as tall as the form, so there is nothing to scroll to.
+        .scrollIndicators(.never)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
     }
