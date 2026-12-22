@@ -7,6 +7,7 @@ build_dir := "/tmp/muto-build"
 spm       := "--scratch-path " + build_dir + "/spm"
 app       := build_dir / "Debug/Muto.app"
 contract_budget_seconds := "15"
+contract_hang_seconds := "60"
 dev       := "localhost:9876"
 rank_port := "8765"
 sign_identity := env_var_or_default("MUTO_CODE_SIGN_IDENTITY", "-")
@@ -89,14 +90,28 @@ clean:
 test:
     swift test {{spm}} --filter 'MutoCoreTests|MutoGIFTests|MutoDevHTTPTests'
 
-# Run the adapter contract tests; fails if they take longer than the budget
+# Run the adapter contract tests; fails if they take longer than the budget. A run that hangs is stopped, after showing what each of its threads was doing.
 [group('test')]
 test-contract:
     #!/usr/bin/env bash
     set -euo pipefail
     swift build {{spm}} --build-tests
     started=$(date +%s)
-    swift test {{spm}} --skip-build --filter MutoAdapterTests
+    swift test {{spm}} --skip-build --filter MutoAdapterTests &
+    tests=$!
+    while kill -0 "$tests" 2>/dev/null; do
+        if [ $(( $(date +%s) - started )) -ge {{contract_hang_seconds}} ]; then
+            echo "The contract tests hang. Their threads:" >&2
+            for process in $(pgrep -P "$tests"); do
+                sample "$process" 1 -mayDie >&2 || true
+                kill -9 "$process" || true
+            done
+            wait "$tests" || true
+            exit 1
+        fi
+        sleep 0.2
+    done
+    wait "$tests"
     elapsed=$(( $(date +%s) - started ))
     if [ "$elapsed" -gt {{contract_budget_seconds}} ]; then
         echo "Contract tests took ${elapsed}s; the budget is {{contract_budget_seconds}}s. Remove or speed up tests." >&2
