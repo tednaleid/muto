@@ -1,5 +1,11 @@
 # Muto
 
+<p align="center">
+  <img src="App/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="256" alt="The Muto icon: a line drawing of a Mutoscope, with its viewing hood on top, its crank on the side and an M in the middle of its drum">
+</p>
+
+Muto is named for the [Mutoscope](https://en.wikipedia.org/wiki/Mutoscope), a coin-operated machine patented in 1895 that showed a short film to one person at a time. It worked like a flip book: turning a crank flipped through a reel of about 850 photographs on cards, which lasted about a minute. The icon is a drawing of one.
+
 Muto turns part of a video, or an existing GIF, into an animated GIF on macOS. It is a native app, a command-line tool (`muto`) and a Swift library that share one core, so the app's preview, the CLI and the exported file all come from the same plan of frames.
 
 ![The Muto window with a music video open: the preview with the settings panel over it, and below it the caption track, the zoom track and the timeline with one segment selected](docs/images/muto-window.png)
